@@ -669,7 +669,10 @@ $id = isset($_GET['id']) ? htmlspecialchars($_GET['id'], ENT_QUOTES, 'UTF-8') : 
       min-height: 44px;
     }
     .nav-logo-tagline {
-      display: none !important; /* Hide tagline to free up ~85px horizontal space */
+      display: block !important;
+      font-size: 0.48rem !important;
+      letter-spacing: 0.45px !important;
+      white-space: nowrap;
     }
     .nav-center-dock {
       margin: 0 0.5rem;
@@ -730,7 +733,10 @@ $id = isset($_GET['id']) ? htmlspecialchars($_GET['id'], ENT_QUOTES, 'UTF-8') : 
       max-width: 95px;
     }
     .nav-logo-tagline {
-      display: none !important;
+      display: block !important;
+      font-size: 0.48rem !important;
+      letter-spacing: 0.45px !important;
+      white-space: nowrap;
     }
   }
 
@@ -770,7 +776,10 @@ $id = isset($_GET['id']) ? htmlspecialchars($_GET['id'], ENT_QUOTES, 'UTF-8') : 
       white-space: nowrap;
     }
     .nav-logo-tagline {
-      display: none !important;
+      display: block !important;
+      font-size: 0.48rem !important;
+      letter-spacing: 0.45px !important;
+      white-space: nowrap;
     }
     .nav-right-cluster {
       gap: 8px;
