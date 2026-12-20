@@ -68,6 +68,7 @@ $id = isset($_GET['id']) ? htmlspecialchars($_GET['id'], ENT_QUOTES, 'UTF-8') : 
   }
 
   .nav-logo-img {
+    margin-top: 4px;
     height: 54px;
     width: 54px;
     max-height: 56px;
