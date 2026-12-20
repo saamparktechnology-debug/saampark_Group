@@ -69,11 +69,11 @@ $id = isset($_GET['id']) ? htmlspecialchars($_GET['id'], ENT_QUOTES, 'UTF-8') : 
 
   .nav-logo-img {
     margin-top: 4px;
-    height: 54px;
-    width: 54px;
-    max-height: 56px;
-    min-height: 48px;
-    max-width: 56px;
+    height: 62px;
+    width: 62px;
+    max-height: 64px;
+    min-height: 56px;
+    max-width: 64px;
     object-fit: contain;
     border-radius: 0;
     display: block;
@@ -750,11 +750,11 @@ $id = isset($_GET['id']) ? htmlspecialchars($_GET['id'], ENT_QUOTES, 'UTF-8') : 
       align-items: center;
     }
     .nav-logo-img {
-      height: 44px;
-      width: 44px;
-      max-height: 44px;
-      min-height: 42px;
-      max-width: 44px;
+      height: 48px;
+      width: 48px;
+      max-height: 48px;
+      min-height: 46px;
+      max-width: 48px;
       padding: 0;
     }
     .nav-logo-text {
@@ -811,11 +811,11 @@ $id = isset($_GET['id']) ? htmlspecialchars($_GET['id'], ENT_QUOTES, 'UTF-8') : 
       align-items: center;
     }
     .nav-logo-img {
-      height: 40px;
-      width: 40px;
-      max-height: 40px;
-      min-height: 38px;
-      max-width: 40px;
+      height: 44px;
+      width: 44px;
+      max-height: 44px;
+      min-height: 42px;
+      max-width: 44px;
       padding: 0;
     }
     .nav-logo-text {
