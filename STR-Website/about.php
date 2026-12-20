@@ -64,17 +64,18 @@
   }
 
   .nav-logo-img {
-    height: 56px;
-    width: auto;
-    max-height: 60px;
-    min-height: 52px;
-    max-width: 96px;
+    height: 46px;
+    width: 46px;
+    max-height: 48px;
+    min-height: 42px;
+    max-width: 48px;
     object-fit: contain;
     border-radius: 0;
     display: block;
+    flex-shrink: 0;
     transition: transform 0.3s ease, filter 0.3s ease;
     padding: 0;
-    filter: drop-shadow(0 2px 10px rgba(16,185,129,0.25));
+    filter: drop-shadow(0 2px 8px rgba(16,185,129,0.22));
   }
 
   .nav-logo:hover .nav-logo-img {
@@ -737,23 +738,31 @@
       min-height: 60px;
     }
     .nav-logo {
-      padding: 4px 0.75rem 4px 0.85rem;
+      padding: 4px 0.5rem 4px 0.75rem;
       gap: 9px;
       border-right: none;
       background: transparent;
+      align-items: center;
     }
     .nav-logo-img {
-      height: 46px;
-      max-height: 46px;
-      min-height: 42px;
-      max-width: 68px;
+      height: 38px;
+      width: 38px;
+      max-height: 38px;
+      min-height: 36px;
+      max-width: 38px;
       padding: 0;
     }
     .nav-logo-text {
-      font-size: 1.05rem;
+      font-size: 0.94rem;
+      line-height: 1.08;
+      padding: 0;
     }
     .nav-logo-text span {
-      display: none !important;
+      display: block !important;
+      font-size: 0.52rem;
+      letter-spacing: 0.7px;
+      margin-top: 2px;
+      white-space: nowrap;
     }
     .nav-logo-tagline {
       display: none !important;
@@ -792,19 +801,30 @@
       height: 56px;
     }
     .nav-logo {
-      padding: 4px 0.5rem 4px 0.65rem;
-      gap: 8px;
+      padding: 4px 0.35rem 4px 0.55rem;
+      gap: 7px;
+      align-items: center;
     }
     .nav-logo-img {
-      height: 42px;
-      max-height: 42px;
-      min-height: 40px;
-      max-width: 58px;
+      height: 34px;
+      width: 34px;
+      max-height: 34px;
+      min-height: 32px;
+      max-width: 34px;
       padding: 0;
     }
     .nav-logo-text {
-      font-size: 0.96rem;
-      letter-spacing: 0.4px;
+      font-size: 0.84rem;
+      letter-spacing: 0.35px;
+      line-height: 1.06;
+      padding: 0;
+    }
+    .nav-logo-text span {
+      display: block !important;
+      font-size: 0.45rem;
+      letter-spacing: 0.45px;
+      margin-top: 1px;
+      white-space: nowrap;
     }
     .nav-right-cluster {
       gap: 5px;
@@ -1292,7 +1312,6 @@
 
 
 .navbar { background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(16px); }
-.nav-logo-img { height: 54px; width: auto; object-fit: contain; }
 
     .wrap { max-width: 1200px; margin: 0 auto; padding: 2.2rem 5% 4.5rem; }
     .hero-card {
