@@ -155,15 +155,34 @@
   object-fit: cover;
 }
 
+.logoTextGroup {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  line-height: 1.05;
+}
+
 .logoText {
   font-family: var(--font-display);
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 800;
   letter-spacing: 0.06em;
   color: var(--color-text-primary);
+  line-height: 1.05;
+}
+
+.logoTagline {
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+  line-height: 1.1;
+  margin-top: 2px;
 }
 
 @media (max-width: 768px) {
+  .logoTextGroup,
   .logoText {
     display: none; /* Hide logo text on tablet/mobile for compact fit */
   }

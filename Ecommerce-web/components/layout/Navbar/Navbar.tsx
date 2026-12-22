@@ -385,7 +385,10 @@ function NavbarContent() {
               className={styles.logoImg}
               priority
             />
-            <span className={styles.logoText}>SAAMPARK</span>
+            <div className={styles.logoTextGroup}>
+              <span className={styles.logoText}>SAAMPARK</span>
+              <span className={styles.logoTagline}>Aspire For Optimum Excellence</span>
+            </div>
           </Link>
 
           {/* Center Slot: Inline Scrolling Marquee Pill (Fills Gap Between Logo & Actions) + Search */}
