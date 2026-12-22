@@ -231,7 +231,7 @@
   --gradient-dark:        linear-gradient(135deg, #1F241D 0%, #2B2D31 100%);
   --gradient-hero:        linear-gradient(180deg, #9CAF88 0%, #8FA27A 60%, #82956E 100%);
   --gradient-text-brand:  linear-gradient(90deg, #EB412C 0%, #F59E0B 100%);
-  --gradient-str:         linear-gradient(135deg, #2563EB 0%, #06B6D4 100%);
+  --gradient-str:         linear-gradient(135deg, #9CAF88 0%, #EB412C 100%);
   --gradient-scs:         linear-gradient(135deg, #9CAF88 0%, #EB412C 100%);
   --gradient-orange:      linear-gradient(135deg, #EB412C 0%, #F5A623 100%);
   --gradient-shimmer:     linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.12) 50%, transparent 100%);
@@ -283,10 +283,9 @@ body {
   color: var(--color-text-primary);
   background: var(--color-bg-page);
   background-image:
-    radial-gradient(at 12% 8%, rgba(156, 175, 136, 0.26) 0px, transparent 48%),
-    radial-gradient(at 88% 14%, rgba(235, 65, 44, 0.15) 0px, transparent 44%),
-    radial-gradient(at 78% 58%, rgba(255, 201, 60, 0.14) 0px, transparent 48%),
-    radial-gradient(at 20% 82%, rgba(156, 175, 136, 0.20) 0px, transparent 52%);
+    radial-gradient(at 12% 8%, rgba(156, 175, 136, 0.24) 0px, transparent 48%),
+    radial-gradient(at 88% 14%, rgba(235, 65, 44, 0.12) 0px, transparent 44%),
+    radial-gradient(at 20% 82%, rgba(156, 175, 136, 0.18) 0px, transparent 52%);
   background-attachment: fixed;
   transition: background-color var(--duration-normal) var(--ease-standard),
               color var(--duration-normal) var(--ease-standard);
@@ -297,9 +296,9 @@ body {
 
 [data-theme="dark"] body {
   background-image:
-    radial-gradient(at 14% 12%, rgba(255, 201, 60, 0.13) 0px, transparent 46%),
-    radial-gradient(at 86% 20%, rgba(235, 65, 44, 0.09) 0px, transparent 44%),
-    radial-gradient(at 50% 82%, rgba(217, 218, 220, 0.08) 0px, transparent 52%);
+    radial-gradient(at 14% 12%, rgba(255, 201, 60, 0.10) 0px, transparent 46%),
+    radial-gradient(at 86% 20%, rgba(217, 218, 220, 0.08) 0px, transparent 44%),
+    radial-gradient(at 50% 82%, rgba(217, 218, 220, 0.06) 0px, transparent 52%);
 }
 
 img, video { max-width: 100%; height: auto; display: block; }
@@ -459,23 +458,38 @@ ul, ol { list-style: none; }
 }
 
 .btn-primary {
-  background: linear-gradient(180deg, #2563EB 0%, #1D4ED8 100%);
+  background: linear-gradient(180deg, #EB412C 0%, #D63420 100%);
   color: #FFFFFF !important;
   border: 1px solid rgba(255, 255, 255, 0.28);
   box-shadow: 
     inset 0 1px 1px 0 rgba(255, 255, 255, 0.4),
     0 1px 2px 0 rgba(0, 0, 0, 0.06),
-    0 4px 16px -2px rgba(37, 99, 235, 0.4);
+    0 4px 16px -2px rgba(235, 65, 44, 0.35);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
 }
 .btn-primary:hover {
-  background: linear-gradient(180deg, #3B82F6 0%, #1D4ED8 100%);
+  background: linear-gradient(180deg, #FF5733 0%, #EB412C 100%);
   border-color: rgba(255, 255, 255, 0.4);
   transform: translateY(-2px);
   box-shadow: 
     inset 0 1px 1px 0 rgba(255, 255, 255, 0.5),
-    0 8px 24px -4px rgba(37, 99, 235, 0.5);
+    0 8px 24px -4px rgba(235, 65, 44, 0.45);
+}
+
+[data-theme="dark"] .btn-primary {
+  background: linear-gradient(180deg, #FFC93C 0%, #F5B800 100%);
+  color: #1E1F22 !important;
+  border-color: rgba(255, 201, 60, 0.45);
+  box-shadow:
+    inset 0 1px 1px 0 rgba(255, 255, 255, 0.45),
+    0 4px 16px -2px rgba(255, 201, 60, 0.35);
+}
+[data-theme="dark"] .btn-primary:hover {
+  background: linear-gradient(180deg, #FFD45A 0%, #FFC93C 100%);
+  box-shadow:
+    inset 0 1px 1px 0 rgba(255, 255, 255, 0.55),
+    0 8px 24px -4px rgba(255, 201, 60, 0.45);
 }
 
 .btn-secondary {

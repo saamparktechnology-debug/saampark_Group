@@ -64,10 +64,10 @@
   }
 }
 
-/* Dark Mode: Deep Obsidian Cyberpunk Theater */
+/* Dark Mode: Gray & Silver Theater */
 [data-theme="dark"] .heroLandingStage {
-  background: radial-gradient(130% 120% at 50% 0%, #0D1C2E 0%, #07101C 55%, #02050A 100%);
-  border-color: rgba(255, 201, 60, 0.35);
+  background: radial-gradient(130% 120% at 50% 0%, #313338 0%, #2B2D31 55%, #1E1F22 100%);
+  border-color: rgba(217, 218, 220, 0.2);
   box-shadow: 
     0 45px 120px -20px rgba(0, 0, 0, 0.95),
     0 0 55px rgba(255, 201, 60, 0.2),

@@ -15,13 +15,13 @@ const TRUST_BADGES = [
     icon: Code2,
     title: '100% CODE & IP OWNERSHIP',
     subtitle: 'Full Commercial Rights Delivered',
-    accent: '#3B82F6',
+    accent: '#9CAF88',
   },
   {
     icon: Zap,
     title: 'RAPID 5-7 DAY SPRINTS',
     subtitle: 'Agile Delivery with Live Staging URL',
-    accent: '#F5A623',
+    accent: '#FFC93C',
   },
   {
     icon: ShieldCheck,
