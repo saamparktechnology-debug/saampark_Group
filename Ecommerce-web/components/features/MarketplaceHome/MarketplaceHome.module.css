@@ -37,10 +37,10 @@
   padding: 20px 20px 14px 20px;
   margin-bottom: 12px;
   overflow: hidden;
-  background: radial-gradient(130% 120% at 50% 0%, #FFFDF8 0%, #FAF2E4 35%, #F2E4CE 70%, #E6D4BA 100%);
-  border: 1.5px solid rgba(215, 180, 135, 0.7);
+  background: radial-gradient(130% 120% at 50% 0%, #FFFFFF 0%, #F7F5EF 55%, #EFF3EC 100%);
+  border: 1.5px solid rgba(156, 175, 136, 0.45);
   box-shadow: 
-    0 25px 70px -15px rgba(150, 115, 75, 0.22),
+    0 25px 70px -15px rgba(156, 175, 136, 0.22),
     0 8px 25px -8px var(--color-brand-subtle),
     inset 0 2px 4px #FFFFFF;
   contain: paint layout;
@@ -78,8 +78,8 @@
   position: absolute;
   inset: 0;
   background-image: 
-    linear-gradient(to right, rgba(175, 140, 100, 0.18) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(175, 140, 100, 0.18) 1px, transparent 1px);
+    linear-gradient(to right, rgba(156, 175, 136, 0.16) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(156, 175, 136, 0.16) 1px, transparent 1px);
   background-size: 38px 38px;
   pointer-events: none;
   z-index: 1;
@@ -90,8 +90,8 @@
 
 [data-theme="dark"] .gridOverlay {
   background-image: 
-    linear-gradient(to right, rgba(255, 201, 60, 0.1) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 201, 60, 0.1) 1px, transparent 1px);
+    linear-gradient(to right, rgba(217, 218, 220, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(217, 218, 220, 0.08) 1px, transparent 1px);
   opacity: 0.95;
 }
 
@@ -102,7 +102,7 @@
   left: -100%;
   width: 80%;
   height: 100%;
-  background: linear-gradient(90deg, transparent 0%, rgba(255, 230, 180, 0.42) 45%, rgba(235, 65, 44, 0.25) 65%, transparent 100%);
+  background: linear-gradient(90deg, transparent 0%, rgba(156, 175, 136, 0.28) 45%, rgba(235, 65, 44, 0.18) 65%, transparent 100%);
   transform: skewX(-20deg);
   pointer-events: none;
   z-index: 1;
@@ -110,7 +110,7 @@
 }
 
 [data-theme="dark"] .lightBeam {
-  background: linear-gradient(90deg, transparent 0%, rgba(255, 201, 60, 0.28) 45%, rgba(56, 189, 248, 0.28) 65%, transparent 100%);
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 201, 60, 0.22) 45%, rgba(217, 218, 220, 0.16) 65%, transparent 100%);
 }
 
 @keyframes beamSweep {
@@ -128,7 +128,7 @@
   width: 600px;
   height: 600px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 215, 150, 0.45) 0%, rgba(235, 65, 44, 0.22) 50%, transparent 70%);
+  background: radial-gradient(circle, rgba(156, 175, 136, 0.35) 0%, rgba(235, 65, 44, 0.14) 50%, transparent 70%);
   pointer-events: none;
   z-index: 0;
   transform: translate3d(0, 0, 0);
@@ -137,7 +137,7 @@
 }
 
 [data-theme="dark"] .ambientBlob1 {
-  background: radial-gradient(circle, rgba(255, 201, 60, 0.42) 0%, rgba(16, 185, 129, 0.2) 50%, transparent 70%);
+  background: radial-gradient(circle, rgba(255, 201, 60, 0.28) 0%, rgba(16, 185, 129, 0.12) 50%, transparent 70%);
 }
 
 .ambientBlob2 {
@@ -147,7 +147,7 @@
   width: 640px;
   height: 640px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(245, 185, 210, 0.42) 0%, rgba(250, 205, 165, 0.22) 50%, transparent 70%);
+  background: radial-gradient(circle, rgba(235, 65, 44, 0.18) 0%, rgba(156, 175, 136, 0.18) 50%, transparent 70%);
   pointer-events: none;
   z-index: 0;
   transform: translate3d(0, 0, 0);
@@ -156,7 +156,7 @@
 }
 
 [data-theme="dark"] .ambientBlob2 {
-  background: radial-gradient(circle, rgba(168, 85, 247, 0.4) 0%, rgba(236, 72, 153, 0.2) 50%, transparent 70%);
+  background: radial-gradient(circle, rgba(217, 218, 220, 0.18) 0%, rgba(255, 201, 60, 0.14) 50%, transparent 70%);
 }
 
 .ambientBlob3 {
@@ -166,7 +166,7 @@
   width: 700px;
   height: 560px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(190, 235, 230, 0.45) 0%, rgba(235, 65, 44, 0.24) 50%, transparent 70%);
+  background: radial-gradient(circle, rgba(156, 175, 136, 0.30) 0%, rgba(235, 65, 44, 0.16) 50%, transparent 70%);
   pointer-events: none;
   z-index: 0;
   transform: translate3d(0, 0, 0);
@@ -175,7 +175,7 @@
 }
 
 [data-theme="dark"] .ambientBlob3 {
-  background: radial-gradient(circle, rgba(56, 189, 248, 0.38) 0%, rgba(255, 201, 60, 0.2) 50%, transparent 70%);
+  background: radial-gradient(circle, rgba(217, 218, 220, 0.16) 0%, rgba(255, 201, 60, 0.16) 50%, transparent 70%);
 }
 
 .heroContentWrap {
