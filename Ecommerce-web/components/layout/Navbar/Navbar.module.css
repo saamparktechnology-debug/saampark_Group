@@ -171,6 +171,16 @@
   line-height: 1.05;
 }
 
+.logoTm {
+  font-size: 8px;
+  font-weight: 800;
+  vertical-align: super;
+  line-height: 0;
+  margin-left: 1.5px;
+  letter-spacing: 0;
+  color: var(--color-text-secondary);
+}
+
 .logoTagline {
   font-size: 8px;
   font-weight: 700;

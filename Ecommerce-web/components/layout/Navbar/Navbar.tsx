@@ -386,7 +386,9 @@ function NavbarContent() {
               priority
             />
             <div className={styles.logoTextGroup}>
-              <span className={styles.logoText}>SAAMPARK</span>
+              <span className={styles.logoText}>
+                SAAMPARK<sup className={styles.logoTm}>™</sup>
+              </span>
               <span className={styles.logoTagline}>Aspire For Optimum Excellence</span>
             </div>
           </Link>
