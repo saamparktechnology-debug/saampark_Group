@@ -183,7 +183,7 @@ export function SplashScreen({ onComplete }: Props) {
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src="/assets/logos/logo-main-v2.png"
+                  src="/assets/logos/logo-transparent.png"
                   alt=""
                   className={styles.shardImg}
                   style={{
@@ -197,7 +197,7 @@ export function SplashScreen({ onComplete }: Props) {
             {/* Unified seamless overlay after attachment for crisp final glow */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/assets/logos/logo-main-v2.png"
+              src="/assets/logos/logo-transparent.png"
               alt="Saampark Group"
               className={`${styles.unifiedLogo} ${phase === 'glowing' ? styles.unifiedVisible : ''}`}
             />
