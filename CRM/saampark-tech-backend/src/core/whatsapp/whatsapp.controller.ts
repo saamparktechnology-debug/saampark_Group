@@ -1,6 +1,7 @@
 import { WhatsAppDirection, WhatsAppMsgType } from "@prisma/client";
 import { asyncHandler } from "../../shared/asyncHandler";
 import { sendSuccess } from "../../shared/response";
+import { parsePagination, sendPaginated } from "../../shared/pagination";
 import { decryptSecret, encryptSecret } from "../../shared/crypto";
 import { AppError } from "../../shared/errors";
 
@@ -99,18 +100,24 @@ export const upsertConfigs = asyncHandler(async (req, res) => {
 });
 
 export const listConversations = asyncHandler(async (req, res) => {
-  return sendSuccess(res, await req.tenantDb.whatsAppConversation.findMany({
-    include: { lead: { select: { id: true, businessName: true } }, client: { select: { id: true, companyName: true } } },
-    orderBy: { lastMessageAt: "desc" },
-  }));
+  const p = parsePagination(req, { defaultLimit: 20 });
+  const where = p.search ? { OR: [{ contactPhone: { contains: p.search } }, { contactName: { contains: p.search } }, { lead: { businessName: { contains: p.search } } }, { client: { companyName: { contains: p.search } } }] } : {};
+  const [rows, total] = await Promise.all([
+    req.tenantDb.whatsAppConversation.findMany({ where, include: { lead: { select: { id: true, businessName: true } }, client: { select: { id: true, companyName: true } } }, orderBy: { lastMessageAt: "desc" }, skip: p.skip, take: p.take }),
+    req.tenantDb.whatsAppConversation.count({ where }),
+  ]);
+  return sendPaginated(res, rows, total, p);
 });
 
 export const getConversationsMessages = asyncHandler(async (req, res) => {
+  const p = parsePagination(req, { defaultLimit: 50 });
   await req.tenantDb.whatsAppConversation.update({ where: { id: req.params.id }, data: { unreadCount: 0 } });
-  return sendSuccess(res, await req.tenantDb.whatsAppMessage.findMany({
-    where: { conversationId: req.params.id },
-    orderBy: { sentAt: "asc" },
-  }));
+  const where = { conversationId: req.params.id };
+  const [rows, total] = await Promise.all([
+    req.tenantDb.whatsAppMessage.findMany({ where, orderBy: { sentAt: "asc" }, skip: p.skip, take: p.take }),
+    req.tenantDb.whatsAppMessage.count({ where }),
+  ]);
+  return sendPaginated(res, rows, total, p);
 });
 
 export const sendConversations = asyncHandler(async (req, res) => {

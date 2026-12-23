@@ -77,27 +77,27 @@ export function InvoiceForm({
     queryKey: ["erp-clients", null],
     enabled: visible,
     queryFn: async () =>
-      (await apiClient.get<Array<{ id: string; companyName: string; clientCode: string; state?: string | null; stateCode?: string | null }>>("/api/crm/clients")).data,
+      (await apiClient.get<Array<{ id: string; companyName: string; clientCode: string; state?: string | null; stateCode?: string | null }>>("/api/crm/clients", { all: "true" })).data,
   });
   const { data: users = [] } = useQuery({
     queryKey: ["rbac-users"],
     enabled: visible,
-    queryFn: async () => (await apiClient.get<Array<{ id: string; fullName: string; email: string }>>("/api/rbac/users")).data,
+    queryFn: async () => (await apiClient.get<Array<{ id: string; fullName: string; email: string }>>("/api/rbac/users", { all: "true" })).data,
   });
   const { data: globalServices = [] } = useQuery({
     queryKey: ["erp-services"],
     enabled: visible,
-    queryFn: async () => (await apiClient.get<InvoiceServiceOpt[]>("/api/services")).data,
+    queryFn: async () => (await apiClient.get<InvoiceServiceOpt[]>("/api/services", { all: "true" })).data,
   });
   const { data: globalTasks = [] } = useQuery({
     queryKey: ["srv-tasks"],
     enabled: visible,
-    queryFn: async () => (await apiClient.get<Array<{ id: string; code: string; name: string; defaultUnitLabel: string }>>("/api/services/deliverable-tasks")).data,
+    queryFn: async () => (await apiClient.get<Array<{ id: string; code: string; name: string; defaultUnitLabel: string }>>("/api/services/deliverable-tasks", { all: "true" })).data,
   });
   const { data: categories = [] } = useQuery({
     queryKey: ["srv-categories"],
     enabled: visible,
-    queryFn: async () => (await apiClient.get<Array<{ id: string; name: string; slug: string }>>("/api/services/categories")).data,
+    queryFn: async () => (await apiClient.get<Array<{ id: string; name: string; slug: string }>>("/api/services/categories", { all: "true" })).data,
   });
   const { data: units = [] } = useQuery({
     queryKey: ["org-units"],
@@ -107,7 +107,7 @@ export function InvoiceForm({
   const { data: teams = [] } = useQuery({
     queryKey: ["rbac-teams"],
     enabled: visible,
-    queryFn: async () => (await apiClient.get<Array<{ id: string; name: string }>>("/api/rbac/teams")).data,
+    queryFn: async () => (await apiClient.get<Array<{ id: string; name: string }>>("/api/rbac/teams", { all: "true" })).data,
   });
   const [advSplitAmt, setAdvSplitAmt] = useState<string>("");
   const [remMonthsCount, setRemMonthsCount] = useState<string>("");

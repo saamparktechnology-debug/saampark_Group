@@ -1,33 +1,13 @@
 import { z } from "zod";
-import {
-  BillingCycleUnit,
-  BillingTaxType,
-  EarningSourceType,
-  EarningStatus,
-  EngagementStatus,
-  InstallmentScheduleMode,
-  InvoiceIssuanceMode,
-  Prisma,
-  PrismaClient,
-  ProjectStatus,
-  ServiceType,
-} from "@prisma/client";
+import { BillingCycleUnit, BillingTaxType, EarningSourceType, EarningStatus, EngagementStatus, InstallmentScheduleMode, InvoiceIssuanceMode, Prisma, PrismaClient, ProjectStatus, ServiceType } from "@prisma/client";
 import { nextDocumentNumber, round2 } from "../../shared/finance";
 import { addCycles, getFinancialYear } from "../../shared/date";
 import { recordAutoExpense } from "../../shared/autoExpense";
 import { syncEngagementReminders } from "../../core/reminders/reminder.service";
-import {
-  classifyMediaType,
-  toPublicUploadUrl,
-} from "../../shared/middleware/upload";
-import type {
-  BranchOnlyWhere,
-  BranchScopeWhere,
-} from "../../shared/middleware/branchScope";
+import { classifyMediaType, toPublicUploadUrl } from "../../shared/middleware/upload";
+import type { BranchOnlyWhere, BranchScopeWhere } from "../../shared/middleware/branchScope";
 
-export function serializeTicketUploads(
-  files: Express.Multer.File[] | undefined,
-) {
+export function serializeTicketUploads(files: Express.Multer.File[] | undefined) {
   if (!Array.isArray(files) || files.length === 0) return [];
   return files.map((f) => ({
     url: toPublicUploadUrl("tickets", f.filename),
@@ -39,10 +19,7 @@ export function serializeTicketUploads(
 }
 
 // Helper: Check if all non-cancelled project invoices are 100% paid
-export async function syncProjectCommissionEligibility(
-  db: import("@prisma/client").PrismaClient,
-  projectId: string,
-) {
+export async function syncProjectCommissionEligibility(db: import("@prisma/client").PrismaClient, projectId: string) {
   const project = await db.project.findUnique({ where: { id: projectId } });
   if (!project || project.status !== ProjectStatus.COMPLETED) return;
 
@@ -52,39 +29,25 @@ export async function syncProjectCommissionEligibility(
       deletedAt: null,
       OR: [
         { projectId: project.id },
-        ...(project.engagementId
-          ? [{ engagementId: project.engagementId }]
-          : []),
+        ...(project.engagementId ? [{ engagementId: project.engagementId }] : []),
       ],
     },
   });
   // Fallback to client-level invoices only if no direct project/engagement invoice exists yet
   if (invoices.length === 0) {
     invoices = await db.invoice.findMany({
-      where: {
-        clientId: project.clientId,
-        status: { not: "CANCELLED" },
-        deletedAt: null,
-      },
+      where: { clientId: project.clientId, status: { not: "CANCELLED" }, deletedAt: null },
     });
   }
 
-  const allPaid =
-    invoices.length > 0 && invoices.every((inv) => Number(inv.balanceDue) <= 0);
-  const nextStatus = allPaid
-    ? EarningStatus.ELIGIBLE
-    : EarningStatus.AWAITING_CLIENT_PAYMENT;
+  const allPaid = invoices.length > 0 && invoices.every((inv) => Number(inv.balanceDue) <= 0);
+  const nextStatus = allPaid ? EarningStatus.ELIGIBLE : EarningStatus.AWAITING_CLIENT_PAYMENT;
 
   await db.userEarningLedger.updateMany({
     where: {
       projectId,
       sourceType: EarningSourceType.PROJECT,
-      status: {
-        in: [
-          EarningStatus.PENDING_COMPLETION,
-          EarningStatus.AWAITING_CLIENT_PAYMENT,
-        ],
-      },
+      status: { in: [EarningStatus.PENDING_COMPLETION, EarningStatus.AWAITING_CLIENT_PAYMENT] },
     },
     data: {
       status: nextStatus,
@@ -95,44 +58,24 @@ export async function syncProjectCommissionEligibility(
 }
 
 // Helper: Recalculate project progressPercent cleanly from milestones
-export async function recalcProjectProgressFromMilestones(
-  db: import("@prisma/client").PrismaClient,
-  projectId: string,
-) {
-  const milestones = await db.projectMilestone.findMany({
-    where: { projectId },
-  });
+export async function recalcProjectProgressFromMilestones(db: import("@prisma/client").PrismaClient, projectId: string) {
+  const milestones = await db.projectMilestone.findMany({ where: { projectId } });
   if (milestones.length === 0) return null;
   const doneCount = milestones.filter((m) => m.isCompleted).length;
   const pct = Math.round((doneCount / milestones.length) * 100);
-  const current = await db.project.findUnique({
-    where: { id: projectId },
-    select: { status: true },
-  });
+  const current = await db.project.findUnique({ where: { id: projectId }, select: { status: true } });
   await db.project.update({
     where: { id: projectId },
     data: {
       progressPercent: pct,
-      ...(current?.status === ProjectStatus.NOT_STARTED && doneCount > 0
-        ? { status: ProjectStatus.IN_PROGRESS }
-        : {}),
+      ...(current?.status === ProjectStatus.NOT_STARTED && doneCount > 0 ? { status: ProjectStatus.IN_PROGRESS } : {}),
     },
   });
   return pct;
 }
 
 export const complimentaryOfferInputSchema = z.object({
-  offerType: z
-    .enum([
-      "DOMAIN",
-      "SERVER",
-      "DOMAIN_AND_SERVER",
-      "SSL",
-      "EMAIL_HOSTING",
-      "AMC_MAINTENANCE",
-      "OTHER",
-    ])
-    .default("DOMAIN_AND_SERVER"),
+  offerType: z.enum(["DOMAIN", "SERVER", "DOMAIN_AND_SERVER", "SSL", "EMAIL_HOSTING", "AMC_MAINTENANCE", "OTHER"]).default("DOMAIN_AND_SERVER"),
   title: z.string().min(2),
   startDate: z.string().optional(),
   durationMonths: z.coerce.number().int().min(1).max(60).default(12),
@@ -142,31 +85,20 @@ export const complimentaryOfferInputSchema = z.object({
   serverIpOrPanel: z.string().optional().nullable(),
   sslStatus: z.string().optional().nullable(),
   postFreeRenewalPrice: z.coerce.number().min(0).default(0),
-  renewalBillingCycle: z
-    .enum(["YEARLY", "HALF_YEARLY", "QUARTERLY", "MONTHLY"])
-    .default("YEARLY"),
+  renewalBillingCycle: z.enum(["YEARLY", "HALF_YEARLY", "QUARTERLY", "MONTHLY"]).default("YEARLY"),
   vendorCostPaid: z.coerce.number().min(0).default(0),
   vendorPaymentMode: z.string().optional(),
   notes: z.string().optional().nullable(),
 });
 
-export type ComplimentaryOfferInput = z.infer<
-  typeof complimentaryOfferInputSchema
->;
+export type ComplimentaryOfferInput = z.infer<typeof complimentaryOfferInputSchema>;
 
 export async function provisionComplimentaryOffersForProject(
   db: PrismaClient,
-  project: {
-    id: string;
-    projectCode: string;
-    title: string;
-    clientId: string;
-    branchId: string;
-    subBranchId: string | null;
-  },
+  project: { id: string; projectCode: string; title: string; clientId: string; branchId: string; subBranchId: string | null },
   offers: ComplimentaryOfferInput[],
   defaultStartDate: Date,
-  actorUserId: string,
+  actorUserId: string
 ) {
   if (!offers.length) return [];
 
@@ -175,18 +107,7 @@ export async function provisionComplimentaryOffersForProject(
     where: {
       isActive: true,
       OR: [
-        {
-          category: {
-            slug: {
-              in: [
-                "domain-service",
-                "cloud-service",
-                "maintenance-service",
-                "cloud-and-maintenance-service",
-              ],
-            },
-          },
-        },
+        { category: { slug: { in: ["domain-service", "cloud-service", "maintenance-service", "cloud-and-maintenance-service"] } } },
         { serviceType: ServiceType.SUBSCRIPTION },
       ],
     },
@@ -195,21 +116,13 @@ export async function provisionComplimentaryOffersForProject(
 
   if (!hostingService) {
     let cat = await db.serviceCategory.findFirst({
-      where: {
-        slug: {
-          in: ["domain-service", "cloud-service", "maintenance-service"],
-        },
-      },
+      where: { slug: { in: ["domain-service", "cloud-service", "maintenance-service"] } },
     });
     if (!cat) {
       cat = await db.serviceCategory.upsert({
         where: { slug: "cloud-and-maintenance-service" },
         update: {},
-        create: {
-          name: "Domain, Server & Maintenance",
-          slug: "cloud-and-maintenance-service",
-          sortOrder: 50,
-        },
+        create: { name: "Domain, Server & Maintenance", slug: "cloud-and-maintenance-service", sortOrder: 50 },
       });
     }
     hostingService = await db.serviceMaster.upsert({
@@ -226,24 +139,12 @@ export async function provisionComplimentaryOffersForProject(
     });
   }
 
-  const createdEngagements: Array<{
-    id: string;
-    engagementCode: string;
-    serviceStartDate: Date;
-    serviceEndDate: Date;
-    domainOrServerMeta: Prisma.JsonValue;
-  }> = [];
+  const createdEngagements: Array<{ id: string; engagementCode: string; serviceStartDate: Date; serviceEndDate: Date; domainOrServerMeta: Prisma.JsonValue }> = [];
   const fy = getFinancialYear(defaultStartDate);
 
   for (const offer of offers) {
-    const startDt = offer.startDate
-      ? new Date(offer.startDate)
-      : new Date(defaultStartDate);
-    const endDt = addCycles(
-      startDt,
-      BillingCycleUnit.MONTHLY,
-      offer.durationMonths,
-    );
+    const startDt = offer.startDate ? new Date(offer.startDate) : new Date(defaultStartDate);
+    const endDt = addCycles(startDt, BillingCycleUnit.MONTHLY, offer.durationMonths);
     const code = await nextDocumentNumber(db, {
       docType: "ENGAGEMENT",
       prefix: "SUB",
@@ -294,9 +195,7 @@ export async function provisionComplimentaryOffersForProject(
           totalContractValue: 0,
           serviceStartDate: startDt,
           serviceEndDate: endDt,
-          status: isFutureStart
-            ? EngagementStatus.PENDING_START
-            : EngagementStatus.ACTIVE,
+          status: isFutureStart ? EngagementStatus.PENDING_START : EngagementStatus.ACTIVE,
           domainOrServerMeta: metaPayload as Prisma.InputJsonValue,
         },
       });
@@ -322,10 +221,7 @@ export async function provisionComplimentaryOffersForProject(
           amount: offer.vendorCostPaid,
           expenseDate: startDt,
           paymentMode: offer.vendorPaymentMode || "BANK_TRANSFER",
-          vendorName:
-            offer.registrar ||
-            offer.serverProvider ||
-            "Hosting / Domain Vendor",
+          vendorName: offer.registrar || offer.serverProvider || "Hosting / Domain Vendor",
           notes: `Vendor purchase cost for complimentary ${offer.durationMonths}-month offer on ${project.projectCode} (${created.engagementCode})`,
           approvedById: actorUserId,
         });
@@ -391,11 +287,9 @@ export async function getUnifiedTasksFeed(
     branchOnlyWhere: BranchOnlyWhere;
     branchScopeWhere: BranchScopeWhere;
     sourceFilter?: string | null;
-  },
+  }
 ) {
-  const targetUserId = params.isAdmin
-    ? params.filterAssignedToId || null
-    : params.userId;
+  const targetUserId = params.isAdmin ? (params.filterAssignedToId || null) : params.userId;
 
   // Resolve team pods the target user belongs to (so team-assigned projects, milestones & deliverables show up!)
   let teamIds: string[] = [];
@@ -412,10 +306,7 @@ export async function getUnifiedTasksFeed(
         assignments: {
           some: {
             isActive: true,
-            OR: [
-              { userId: targetUserId },
-              ...(teamIds.length > 0 ? [{ teamId: { in: teamIds } }] : []),
-            ],
+            OR: [{ userId: targetUserId }, ...(teamIds.length > 0 ? [{ teamId: { in: teamIds } }] : [])],
           },
         },
       }
@@ -440,15 +331,7 @@ export async function getUnifiedTasksFeed(
       }
     : {};
 
-  const [
-    tasks,
-    leads,
-    projects,
-    milestones,
-    deliverables,
-    legalRecords,
-    tickets,
-  ] = await Promise.all([
+  const [tasks, leads, projects, milestones, deliverables, legalRecords, tickets] = await Promise.all([
     // 1. Open Manual / Project / Engagement Tasks
     db.task.findMany({
       where: {
@@ -458,13 +341,7 @@ export async function getUnifiedTasksFeed(
       },
       include: {
         project: { select: { id: true, projectCode: true, title: true } },
-        engagement: {
-          select: {
-            id: true,
-            engagementCode: true,
-            service: { select: { name: true } },
-          },
-        },
+        engagement: { select: { id: true, engagementCode: true, service: { select: { name: true } } } },
         assignedTo: { select: { id: true, fullName: true, avatarUrl: true } },
       },
       orderBy: [{ dueDate: "asc" }, { createdAt: "desc" }],
@@ -512,9 +389,7 @@ export async function getUnifiedTasksFeed(
         client: { select: { companyName: true } },
         assignments: {
           where: { isActive: true },
-          include: {
-            user: { select: { id: true, fullName: true, avatarUrl: true } },
-          },
+          include: { user: { select: { id: true, fullName: true, avatarUrl: true } } },
           take: 1,
         },
       },
@@ -543,9 +418,7 @@ export async function getUnifiedTasksFeed(
             client: { select: { companyName: true } },
             assignments: {
               where: { isActive: true },
-              include: {
-                user: { select: { id: true, fullName: true, avatarUrl: true } },
-              },
+              include: { user: { select: { id: true, fullName: true, avatarUrl: true } } },
               take: 1,
             },
           },
@@ -569,9 +442,7 @@ export async function getUnifiedTasksFeed(
         },
       },
       include: {
-        assignedToUser: {
-          select: { id: true, fullName: true, avatarUrl: true },
-        },
+        assignedToUser: { select: { id: true, fullName: true, avatarUrl: true } },
         cycle: {
           select: {
             cycleLabel: true,
@@ -652,11 +523,7 @@ export async function getUnifiedTasksFeed(
       isToday: Boolean(due && due === todayIso),
       isLocked: false,
       progressLabel: null,
-      href: t.project
-        ? `/projects/${t.project.id}`
-        : t.engagement
-          ? `/engagements/${t.engagement.id}`
-          : "/tasks",
+      href: t.project ? `/projects/${t.project.id}` : t.engagement ? `/engagements/${t.engagement.id}` : "/tasks",
       assignee: t.assignedTo ?? null,
       canQuickComplete: true,
     });
@@ -674,12 +541,7 @@ export async function getUnifiedTasksFeed(
       subtitle: `${l.primaryContact} • ${l.phone}${l.reminderNotes ? ` • ${l.reminderNotes.slice(0, 60)}` : ""}`,
       dueDate: due,
       dueTime: l.reminderTime || null,
-      priority:
-        l.isLocked || (due && due < todayIso)
-          ? "URGENT"
-          : due === todayIso
-            ? "HIGH"
-            : "MEDIUM",
+      priority: l.isLocked || (due && due < todayIso) ? "URGENT" : due === todayIso ? "HIGH" : "MEDIUM",
       status: l.status,
       isOverdue: Boolean(due && due < todayIso),
       isToday: Boolean(due && due === todayIso),
@@ -725,8 +587,7 @@ export async function getUnifiedTasksFeed(
       subtitle: `${ms.project.title} • ${ms.project.client.companyName}`,
       dueDate: due,
       dueTime: null,
-      priority:
-        due && due < todayIso ? "URGENT" : due === todayIso ? "HIGH" : "MEDIUM",
+      priority: due && due < todayIso ? "URGENT" : due === todayIso ? "HIGH" : "MEDIUM",
       status: "PENDING",
       isOverdue: Boolean(due && due < todayIso),
       isToday: Boolean(due && due === todayIso),
@@ -773,12 +634,7 @@ export async function getUnifiedTasksFeed(
       subtitle: `${lg.client.companyName} • ${lg.category.name}`,
       dueDate: due,
       dueTime: null,
-      priority:
-        lg.status === "OVERDUE" || (due && due < todayIso)
-          ? "URGENT"
-          : due === todayIso
-            ? "HIGH"
-            : "MEDIUM",
+      priority: lg.status === "OVERDUE" || (due && due < todayIso) ? "URGENT" : due === todayIso ? "HIGH" : "MEDIUM",
       status: lg.status,
       isOverdue: Boolean(due && due < todayIso),
       isToday: Boolean(due && due === todayIso),
@@ -813,25 +669,17 @@ export async function getUnifiedTasksFeed(
     });
   }
 
-  const filtered =
-    params.sourceFilter && params.sourceFilter !== "ALL"
-      ? items.filter((it) => it.source === params.sourceFilter)
-      : items;
+  const filtered = params.sourceFilter && params.sourceFilter !== "ALL"
+    ? items.filter((it) => it.source === params.sourceFilter)
+    : items;
 
-  const prioWeight: Record<string, number> = {
-    URGENT: 0,
-    HIGH: 1,
-    MEDIUM: 2,
-    LOW: 3,
-  };
+  const prioWeight: Record<string, number> = { URGENT: 0, HIGH: 1, MEDIUM: 2, LOW: 3 };
   filtered.sort((a, b) => {
-    const bucket = (x: UnifiedWorkItem) =>
-      x.isOverdue ? 0 : x.isToday ? 1 : x.dueDate ? 2 : 3;
+    const bucket = (x: UnifiedWorkItem) => (x.isOverdue ? 0 : x.isToday ? 1 : x.dueDate ? 2 : 3);
     const ba = bucket(a);
     const bb = bucket(b);
     if (ba !== bb) return ba - bb;
-    if (a.dueDate && b.dueDate && a.dueDate !== b.dueDate)
-      return a.dueDate.localeCompare(b.dueDate);
+    if (a.dueDate && b.dueDate && a.dueDate !== b.dueDate) return a.dueDate.localeCompare(b.dueDate);
     return (prioWeight[a.priority] ?? 2) - (prioWeight[b.priority] ?? 2);
   });
 
@@ -852,9 +700,7 @@ export async function getUnifiedTasksFeed(
       total: items.length,
       todayCount: items.filter((i) => i.isToday).length,
       overdueCount: items.filter((i) => i.isOverdue).length,
-      upcomingCount: items.filter(
-        (i) => !i.isOverdue && !i.isToday && Boolean(i.dueDate),
-      ).length,
+      upcomingCount: items.filter((i) => !i.isOverdue && !i.isToday && Boolean(i.dueDate)).length,
       noDateCount: items.filter((i) => !i.dueDate).length,
       bySource,
     },

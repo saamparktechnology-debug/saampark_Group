@@ -1,10 +1,16 @@
 import { ApprovalStatus } from "@prisma/client";
 import { asyncHandler } from "../../shared/asyncHandler";
 import { sendSuccess } from "../../shared/response";
+import { parsePagination, sendPaginated } from "../../shared/pagination";
 import { AppError } from "../../shared/errors";
 
 export const listRules = asyncHandler(async (req, res) => {
-  return sendSuccess(res, await req.tenantDb.approvalRule.findMany({ orderBy: { actionCode: "asc" } }));
+  const p = parsePagination(req, { defaultLimit: 20 });
+  const [rows, total] = await Promise.all([
+    req.tenantDb.approvalRule.findMany({ orderBy: { actionCode: "asc" }, skip: p.skip, take: p.take }),
+    req.tenantDb.approvalRule.count(),
+  ]);
+  return sendPaginated(res, rows, total, p);
 });
 
 export const updateRules = asyncHandler(async (req, res) => {
@@ -12,18 +18,17 @@ export const updateRules = asyncHandler(async (req, res) => {
 });
 
 export const listRequests = asyncHandler(async (req, res) => {
-  const rows = await req.tenantDb.approvalRequest.findMany({
-    where: {
-      ...(req.query.status ? { status: String(req.query.status) as ApprovalStatus } : {}),
-      ...(req.user!.isSuperAdmin ? {} : { requestedById: req.user!.sub }),
-    },
-    include: {
-      requestedBy: { select: { id: true, fullName: true, email: true } },
-      reviewedBy: { select: { id: true, fullName: true } },
-    },
-    orderBy: { requestedAt: "desc" },
-  });
-  return sendSuccess(res, rows);
+  const p = parsePagination(req, { defaultLimit: 15 });
+  const where = {
+    ...(req.query.status ? { status: String(req.query.status) as ApprovalStatus } : {}),
+    ...(req.user!.isSuperAdmin ? {} : { requestedById: req.user!.sub }),
+    ...(p.search ? { OR: [{ actionCode: { contains: p.search } }, { requestSummary: { contains: p.search } }, { entityType: { contains: p.search } }] } : {}),
+  };
+  const [rows, total] = await Promise.all([
+    req.tenantDb.approvalRequest.findMany({ where, include: { requestedBy: { select: { id: true, fullName: true, email: true } }, reviewedBy: { select: { id: true, fullName: true } } }, orderBy: { requestedAt: "desc" }, skip: p.skip, take: p.take }),
+    req.tenantDb.approvalRequest.count({ where }),
+  ]);
+  return sendPaginated(res, rows, total, p);
 });
 
 export const decisionRequests = asyncHandler(async (req, res) => {

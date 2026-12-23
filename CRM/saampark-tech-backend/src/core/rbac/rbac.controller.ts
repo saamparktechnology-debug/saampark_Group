@@ -1,5 +1,6 @@
 import { asyncHandler } from "../../shared/asyncHandler";
 import { sendSuccess } from "../../shared/response";
+import { parsePagination, sendPaginated } from "../../shared/pagination";
 import { MODULE_CODES } from "../../config/constants";
 import { env } from "../../config/env";
 import { AppError } from "../../shared/errors";
@@ -67,21 +68,24 @@ export const upsertPermissions = asyncHandler(async (req, res) => {
 });
 
 export const listUsers = asyncHandler(async (req, res) => {
-  return sendSuccess(res, await req.tenantDb.tenantUserRef.findMany({
-    include: {
-      branchAccess: {
-        include: {
-          branch: { select: { id: true, branchCode: true, name: true } },
-          subBranch: { select: { id: true, subBranchCode: true, name: true } },
-        },
-        orderBy: [{ isDefault: "desc" }],
+  const p = parsePagination(req, { defaultLimit: 15 });
+  const where = p.search ? { OR: [{ fullName: { contains: p.search } }, { email: { contains: p.search } }] } : {};
+  const [rows, total] = await Promise.all([
+    req.tenantDb.tenantUserRef.findMany({
+      where,
+      include: {
+        branchAccess: { include: { branch: { select: { id: true, branchCode: true, name: true } }, subBranch: { select: { id: true, subBranchCode: true, name: true } } }, orderBy: [{ isDefault: "desc" }] },
+        employeeProfile: { select: { id: true, employeeCode: true, employeeCategory: true, workMode: true, branchId: true, subBranchId: true } },
+        partnerProfile: { select: { id: true, partnerCode: true } },
+        _count: { select: { permissionOverrides: true } },
       },
-      employeeProfile: { select: { id: true, employeeCode: true, employeeCategory: true, workMode: true, branchId: true, subBranchId: true } },
-      partnerProfile: { select: { id: true, partnerCode: true } },
-      _count: { select: { permissionOverrides: true } },
-    },
-    orderBy: { fullName: "asc" },
-  }));
+      orderBy: { fullName: "asc" },
+      skip: p.skip,
+      take: p.take,
+    }),
+    req.tenantDb.tenantUserRef.count({ where }),
+  ]);
+  return sendPaginated(res, rows, total, p);
 });
 
 export const getUsersBranchAccess = asyncHandler(async (req, res) => {
@@ -211,10 +215,13 @@ export const upsertUsersPermissionOverrides = asyncHandler(async (req, res) => {
 });
 
 export const listTeams = asyncHandler(async (req, res) => {
-  return sendSuccess(res, await req.tenantDb.team.findMany({
-    include: { members: { include: { user: { select: { id: true, fullName: true, email: true } } } } },
-    orderBy: { name: "asc" },
-  }));
+  const p = parsePagination(req, { defaultLimit: 15 });
+  const where = p.search ? { name: { contains: p.search } } : {};
+  const [rows, total] = await Promise.all([
+    req.tenantDb.team.findMany({ where, include: { members: { include: { user: { select: { id: true, fullName: true, email: true } } } } }, orderBy: { name: "asc" }, skip: p.skip, take: p.take }),
+    req.tenantDb.team.count({ where }),
+  ]);
+  return sendPaginated(res, rows, total, p);
 });
 
 export const createTeams = asyncHandler(async (req, res) => {

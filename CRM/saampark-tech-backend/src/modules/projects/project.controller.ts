@@ -2,6 +2,7 @@ import { z } from "zod";
 import { EarningSourceType, EarningStatus, EmailPurpose, PayoutType, ProjectStatus, TaskPriority, TaskStatus, TicketStatus } from "@prisma/client";
 import { asyncHandler } from "../../shared/asyncHandler";
 import { sendSuccess } from "../../shared/response";
+import { buildDateRangeFilter, buildPaginationMeta, mergeDateRanges, paginateArray, parsePagination, pickOrderBy, sendPaginated } from "../../shared/pagination";
 import { AppError } from "../../shared/errors";
 import { nextDocumentNumber, round2 } from "../../shared/finance";
 import { getFinancialYear, parseFinancialYearRange } from "../../shared/date";
@@ -14,15 +15,19 @@ import { getUnifiedTasksFeed, serializeTicketUploads, syncProjectCommissionEligi
 
 // --- Projects ---
 export const listAll = asyncHandler(async (req, res) => {
+  const p = parsePagination(req, { defaultLimit: 15, defaultSortBy: "createdAt" });
   const isAdmin = req.user!.isSuperAdmin || ["super-admin", "admin"].includes(req.user!.activeRoleSlug);
   const userTeams = await req.tenantDb.teamMember.findMany({ where: { userId: req.user!.sub }, select: { teamId: true } });
   const teamIds = userTeams.map((t) => t.teamId);
 
   const branchWhere = req.user!.linkedClientId ? {} : await buildBranchScopeWhere(req);
-  const where = {
+  const fyRange = parseFinancialYearRange(req.query.financialYear ? String(req.query.financialYear) : null);
+  const dateRange = mergeDateRanges(fyRange, buildDateRangeFilter(p));
+
+  const baseWhere = {
     deletedAt: null,
     ...(req.user!.linkedClientId ? { clientId: req.user!.linkedClientId } : {}),
-    ...(parseFinancialYearRange(req.query.financialYear ? String(req.query.financialYear) : null) ? { createdAt: parseFinancialYearRange(String(req.query.financialYear))! } : {}),
+    ...(fyRange ? { createdAt: fyRange } : {}),
     ...branchWhere,
     ...(!isAdmin && !req.user!.linkedClientId
       ? {
@@ -36,17 +41,48 @@ export const listAll = asyncHandler(async (req, res) => {
       : {}),
   };
 
-  const rows = await req.tenantDb.project.findMany({
-    where,
-    include: {
-      client: { select: { id: true, companyName: true } },
-      assignments: { where: { isActive: true }, include: { user: { select: { id: true, fullName: true, avatarUrl: true } }, team: { select: { id: true, name: true } } } },
-      milestones: { orderBy: { sortOrder: "asc" } },
-      ...(isAdmin ? { commissionAllocations: { include: { user: { select: { id: true, fullName: true } } } } } : {}),
-    },
-    orderBy: { createdAt: "desc" },
+  const where = {
+    ...baseWhere,
+    ...(dateRange ? { createdAt: dateRange } : {}),
+    ...(req.query.status ? { status: String(req.query.status) as ProjectStatus } : {}),
+    ...(p.search
+      ? {
+          OR: [
+            { projectCode: { contains: p.search } },
+            { title: { contains: p.search } },
+            { client: { companyName: { contains: p.search } } },
+          ],
+        }
+      : {}),
+  };
+
+  const orderBy = pickOrderBy(p, ["createdAt", "title", "progressPercent", "deadlineDate", "status"], { createdAt: "desc" });
+  const nowDt = new Date();
+  const [rows, total, totalAll, completedCount, overdueCount, avgAgg] = await Promise.all([
+    req.tenantDb.project.findMany({
+      where,
+      include: {
+        client: { select: { id: true, companyName: true } },
+        assignments: { where: { isActive: true }, include: { user: { select: { id: true, fullName: true, avatarUrl: true } }, team: { select: { id: true, name: true } } } },
+        milestones: { orderBy: { sortOrder: "asc" } },
+        ...(isAdmin ? { commissionAllocations: { include: { user: { select: { id: true, fullName: true } } } } } : {}),
+      },
+      orderBy,
+      skip: p.skip,
+      take: p.take,
+    }),
+    req.tenantDb.project.count({ where }),
+    req.tenantDb.project.count({ where: baseWhere }),
+    req.tenantDb.project.count({ where: { ...baseWhere, status: ProjectStatus.COMPLETED } }),
+    req.tenantDb.project.count({ where: { ...baseWhere, status: { not: ProjectStatus.COMPLETED }, deadlineDate: { lt: nowDt } } }),
+    req.tenantDb.project.aggregate({ where: baseWhere, _avg: { progressPercent: true } }),
+  ]);
+
+  const activeCount = Math.max(0, totalAll - completedCount);
+  const avgProgress = Math.round(Number(avgAgg._avg.progressPercent || 0));
+  return sendPaginated(res, rows, total, p, {
+    summary: { totalAll, activeCount, completedCount, overdueCount, avgProgress },
   });
-  return sendSuccess(res, rows);
 });
 
 export const create = asyncHandler(async (req, res) => {
@@ -360,20 +396,28 @@ export const createComplimentaryOffers = asyncHandler(async (req, res) => {
 
 // Worker "My Earnings" Dashboard
 export const listMyEarnings = asyncHandler(async (req, res) => {
-  const rows = await req.tenantDb.userEarningLedger.findMany({
-    where: { userId: req.user!.sub },
-    include: {
-      project: { select: { id: true, projectCode: true, title: true, status: true } },
-      engagement: { select: { id: true, engagementCode: true } },
-      invoice: { select: { id: true, invoiceNo: true, status: true, balanceDue: true } },
-    },
-    orderBy: { createdAt: "desc" },
-  });
-  return sendSuccess(res, rows);
+  const p = parsePagination(req, { defaultLimit: 15 });
+  const where = { userId: req.user!.sub };
+  const [rows, total] = await Promise.all([
+    req.tenantDb.userEarningLedger.findMany({
+      where,
+      include: {
+        project: { select: { id: true, projectCode: true, title: true, status: true } },
+        engagement: { select: { id: true, engagementCode: true } },
+        invoice: { select: { id: true, invoiceNo: true, status: true, balanceDue: true } },
+      },
+      orderBy: { createdAt: "desc" },
+      skip: p.skip,
+      take: p.take,
+    }),
+    req.tenantDb.userEarningLedger.count({ where }),
+  ]);
+  return sendPaginated(res, rows, total, p);
 });
 
 // --- Unified "My Day / All Deadlines" Aggregator (Tasks + Leads + Projects + Milestones + DM Deliverables + Legal + Tickets) ---
 export const listUnifiedTasks = asyncHandler(async (req, res) => {
+  const p = parsePagination(req, { defaultLimit: 15 });
   const isAdmin = req.user!.isSuperAdmin || ["super-admin", "admin"].includes(req.user!.activeRoleSlug);
   const [branchOnlyWhere, branchScopeWhere] = await Promise.all([
     buildBranchOnlyWhere(req),
@@ -387,35 +431,99 @@ export const listUnifiedTasks = asyncHandler(async (req, res) => {
     branchScopeWhere,
     sourceFilter: req.query.source ? String(req.query.source) : null,
   });
-  return sendSuccess(res, feed);
+
+  const horizon = String(req.query.horizon || "ALL").toUpperCase();
+  const q = p.search.toLowerCase();
+  const filtered = feed.items.filter((it) => {
+    if (horizon === "TODAY" && !it.isToday) return false;
+    if (horizon === "OVERDUE" && !it.isOverdue) return false;
+    if (horizon === "UPCOMING" && (it.isOverdue || it.isToday || !it.dueDate)) return false;
+    if (p.month && (!it.dueDate || !it.dueDate.startsWith(p.month))) return false;
+    if (p.dateFrom && (!it.dueDate || it.dueDate < p.dateFrom)) return false;
+    if (p.dateTo && (!it.dueDate || it.dueDate > p.dateTo)) return false;
+    if (q) {
+      const hay = `${it.code} ${it.title} ${it.subtitle} ${it.source} ${it.priority} ${it.status} ${it.assignee?.fullName || ""}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  const { items, total } = paginateArray(filtered, p);
+  return sendSuccess(
+    res,
+    { todayIso: feed.todayIso, summary: feed.summary, items },
+    "Success",
+    200,
+    buildPaginationMeta(total, p)
+  );
 });
 
 // --- Tasks ---
 export const listTasks = asyncHandler(async (req, res) => {
+  const p = parsePagination(req, { defaultLimit: 15, defaultSortBy: "dueDate", defaultSortOrder: "asc" });
   const isAdmin = req.user!.isSuperAdmin || ["super-admin", "admin"].includes(req.user!.activeRoleSlug);
   const branchOnlyWhere = await buildBranchOnlyWhere(req);
   const fyRange = parseFinancialYearRange(req.query.financialYear ? String(req.query.financialYear) : null);
+  const dateRange = buildDateRangeFilter(p);
+  const view = String(req.query.view || "").toUpperCase();
 
-  return sendSuccess(res, await req.tenantDb.task.findMany({
-    where: {
-      ...branchOnlyWhere,
-      ...(req.query.projectId ? { projectId: String(req.query.projectId) } : {}),
-      ...(req.query.engagementId ? { engagementId: String(req.query.engagementId) } : {}),
-      ...(req.query.assignedToId ? { assignedToId: String(req.query.assignedToId) } : {}),
-      ...(req.query.status ? { status: String(req.query.status) as TaskStatus } : {}),
-      ...(req.query.priority ? { priority: String(req.query.priority) as TaskPriority } : {}),
-      ...(fyRange ? { createdAt: fyRange } : {}),
-      ...(isAdmin ? {} : { assignedToId: req.user!.sub }),
-    },
-    include: {
-      branch: { select: { id: true, name: true, branchCode: true } },
-      project: { select: { id: true, projectCode: true, title: true } },
-      engagement: { select: { id: true, engagementCode: true, service: { select: { name: true } } } },
-      assignedTo: { select: { id: true, fullName: true, email: true, avatarUrl: true } },
-      createdBy: { select: { id: true, fullName: true, avatarUrl: true } },
-    },
-    orderBy: [{ dueDate: "asc" }, { createdAt: "desc" }],
-  }));
+  const baseWhere = {
+    ...branchOnlyWhere,
+    ...(req.query.projectId ? { projectId: String(req.query.projectId) } : {}),
+    ...(req.query.engagementId ? { engagementId: String(req.query.engagementId) } : {}),
+    ...(req.query.assignedToId ? { assignedToId: String(req.query.assignedToId) } : {}),
+    ...(fyRange ? { createdAt: fyRange } : {}),
+    ...(isAdmin ? {} : { assignedToId: req.user!.sub }),
+  };
+
+  const statusFilter = req.query.status
+    ? { status: String(req.query.status) as TaskStatus }
+    : view === "DONE"
+      ? { status: TaskStatus.DONE }
+      : view === "OPEN"
+        ? { status: { not: TaskStatus.DONE } }
+        : {};
+
+  const where = {
+    ...baseWhere,
+    ...statusFilter,
+    ...(req.query.priority ? { priority: String(req.query.priority) as TaskPriority } : {}),
+    ...(dateRange ? { dueDate: dateRange } : {}),
+    ...(p.search
+      ? {
+          OR: [
+            { title: { contains: p.search } },
+            { description: { contains: p.search } },
+            { project: { title: { contains: p.search } } },
+            { project: { projectCode: { contains: p.search } } },
+            { assignedTo: { fullName: { contains: p.search } } },
+          ],
+        }
+      : {}),
+  };
+
+  const orderBy = pickOrderBy(p, ["dueDate", "createdAt", "title", "priority", "status"], [{ dueDate: "asc" }, { createdAt: "desc" }]);
+  const [rows, total, totalAll, doneCount] = await Promise.all([
+    req.tenantDb.task.findMany({
+      where,
+      include: {
+        branch: { select: { id: true, name: true, branchCode: true } },
+        project: { select: { id: true, projectCode: true, title: true } },
+        engagement: { select: { id: true, engagementCode: true, service: { select: { name: true } } } },
+        assignedTo: { select: { id: true, fullName: true, email: true, avatarUrl: true } },
+        createdBy: { select: { id: true, fullName: true, avatarUrl: true } },
+      },
+      orderBy,
+      skip: p.skip,
+      take: p.take,
+    }),
+    req.tenantDb.task.count({ where }),
+    req.tenantDb.task.count({ where: baseWhere }),
+    req.tenantDb.task.count({ where: { ...baseWhere, status: TaskStatus.DONE } }),
+  ]);
+  return sendPaginated(res, rows, total, p, {
+    summary: { totalAll, doneCount, openCount: Math.max(0, totalAll - doneCount) },
+  });
 });
 
 export const createTasks = asyncHandler(async (req, res) => {
@@ -474,21 +582,44 @@ export const deleteTasks = asyncHandler(async (req, res) => {
 
 // --- Project-Scoped Client Support Tickets + Unassigned Broadcast ---
 export const listTickets = asyncHandler(async (req, res) => {
+  const p = parsePagination(req, { defaultLimit: 15, defaultSortBy: "createdAt" });
   const branchOnlyWhere = req.user!.linkedClientId ? {} : await buildBranchOnlyWhere(req);
+  const dateRange = buildDateRangeFilter(p);
   const where = {
     ...branchOnlyWhere,
     ...(req.user!.linkedClientId ? { clientId: req.user!.linkedClientId } : {}),
     ...(req.query.projectId ? { projectId: String(req.query.projectId) } : {}),
+    ...(req.query.status ? { status: String(req.query.status) as TicketStatus } : {}),
+    ...(req.query.priority ? { priority: String(req.query.priority) as TaskPriority } : {}),
+    ...(dateRange ? { createdAt: dateRange } : {}),
+    ...(p.search
+      ? {
+          OR: [
+            { ticketNo: { contains: p.search } },
+            { subject: { contains: p.search } },
+            { description: { contains: p.search } },
+            { client: { companyName: { contains: p.search } } },
+            { project: { projectCode: { contains: p.search } } },
+          ],
+        }
+      : {}),
   };
-  return sendSuccess(res, await req.tenantDb.supportTicket.findMany({
-    where,
-    include: {
-      client: { select: { companyName: true } },
-      project: { select: { projectCode: true, title: true } },
-      messages: { where: req.user!.linkedClientId ? { isInternalNote: false } : {}, orderBy: { createdAt: "asc" } },
-    },
-    orderBy: { createdAt: "desc" },
-  }));
+  const orderBy = pickOrderBy(p, ["createdAt", "ticketNo", "priority", "status"], { createdAt: "desc" });
+  const [rows, total] = await Promise.all([
+    req.tenantDb.supportTicket.findMany({
+      where,
+      include: {
+        client: { select: { companyName: true } },
+        project: { select: { projectCode: true, title: true } },
+        messages: { where: req.user!.linkedClientId ? { isInternalNote: false } : {}, orderBy: { createdAt: "asc" } },
+      },
+      orderBy,
+      skip: p.skip,
+      take: p.take,
+    }),
+    req.tenantDb.supportTicket.count({ where }),
+  ]);
+  return sendPaginated(res, rows, total, p);
 });
 
 export const createTickets = asyncHandler(async (req, res) => {

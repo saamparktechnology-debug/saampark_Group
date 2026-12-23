@@ -9,6 +9,9 @@ import { FileText, Plus, Trash2, Upload, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { apiClient, resolveUploadUrl } from "@/common/utility/apiClient";
 import { DataTable } from "@/common/components/DataTable";
+import { PaginationBar } from "@/common/components/PaginationBar";
+import { useServerTableState } from "@/common/hooks/useServerTableState";
+import { usePaginatedApi } from "@/common/hooks/usePaginatedApi";
 import { Tabs } from "@/common/components/Tabs";
 import { BranchPerformanceTab } from "@/features/reports/components/BranchPerformanceTab";
 import { AppPopup } from "@/common/components/AppPopup";
@@ -91,22 +94,19 @@ export function AccountsIndex() {
   const [newCatName, setNewCatName] = useState("");
   const [expBillFile, setExpBillFile] = useState<File | null>(null);
 
+  const accTbl = useServerTableState({ defaultLimit: 12 });
+  const expTbl = useServerTableState({ defaultLimit: 15, defaultSortBy: "expenseDate" });
+  const rcptTbl = useServerTableState({ defaultLimit: 15, defaultSortBy: "paidAt" });
   const { data: branches = [] } = useQuery({
-    queryKey: ["topbar-branches"],
-    queryFn: async () => (await apiClient.get<Array<{ id: string; name: string; branchCode: string }>>("/api/org/branches")).data,
+    queryKey: ["topbar-branches", "all"],
+    queryFn: async () => (await apiClient.get<Array<{ id: string; name: string; branchCode: string }>>("/api/org/branches", { all: "true" })).data,
   });
-  const { data: accounts = [] } = useQuery({
-    queryKey: ["erp-accounts"],
-    queryFn: async () => (await apiClient.get<AccountRow[]>("/api/billing/accounts")).data,
-  });
-  const { data: expenses = [], isLoading: loadingExp } = useQuery({
-    queryKey: ["erp-expenses", activeFinancialYear],
-    queryFn: async () => (await apiClient.get<ExpenseRow[]>("/api/billing/expenses", { financialYear: activeFinancialYear !== "ALL" ? activeFinancialYear : undefined })).data,
-  });
-  const { data: receipts = [], isLoading: loadingRcpt } = useQuery({
-    queryKey: ["erp-receipts", activeFinancialYear],
-    queryFn: async () => (await apiClient.get<ReceiptRow[]>("/api/billing/receipts", { financialYear: activeFinancialYear !== "ALL" ? activeFinancialYear : undefined })).data,
-  });
+  const { data: accRes, isFetching: fetchingAcc } = usePaginatedApi<AccountRow>(["erp-accounts"], "/api/billing/accounts", accTbl.queryParams);
+  const { data: expRes, isLoading: loadingExp, isFetching: fetchingExp } = usePaginatedApi<ExpenseRow>(["erp-expenses", activeFinancialYear], "/api/billing/expenses", { ...expTbl.queryParams, financialYear: activeFinancialYear !== "ALL" ? activeFinancialYear : undefined });
+  const { data: rcptRes, isLoading: loadingRcpt, isFetching: fetchingRcpt } = usePaginatedApi<ReceiptRow>(["erp-receipts", activeFinancialYear], "/api/billing/receipts", { ...rcptTbl.queryParams, financialYear: activeFinancialYear !== "ALL" ? activeFinancialYear : undefined });
+  const accounts = accRes?.items ?? [];
+  const expenses = expRes?.items ?? [];
+  const receipts = rcptRes?.items ?? [];
   const { data: categories = [] } = useQuery({
     queryKey: ["erp-exp-cats"],
     queryFn: async () => (await apiClient.get<Array<{ id: string; name: string }>>("/api/billing/expense-categories", { isPersonal: "false" })).data,
@@ -200,9 +200,9 @@ export function AccountsIndex() {
         activeTab={tab}
         onChange={setTab}
         tabs={[
-          { id: "accounts", label: `Bank & Cash Accounts (${accounts.length})` },
-          { id: "expenses", label: `Company Expenses (${expenses.length})` },
-          { id: "receipts", label: `Payment Receipts (${receipts.length})` },
+          { id: "accounts", label: `Bank & Cash Accounts (${accRes?.meta.total ?? accounts.length})` },
+          { id: "expenses", label: `Company Expenses (${expRes?.meta.total ?? expenses.length})` },
+          { id: "receipts", label: `Payment Receipts (${rcptRes?.meta.total ?? receipts.length})` },
           { id: "performance", label: "Branch & Sub-Branch Performance" },
         ]}
       />
@@ -238,18 +238,23 @@ export function AccountsIndex() {
         </div>
       )}
 
+      {tab === "accounts" && (
+        <PaginationBar page={accTbl.page} limit={accTbl.limit} total={accRes?.meta.total ?? accounts.length} totalPages={accRes?.meta.totalPages} isFetching={fetchingAcc} onPageChange={accTbl.setPage} onLimitChange={accTbl.setLimit} pageSizeOptions={[6, 12, 24, 50]} />
+      )}
+
       {tab === "performance" && <BranchPerformanceTab />}
 
       {tab === "expenses" && (
         <DataTable
           data={expenses}
           isLoading={loadingExp}
+          serverPagination={expTbl.bindServerPagination(expRes?.meta, fetchingExp)}
           exportFilename={`expenses-${activeFinancialYear.replace("/", "-")}.csv`}
           searchPlaceholder="Search expense code, title, category, branch..."
           quickFilters={[
-            { id: "category", label: "Categories", options: categories.map((c) => ({ value: c.name, label: c.name })), predicate: (r, val) => r.category.name === val },
-            { id: "status", label: "Statuses", options: ["APPROVED", "PENDING_APPROVAL", "REJECTED"].map((s) => ({ value: s, label: s.replaceAll("_", " ") })), predicate: (r, val) => r.approvalStatus === val },
-            { id: "mode", label: "Modes", options: ["UPI", "NEFT", "BANK_TRANSFER", "CASH", "CARD"].map((m) => ({ value: m, label: m })), predicate: (r, val) => r.paymentMode.toUpperCase().includes(val) },
+            { id: "categoryName", label: "Categories", options: categories.map((c) => ({ value: c.name, label: c.name })) },
+            { id: "approvalStatus", label: "Statuses", options: ["APPROVED", "PENDING_APPROVAL", "REJECTED"].map((s) => ({ value: s, label: s.replaceAll("_", " ") })) },
+            { id: "paymentMode", label: "Modes", options: ["UPI", "NEFT", "BANK_TRANSFER", "CASH", "CARD"].map((m) => ({ value: m, label: m })) },
           ]}
           columns={[
             { accessorKey: "expenseCode", header: "Code", cell: ({ row }) => <span className="font-mono font-bold">{row.original.expenseCode}</span> },
@@ -303,11 +308,12 @@ export function AccountsIndex() {
         <DataTable
           data={receipts}
           isLoading={loadingRcpt}
+          serverPagination={rcptTbl.bindServerPagination(rcptRes?.meta, fetchingRcpt)}
           exportFilename={`receipts-${activeFinancialYear.replace("/", "-")}.csv`}
           searchPlaceholder="Search receipt no, client, invoice, UTR..."
           quickFilters={[
-            { id: "mode", label: "Payment Modes", options: ["UPI", "NEFT", "IMPS", "BANK_TRANSFER", "CASH", "CHEQUE", "CARD"].map((m) => ({ value: m, label: m })), predicate: (r, val) => r.paymentMode === val },
-            { id: "tax", label: "Tax Types", options: [{ value: "GST", label: "GST" }, { value: "NON_GST", label: "Non-GST" }], predicate: (r, val) => r.invoice.billingType === val },
+            { id: "paymentMode", label: "Payment Modes", options: ["UPI", "NEFT", "IMPS", "BANK_TRANSFER", "CASH", "CHEQUE", "CARD"].map((m) => ({ value: m, label: m })) },
+            { id: "billingType", label: "Tax Types", options: [{ value: "GST", label: "GST" }, { value: "NON_GST", label: "Non-GST" }] },
           ]}
           columns={[
             { accessorKey: "receiptNo", header: "Receipt No", cell: ({ row }) => <span className="font-mono font-bold text-primary">{row.original.receiptNo}</span> },

@@ -1,6 +1,7 @@
 import { EmailPurpose, LeadStatus } from "@prisma/client";
 import { asyncHandler } from "../../shared/asyncHandler";
 import { sendSuccess } from "../../shared/response";
+import { buildDateRangeFilter, mergeDateRanges, parsePagination, pickOrderBy, sendPaginated } from "../../shared/pagination";
 import { AppError } from "../../shared/errors";
 import { generateNumericOtp, generatePortalPassword, hashPassword, sha256Hex } from "../../shared/crypto";
 import { env } from "../../config/env";
@@ -63,9 +64,13 @@ export const createTags = asyncHandler(async (req, res) => {
 
 // --- Leads ---
 export const listLeads = asyncHandler(async (req, res) => {
+  const p = parsePagination(req, { defaultLimit: 15, defaultSortBy: "createdAt" });
   const branchWhere = await buildBranchScopeWhere(req);
   const fyRange = parseFinancialYearRange(req.query.financialYear ? String(req.query.financialYear) : null);
+  const dateRange = mergeDateRanges(fyRange, buildDateRangeFilter(p));
   const todayUtc = startOfDayUtc(new Date());
+  const tomorrowUtc = new Date(todayUtc.getTime() + 86400000);
+
   await req.tenantDb.lead.updateMany({
     where: {
       deletedAt: null,
@@ -76,41 +81,89 @@ export const listLeads = asyncHandler(async (req, res) => {
     },
     data: { isLocked: true, lockedReason: "Overdue: Follow-up date exceeded.", lockedAt: new Date() },
   });
-  const rows = await req.tenantDb.lead.findMany({
-    where: {
-      deletedAt: null,
-      ...branchWhere,
-      ...(req.query.status ? { status: String(req.query.status) as LeadStatus } : {}),
-      ...(req.query.source ? { source: String(req.query.source) } : {}),
-      ...(req.query.ownerId ? { ownerId: String(req.query.ownerId) } : {}),
-      ...(fyRange ? { createdAt: { gte: fyRange.gte, lte: fyRange.lte } } : {}),
-      ...(req.query.search
-        ? {
-            OR: [
-              { businessName: { contains: String(req.query.search) } },
-              { primaryContact: { contains: String(req.query.search) } },
-              { phone: { contains: String(req.query.search) } },
-              { secondaryPhone: { contains: String(req.query.search) } },
-              { email: { contains: String(req.query.search) } },
-              { leadCode: { contains: String(req.query.search) } },
-            ],
-          }
-        : {}),
-    },
-    include: {
-      branch: { select: { id: true, name: true, branchCode: true } },
-      subBranch: { select: { id: true, name: true, subBranchCode: true } },
-      interestedCat: { select: { id: true, name: true } },
-      tags: { include: { tag: true } },
-      telecaller: { select: { id: true, fullName: true, avatarUrl: true } },
-      owner: { select: { id: true, fullName: true, avatarUrl: true } },
-      assignedTo: { select: { id: true, fullName: true, avatarUrl: true } },
-      referredByUser: { select: { id: true, fullName: true } },
-      stageHistory: { include: { changedBy: { select: { id: true, fullName: true, avatarUrl: true } } }, orderBy: { changedAt: "asc" } },
-    },
-    orderBy: { createdAt: "desc" },
-  });
-  return sendSuccess(res, rows);
+
+  const lockFilter = String(req.query.lockFilter || "").toUpperCase();
+  const isLockedQuery =
+    req.query.isLocked === "true" || lockFilter === "LOCKED"
+      ? true
+      : req.query.isLocked === "false" || lockFilter === "OPEN"
+        ? false
+        : undefined;
+  const memberId = req.query.memberId ? String(req.query.memberId) : "";
+  const reminderFilter = String(req.query.reminderFilter || "").toUpperCase();
+
+  const andClauses: Array<Record<string, unknown>> = [];
+  if (memberId) {
+    andClauses.push({ OR: [{ ownerId: memberId }, { assignedToId: memberId }, { telecallerId: memberId }] });
+  }
+  if (reminderFilter === "OVERDUE") {
+    andClauses.push({ reminderDate: { lt: todayUtc } });
+  } else if (reminderFilter === "TODAY") {
+    andClauses.push({ reminderDate: { gte: todayUtc, lt: tomorrowUtc } });
+  } else if (reminderFilter === "UPCOMING") {
+    andClauses.push({ reminderDate: { gte: tomorrowUtc } });
+  }
+  if (p.search) {
+    andClauses.push({
+      OR: [
+        { businessName: { contains: p.search } },
+        { primaryContact: { contains: p.search } },
+        { phone: { contains: p.search } },
+        { secondaryPhone: { contains: p.search } },
+        { whatsappPhone: { contains: p.search } },
+        { email: { contains: p.search } },
+        { gstin: { contains: p.search } },
+        { leadCode: { contains: p.search } },
+        { city: { contains: p.search } },
+        { district: { contains: p.search } },
+        { source: { contains: p.search } },
+      ],
+    });
+  }
+
+  const baseScopeWhere = {
+    deletedAt: null,
+    ...branchWhere,
+    ...(fyRange ? { createdAt: { gte: fyRange.gte, lte: fyRange.lte } } : {}),
+  };
+
+  const where = {
+    deletedAt: null,
+    ...branchWhere,
+    ...(req.query.status ? { status: String(req.query.status) as LeadStatus } : {}),
+    ...(req.query.source ? { source: String(req.query.source) } : {}),
+    ...(req.query.ownerId ? { ownerId: String(req.query.ownerId) } : {}),
+    ...(isLockedQuery !== undefined ? { isLocked: isLockedQuery } : {}),
+    ...(dateRange ? { createdAt: dateRange } : {}),
+    ...(andClauses.length ? { AND: andClauses } : {}),
+  };
+
+  const orderBy = pickOrderBy(p, ["createdAt", "businessName", "status", "reminderDate", "leadCode"], { createdAt: "desc" });
+
+  const [rows, total, totalAll, lockedCount] = await Promise.all([
+    req.tenantDb.lead.findMany({
+      where,
+      include: {
+        branch: { select: { id: true, name: true, branchCode: true } },
+        subBranch: { select: { id: true, name: true, subBranchCode: true } },
+        interestedCat: { select: { id: true, name: true } },
+        tags: { include: { tag: true } },
+        telecaller: { select: { id: true, fullName: true, avatarUrl: true } },
+        owner: { select: { id: true, fullName: true, avatarUrl: true } },
+        assignedTo: { select: { id: true, fullName: true, avatarUrl: true } },
+        referredByUser: { select: { id: true, fullName: true } },
+        stageHistory: { include: { changedBy: { select: { id: true, fullName: true, avatarUrl: true } } }, orderBy: { changedAt: "asc" } },
+      },
+      orderBy,
+      skip: p.skip,
+      take: p.take,
+    }),
+    req.tenantDb.lead.count({ where }),
+    req.tenantDb.lead.count({ where: baseScopeWhere }),
+    req.tenantDb.lead.count({ where: { ...baseScopeWhere, isLocked: true } }),
+  ]);
+
+  return sendPaginated(res, rows, total, p, { summary: { totalAll, lockedCount } });
 });
 
 export const getLeadsById = asyncHandler(async (req, res) => {
@@ -448,21 +501,45 @@ export const deleteLeads = asyncHandler(async (req, res) => {
 
 // --- Clients ---
 export const listClients = asyncHandler(async (req, res) => {
+  const p = parsePagination(req, { defaultLimit: 15, defaultSortBy: "createdAt" });
   const branchWhere = req.user!.linkedClientId ? {} : await buildBranchScopeWhere(req);
+  const dateRange = buildDateRangeFilter(p);
   const where = {
     deletedAt: null,
     ...(req.user!.linkedClientId ? { id: req.user!.linkedClientId } : {}),
     ...branchWhere,
+    ...(dateRange ? { createdAt: dateRange } : {}),
+    ...(p.search
+      ? {
+          OR: [
+            { companyName: { contains: p.search } },
+            { clientCode: { contains: p.search } },
+            { primaryContact: { contains: p.search } },
+            { phone: { contains: p.search } },
+            { email: { contains: p.search } },
+            { gstin: { contains: p.search } },
+            { city: { contains: p.search } },
+            { state: { contains: p.search } },
+          ],
+        }
+      : {}),
   };
-  return sendSuccess(res, await req.tenantDb.client.findMany({
-    where,
-    include: {
-      tags: { include: { tag: true } },
-      referredByUser: { select: { id: true, fullName: true } },
-      _count: { select: { projects: true, engagements: true, invoices: true, tickets: true, legalRecords: true } },
-    },
-    orderBy: { createdAt: "desc" },
-  }));
+  const orderBy = pickOrderBy(p, ["createdAt", "companyName", "clientCode", "phone", "gstin"], { createdAt: "desc" });
+  const [rows, total] = await Promise.all([
+    req.tenantDb.client.findMany({
+      where,
+      include: {
+        tags: { include: { tag: true } },
+        referredByUser: { select: { id: true, fullName: true } },
+        _count: { select: { projects: true, engagements: true, invoices: true, tickets: true, legalRecords: true } },
+      },
+      orderBy,
+      skip: p.skip,
+      take: p.take,
+    }),
+    req.tenantDb.client.count({ where }),
+  ]);
+  return sendPaginated(res, rows, total, p);
 });
 
 export const createClients = asyncHandler(async (req, res) => {

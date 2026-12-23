@@ -5,6 +5,7 @@ import Link from "next/link";
 import type { ColumnDef } from "@tanstack/react-table";
 import { ExternalLink } from "lucide-react";
 import { DataTable } from "@/common/components/DataTable";
+import type { ServerTablePaginationBinding } from "@/common/hooks/useServerTableState";
 import { RowActions } from "@/common/components/RowActions";
 import { Badge } from "@/common/components/ui/badge";
 import type { ClientRecord } from "../schemas/client.schema";
@@ -14,11 +15,13 @@ export function ClientTable({
   isLoading,
   onEdit,
   onDelete,
+  serverPagination,
 }: {
   data: ClientRecord[];
   isLoading: boolean;
   onEdit: (c: ClientRecord) => void;
   onDelete: (c: ClientRecord) => void;
+  serverPagination?: ServerTablePaginationBinding;
 }) {
   const columns = useMemo<ColumnDef<ClientRecord>[]>(
     () => [
@@ -97,5 +100,5 @@ export function ClientTable({
     [onEdit, onDelete]
   );
 
-  return <DataTable columns={columns} data={data} isLoading={isLoading} searchPlaceholder="Search client, GSTIN, city, phone..." />;
+  return <DataTable columns={columns} data={data} isLoading={isLoading} serverPagination={serverPagination} searchPlaceholder="Search client, GSTIN, city, phone..." />;
 }

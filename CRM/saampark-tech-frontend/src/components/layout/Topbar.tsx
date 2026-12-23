@@ -64,7 +64,7 @@ export function Topbar() {
   const { data: branches = [] } = useQuery({
     queryKey: ["topbar-branches"],
     enabled: Boolean(token),
-    queryFn: async () => (await apiClient.get<BranchOpt[]>("/api/org/branches")).data,
+    queryFn: async () => (await apiClient.get<BranchOpt[]>("/api/org/branches", { all: "true" })).data,
   });
 
   const restricted = isBranchRestricted();

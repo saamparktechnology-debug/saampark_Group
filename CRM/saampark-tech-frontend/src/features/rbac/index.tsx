@@ -11,6 +11,9 @@ import { UserBranchAccessModal } from "./components/UserBranchAccessModal";
 import { UserPermissionOverridesModal } from "./components/UserPermissionOverridesModal";
 import { apiClient } from "@/common/utility/apiClient";
 import { Tabs } from "@/common/components/Tabs";
+import { PaginationBar } from "@/common/components/PaginationBar";
+import { useServerTableState } from "@/common/hooks/useServerTableState";
+import { usePaginatedApi } from "@/common/hooks/usePaginatedApi";
 import { SearchableSelect } from "@/common/components/SearchableSelect";
 import { AppPopup } from "@/common/components/AppPopup";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/common/components/ui/card";
@@ -80,15 +83,13 @@ export function RbacIndex() {
     queryKey: ["rbac-company-roles"],
     queryFn: async () => (await apiClient.get<CompanyRoleItem[]>("/api/rbac/roles")).data,
   });
-  const { data: users = [] } = useQuery({
-    queryKey: ["rbac-users"],
-    queryFn: async () => (await apiClient.get<TenantUserRow[]>("/api/rbac/users")).data,
-  });
-  const { data: teams = [] } = useQuery({
-    queryKey: ["rbac-teams"],
-    queryFn: async () =>
-      (await apiClient.get<Array<{ id: string; name: string; description?: string | null; members: Array<{ isLead: boolean; user: { id: string; fullName: string } }> }>>("/api/rbac/teams")).data,
-  });
+  const usersTbl = useServerTableState({ defaultLimit: 15 });
+  const teamsTbl = useServerTableState({ defaultLimit: 12 });
+  const { data: usersRes, isFetching: fetchingUsers } = usePaginatedApi<TenantUserRow>(["rbac-users"], "/api/rbac/users", usersTbl.queryParams);
+  const { data: allUsers = [] } = useQuery({ queryKey: ["rbac-users", "all"], queryFn: async () => (await apiClient.get<TenantUserRow[]>("/api/rbac/users", { all: "true" })).data });
+  const { data: teamsRes, isFetching: fetchingTeams } = usePaginatedApi<{ id: string; name: string; description?: string | null; members: Array<{ isLead: boolean; user: { id: string; fullName: string } }> }>(["rbac-teams"], "/api/rbac/teams", teamsTbl.queryParams);
+  const users = usersRes?.items ?? [];
+  const teams = teamsRes?.items ?? [];
 
   const roleOptions = useMemo(
     () =>
@@ -229,8 +230,8 @@ export function RbacIndex() {
         onChange={setTab}
         tabs={[
           { id: "matrix", label: "Role Permission Matrix" },
-          { id: "users", label: `Tenant Users (${users.length})` },
-          { id: "teams", label: `Teams (${teams.length})` },
+          { id: "users", label: `Tenant Users (${usersRes?.meta.total ?? users.length})` },
+          { id: "teams", label: `Teams (${teamsRes?.meta.total ?? teams.length})` },
         ]}
       />
 
@@ -397,6 +398,9 @@ export function RbacIndex() {
             </tbody>
           </table>
         </div>
+      )}
+      {tab === "users" && (
+        <PaginationBar page={usersTbl.page} limit={usersTbl.limit} total={usersRes?.meta.total ?? users.length} totalPages={usersRes?.meta.totalPages} isFetching={fetchingUsers} onPageChange={usersTbl.setPage} onLimitChange={usersTbl.setLimit} />
       )}
 
       {tab === "teams" && (

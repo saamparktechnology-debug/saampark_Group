@@ -3,7 +3,10 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import type { ColumnDef } from "@tanstack/react-table";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { normalizePaginationMeta } from "@/common/constants/types";
+import { useServerTableState } from "@/common/hooks/useServerTableState";
+import { usePaginatedApi } from "@/common/hooks/usePaginatedApi";
 import {
   AlertTriangle,
   CalendarClock,
@@ -33,7 +36,7 @@ import { Textarea } from "@/common/components/ui/textarea";
 import { useConfirm } from "@/common/hooks/useConfirm";
 import { useModulePermission, useTenantStore } from "@/store/useTenantStore";
 import { UnifiedDeadlinesView } from "./components/UnifiedDeadlinesView";
-import type { TaskItem, UnifiedTasksFeedResponse } from "./types";
+import type { TaskItem, UnifiedTasksFeedResponse, UnifiedWorkSource } from "./types";
 
 const TASK_COLS: Array<{ id: TaskItem["status"]; label: string; border: string; header: string }> = [
   { id: "TODO", label: "To Do", border: "border-t-slate-400", header: "bg-slate-50 dark:bg-slate-900" },
@@ -65,34 +68,51 @@ export function TasksIndex() {
   const [projectId, setProjectId] = useState("");
   const [dueDate, setDueDate] = useState(new Date().toISOString().slice(0, 10));
 
-  const { data: unifiedFeed, isLoading: loadingUnified, refetch: refetchUnified } = useQuery({
-    queryKey: ["erp-tasks-unified", activeBranchId, staffFilter],
-    queryFn: async () =>
-      (
-        await apiClient.get<UnifiedTasksFeedResponse>("/api/projects/tasks/unified", {
-          assignedToId: isAdmin && staffFilter ? staffFilter : undefined,
-        })
-      ).data,
-  });
+  const [unifiedSource, setUnifiedSource] = useState<"ALL" | UnifiedWorkSource>("ALL");
+  const unifiedTbl = useServerTableState({ defaultLimit: 15 });
+  const manualTbl = useServerTableState({ defaultLimit: 15, defaultSortBy: "dueDate", defaultSortOrder: "asc" });
 
-  const { data: tasks = [], isLoading: loadingTasks } = useQuery({
-    queryKey: ["erp-tasks-hub", activeBranchId, activeFinancialYear, staffFilter],
-    queryFn: async () =>
-      (
-        await apiClient.get<TaskItem[]>("/api/projects/tasks", {
-          financialYear: activeFinancialYear !== "ALL" ? activeFinancialYear : undefined,
-          assignedToId: isAdmin && staffFilter ? staffFilter : undefined,
-        })
-      ).data,
+  const { data: unifiedRes, isLoading: loadingUnified, isFetching: fetchingUnified, refetch: refetchUnified } = useQuery({
+    queryKey: ["erp-tasks-unified", activeBranchId, staffFilter, horizon, unifiedSource, unifiedTbl.queryParams],
+    placeholderData: keepPreviousData,
+    queryFn: async () => {
+      const res = await apiClient.get<UnifiedTasksFeedResponse>("/api/projects/tasks/unified", {
+        ...unifiedTbl.queryParams,
+        assignedToId: isAdmin && staffFilter ? staffFilter : undefined,
+        horizon,
+        source: unifiedSource !== "ALL" ? unifiedSource : undefined,
+      });
+      return {
+        feed: res.data,
+        meta: normalizePaginationMeta(res.meta, res.data?.items?.length ?? 0, unifiedTbl.page, unifiedTbl.limit),
+      };
+    },
   });
+  const unifiedFeed = unifiedRes?.feed;
+
+  const { data: tasksRes, isLoading: loadingTasks, isFetching: fetchingTasks } = usePaginatedApi<
+    TaskItem,
+    { totalAll: number; doneCount: number; openCount: number }
+  >(
+    ["erp-tasks-hub", activeBranchId, activeFinancialYear, staffFilter, mainTab],
+    "/api/projects/tasks",
+    {
+      ...manualTbl.queryParams,
+      financialYear: activeFinancialYear !== "ALL" ? activeFinancialYear : undefined,
+      assignedToId: isAdmin && staffFilter ? staffFilter : undefined,
+      view: mainTab === "DONE" ? "DONE" : mainTab === "MANUAL" ? "OPEN" : undefined,
+    }
+  );
+  const tasks = tasksRes?.items ?? [];
+  const taskSummary = tasksRes?.meta.summary;
 
   const { data: users = [] } = useQuery({
-    queryKey: ["rbac-users"],
-    queryFn: async () => (await apiClient.get<Array<{ id: string; fullName: string; email: string }>>("/api/rbac/users")).data,
+    queryKey: ["rbac-users", "all"],
+    queryFn: async () => (await apiClient.get<Array<{ id: string; fullName: string; email: string }>>("/api/rbac/users", { all: "true" })).data,
   });
   const { data: projects = [] } = useQuery({
-    queryKey: ["erp-projects-mini"],
-    queryFn: async () => (await apiClient.get<Array<{ id: string; projectCode: string; title: string }>>("/api/projects")).data,
+    queryKey: ["erp-projects-mini", "all"],
+    queryFn: async () => (await apiClient.get<Array<{ id: string; projectCode: string; title: string }>>("/api/projects", { all: "true" })).data,
   });
 
   const invalidateAll = () => {
@@ -355,11 +375,11 @@ export function TasksIndex() {
 
       <Tabs
         activeTab={mainTab}
-        onChange={(next) => setMainTab(next as "UNIFIED" | "MANUAL" | "DONE")}
+        onChange={(next) => { setMainTab(next as "UNIFIED" | "MANUAL" | "DONE"); manualTbl.setPage(1); }}
         tabs={[
           { id: "UNIFIED", label: `My Day & All Deadlines (${summary?.total ?? 0})` },
-          { id: "MANUAL", label: `Manual Tasks (${openManualTasks.length})` },
-          { id: "DONE", label: `Completed Tasks (${doneTasks.length})` },
+          { id: "MANUAL", label: `Manual Tasks (${taskSummary?.openCount ?? openManualTasks.length})` },
+          { id: "DONE", label: `Completed Tasks (${taskSummary?.doneCount ?? doneTasks.length})` },
         ]}
       />
 
@@ -368,7 +388,10 @@ export function TasksIndex() {
           feed={unifiedFeed}
           isLoading={loadingUnified}
           horizon={horizon}
-          onHorizonChange={setHorizon}
+          onHorizonChange={(h) => { setHorizon(h); unifiedTbl.setPage(1); }}
+          sourceFilter={unifiedSource}
+          onSourceFilterChange={(s) => { setUnifiedSource(s); unifiedTbl.setPage(1); }}
+          serverPagination={unifiedTbl.bindServerPagination(unifiedRes?.meta, fetchingUnified)}
           onQuickCompleteTask={(id) => statusMut.mutate({ id, nextStatus: "DONE" })}
           onQuickCompleteMilestone={(id) => completeMilestoneMut.mutate(id)}
           completingId={completingId}
@@ -380,13 +403,14 @@ export function TasksIndex() {
         viewMode === "list" || mainTab === "DONE" ? (
           <DataTable
             columns={columns}
-            data={displayedManual}
+            data={tasks}
             isLoading={loadingTasks}
+            serverPagination={manualTbl.bindServerPagination(tasksRes?.meta, fetchingTasks)}
             dateFieldKey="dueDate"
             exportFilename="daily-tasks.csv"
             quickFilters={[
-              { id: "priority", label: "Priorities", options: ["URGENT", "HIGH", "MEDIUM", "LOW"].map((p) => ({ value: p, label: p })), predicate: (r, val) => r.priority === val },
-              { id: "status", label: "Statuses", options: ["TODO", "IN_PROGRESS", "REVIEW", "DONE"].map((s) => ({ value: s, label: s.replaceAll("_", " ") })), predicate: (r, val) => r.status === val },
+              { id: "priority", label: "Priorities", options: ["URGENT", "HIGH", "MEDIUM", "LOW"].map((p) => ({ value: p, label: p })) },
+              { id: "status", label: "Statuses", options: ["TODO", "IN_PROGRESS", "REVIEW", "DONE"].map((s) => ({ value: s, label: s.replaceAll("_", " ") })) },
             ]}
             searchPlaceholder="Search task title, project, assignee..."
           />

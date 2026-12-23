@@ -6,6 +6,9 @@ import { MessageCircle, Send } from "lucide-react";
 import { toast } from "sonner";
 import { apiClient } from "@/common/utility/apiClient";
 import { Tabs } from "@/common/components/Tabs";
+import { PaginationBar } from "@/common/components/PaginationBar";
+import { useServerTableState } from "@/common/hooks/useServerTableState";
+import { usePaginatedApi } from "@/common/hooks/usePaginatedApi";
 import { Badge } from "@/common/components/ui/badge";
 import { Button } from "@/common/components/ui/button";
 import { Input } from "@/common/components/ui/input";
@@ -28,10 +31,12 @@ export function WhatsappIndex() {
   const [verifyToken, setVerifyToken] = useState("saampark-wa-verify-2026");
   const [retentionDays, setRetentionDays] = useState(90);
 
-  const { data: convos = [] } = useQuery({ queryKey: ["wa-convos"], queryFn: async () => (await apiClient.get<ConvoRow[]>("/api/whatsapp/conversations")).data });
+  const convoTbl = useServerTableState({ defaultLimit: 20 });
+  const { data: convosRes, isFetching: fetchingConvos } = usePaginatedApi<ConvoRow>(["wa-convos"], "/api/whatsapp/conversations", convoTbl.queryParams);
+  const convos = convosRes?.items ?? [];
   const { data: messages = [] } = useQuery({
     queryKey: ["wa-msgs", activeId], enabled: Boolean(activeId),
-    queryFn: async () => (await apiClient.get<MsgRow[]>(`/api/whatsapp/conversations/${activeId}/messages`)).data,
+    queryFn: async () => (await apiClient.get<MsgRow[]>(`/api/whatsapp/conversations/${activeId}/messages`, { all: "true" })).data,
   });
   const { data: configs = [] } = useQuery({ queryKey: ["wa-configs"], queryFn: async () => (await apiClient.get<Array<{ id: string; displayPhoneNumber: string; phoneNumberId: string; chatLogRetentionDays: number }>>("/api/whatsapp/configs")).data });
 
@@ -57,7 +62,7 @@ export function WhatsappIndex() {
         <p className="text-xs text-muted-foreground">Two-way WABA conversations auto-linked to Leads &amp; Clients with configurable retention cleanup.</p>
       </div>
 
-      <Tabs activeTab={tab} onChange={setTab} tabs={[{ id: "inbox", label: `Conversations (${convos.length})` }, { id: "config", label: `WABA Setup (${configs.length})` }]} />
+      <Tabs activeTab={tab} onChange={setTab} tabs={[{ id: "inbox", label: `Conversations (${convosRes?.meta.total ?? convos.length})` }, { id: "config", label: `WABA Setup (${configs.length})` }]} />
 
       {tab === "inbox" && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 min-h-[420px]">
@@ -76,6 +81,9 @@ export function WhatsappIndex() {
                 <p className="text-[11px] text-muted-foreground truncate mt-0.5">{c.lastMessageText || c.contactPhone}</p>
               </button>
             ))}
+            <div className="p-2">
+              <PaginationBar compact page={convoTbl.page} limit={convoTbl.limit} total={convosRes?.meta.total ?? convos.length} totalPages={convosRes?.meta.totalPages} isFetching={fetchingConvos} onPageChange={convoTbl.setPage} />
+            </div>
           </div>
 
           <div className="card-3d lg:col-span-2 flex flex-col justify-between p-4 min-h-[420px]">

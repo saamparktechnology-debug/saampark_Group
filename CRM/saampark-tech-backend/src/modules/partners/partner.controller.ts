@@ -1,16 +1,22 @@
 import { EarningStatus, LedgerEntryType, ReferralCommissionStatus } from "@prisma/client";
 import { asyncHandler } from "../../shared/asyncHandler";
 import { sendSuccess } from "../../shared/response";
+import { parsePagination, sendPaginated } from "../../shared/pagination";
 import { AppError } from "../../shared/errors";
 import { nextDocumentNumber, round2 } from "../../shared/finance";
 import { getFinancialYear } from "../../shared/date";
 import { recordAutoExpense } from "../../shared/autoExpense";
 
 export const listAll = asyncHandler(async (req, res) => {
-  return sendSuccess(res, await req.tenantDb.partnerProfile.findMany({
-    include: { user: { select: { id: true, fullName: true, email: true, phone: true } } },
-    orderBy: { createdAt: "desc" },
-  }));
+  const p = parsePagination(req, { defaultLimit: 12 });
+  const where = p.search
+    ? { OR: [{ partnerCode: { contains: p.search } }, { companyOrAgencyName: { contains: p.search } }, { user: { fullName: { contains: p.search } } }, { user: { email: { contains: p.search } } }] }
+    : {};
+  const [rows, total] = await Promise.all([
+    req.tenantDb.partnerProfile.findMany({ where, include: { user: { select: { id: true, fullName: true, email: true, phone: true } } }, orderBy: { createdAt: "desc" }, skip: p.skip, take: p.take }),
+    req.tenantDb.partnerProfile.count({ where }),
+  ]);
+  return sendPaginated(res, rows, total, p);
 });
 
 export const create = asyncHandler(async (req, res) => {
@@ -37,30 +43,28 @@ export const listMyReferrals = asyncHandler(async (req, res) => {
 
 // Super Admin approves / marks PAID any UserEarningLedger payout (Project, Recurring DM, or Referral)
 export const listEarnings = asyncHandler(async (req, res) => {
-  const [rows, settings] = await Promise.all([
+  const p = parsePagination(req, { defaultLimit: 15 });
+  const where = {
+    ...(req.query.status ? { status: String(req.query.status) as EarningStatus } : {}),
+    ...(p.search ? { OR: [{ roleLabel: { contains: p.search } }, { user: { fullName: { contains: p.search } } }, { user: { email: { contains: p.search } } }, { project: { projectCode: { contains: p.search } } }, { invoice: { invoiceNo: { contains: p.search } } }] } : {}),
+  };
+  const [rows, total, settings] = await Promise.all([
     req.tenantDb.userEarningLedger.findMany({
+      where,
       include: {
-        user: {
-          select: {
-            id: true, fullName: true, email: true, emailVerifiedAt: true, phoneVerifiedAt: true,
-            employeeProfile: { select: { kycStatus: true, bankVerified: true, employeeCode: true } },
-          },
-        },
+        user: { select: { id: true, fullName: true, email: true, emailVerifiedAt: true, phoneVerifiedAt: true, employeeProfile: { select: { kycStatus: true, bankVerified: true, employeeCode: true } } } },
         project: { select: { projectCode: true, title: true } },
         invoice: { select: { invoiceNo: true, status: true } },
       },
       orderBy: { createdAt: "desc" },
-      take: 200,
+      skip: p.skip,
+      take: p.take,
     }),
+    req.tenantDb.userEarningLedger.count({ where }),
     req.tenantDb.companyGeneralSetting.findFirst({ select: { kycPayoutPolicy: true } }),
   ]);
   const policy = settings?.kycPayoutPolicy ?? "HARD_BLOCK";
-  return sendSuccess(res, rows.map((r) => ({
-    ...r,
-    kycStatus: r.user.employeeProfile?.kycStatus ?? "NOT_STARTED",
-    bankVerified: r.user.employeeProfile?.bankVerified ?? false,
-    kycPayoutPolicy: policy,
-  })));
+  return sendPaginated(res, rows.map((r) => ({ ...r, kycStatus: r.user.employeeProfile?.kycStatus ?? "NOT_STARTED", bankVerified: r.user.employeeProfile?.bankVerified ?? false, kycPayoutPolicy: policy })), total, p);
 });
 
 export const payoutEarnings = asyncHandler(async (req, res) => {

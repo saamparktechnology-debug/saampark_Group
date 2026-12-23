@@ -2,6 +2,7 @@ import { z } from "zod";
 import { DocVerificationStatus, EmployeeDocType, ProfileNoteVisibility, ProfileTargetType } from "@prisma/client";
 import { asyncHandler } from "../../shared/asyncHandler";
 import { sendSuccess } from "../../shared/response";
+import { paginateArray, parsePagination, sendPaginated } from "../../shared/pagination";
 import { AppError } from "../../shared/errors";
 import { round2 } from "../../shared/finance";
 import { evaluateClientPrivateLeadsAccess } from "../client-leads/clientLeads.service";
@@ -208,7 +209,42 @@ export const listUsers = asyncHandler(async (req, res) => {
     };
   });
 
-  return sendSuccess(res, enriched);
+  const p = parsePagination(req, { defaultLimit: 12 });
+  const bucket = String(req.query.bucket || "ALL").toUpperCase();
+  const branchIdFilter = req.query.branchId ? String(req.query.branchId) : "";
+  const q = p.search.toLowerCase();
+
+  const matchesBucket = (u: (typeof enriched)[number]) => {
+    if (bucket === "ALL") return true;
+    const text = `${u.roleLabel} ${u.employeeProfile?.designation?.title || ""} ${u.employeeProfile?.department?.name || ""} ${u.employeeProfile?.employeeCategory || ""}`.toLowerCase();
+    if (bucket === "DEVELOPER") return /dev|engineer|tech|software|web|app|qa|ui|ux|coder|programmer/.test(text);
+    if (bucket === "TEACHER") return /teach|train|faculty|mentor|tutor|instruct|educat|coach/.test(text);
+    if (bucket === "MARKETING") return /market|seo|smm|social|content|video|editor|design|graphic|ads|dm/.test(text);
+    if (bucket === "SALES") return /sales|field|telecall|bd|business dev|crm|growth/.test(text) || u.employeeProfile?.employeeCategory === "SALES_FIELD";
+    if (bucket === "ADMIN_HR") return u.isSuperAdmin || /admin|hr|manager|director|lead|account|finance|ops/.test(text);
+    if (bucket === "PARTNER") return Boolean(u.partnerProfile) || /partner|refer/.test(text);
+    return true;
+  };
+
+  const filtered = enriched.filter((u) => {
+    if (!matchesBucket(u)) return false;
+    if (branchIdFilter && u.employeeProfile?.branch?.id !== branchIdFilter) return false;
+    if (q) {
+      const hay = `${u.fullName} ${u.email} ${u.phone || ""} ${u.roleLabel} ${u.employeeProfile?.employeeCode || ""} ${u.employeeProfile?.department?.name || ""} ${u.partnerProfile?.partnerCode || ""}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  const activeStaffCount = enriched.filter((u) => u.isActive && (!u.employeeProfile || u.employeeProfile.employmentStatus === "ACTIVE")).length;
+  const totalEligible = Math.round(enriched.reduce((s, u) => s + u.earningsRollup.eligible, 0));
+  const totalPaid = Math.round(enriched.reduce((s, u) => s + u.earningsRollup.paid, 0));
+  const activeWorkloads = enriched.reduce((s, u) => s + u._count.projectAssignments + u._count.deliverablesAssigned, 0);
+
+  const { items, total } = paginateArray(filtered, p);
+  return sendPaginated(res, items, total, p, {
+    summary: { totalAll: enriched.length, activeStaffCount, totalEligible, totalPaid, activeWorkloads },
+  });
 });
 
 // 360° User Profile: Works for Developer, Teacher, Digital Marketer, Salesperson, Fixed-Salary Employee & Partner/Referrer!
@@ -299,19 +335,26 @@ export const getUsersById = asyncHandler(async (req, res) => {
 });
 
 export const listNotes = asyncHandler(async (req, res) => {
+  const p = parsePagination(req, { defaultLimit: 20 });
   const targetType = String(req.query.targetType || "") as ProfileTargetType;
   const targetId = String(req.query.targetId || "");
   if (!targetType || !targetId) throw new AppError(400, "targetType and targetId required");
-  const rows = await req.tenantDb.profileTimelineNote.findMany({
-    where: {
-      targetType,
-      targetId,
-      ...(req.user!.linkedClientId ? { visibility: ProfileNoteVisibility.VISIBLE_TO_SUBJECT } : {}),
-    },
-    include: { author: { select: { id: true, fullName: true, avatarUrl: true } } },
-    orderBy: [{ isPinned: "desc" }, { createdAt: "desc" }],
-  });
-  return sendSuccess(res, rows);
+  const where = {
+    targetType,
+    targetId,
+    ...(req.user!.linkedClientId ? { visibility: ProfileNoteVisibility.VISIBLE_TO_SUBJECT } : {}),
+  };
+  const [rows, total] = await Promise.all([
+    req.tenantDb.profileTimelineNote.findMany({
+      where,
+      include: { author: { select: { id: true, fullName: true, avatarUrl: true } } },
+      orderBy: [{ isPinned: "desc" }, { createdAt: "desc" }],
+      skip: p.skip,
+      take: p.take,
+    }),
+    req.tenantDb.profileTimelineNote.count({ where }),
+  ]);
+  return sendPaginated(res, rows, total, p);
 });
 
 export const deleteNotes = asyncHandler(async (req, res) => {

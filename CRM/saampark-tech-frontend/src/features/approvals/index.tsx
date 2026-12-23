@@ -6,6 +6,9 @@ import { Check, ShieldCheck, X } from "lucide-react";
 import { toast } from "sonner";
 import { apiClient } from "@/common/utility/apiClient";
 import { Tabs } from "@/common/components/Tabs";
+import { PaginationBar } from "@/common/components/PaginationBar";
+import { useServerTableState } from "@/common/hooks/useServerTableState";
+import { usePaginatedApi } from "@/common/hooks/usePaginatedApi";
 import { StatusBadge } from "@/common/components/StatusBadge";
 import { TableRowsSkeleton } from "@/common/components/Skeleton";
 import { Badge } from "@/common/components/ui/badge";
@@ -33,14 +36,12 @@ export function ApprovalsIndex() {
   const qc = useQueryClient();
   const [tab, setTab] = useState("queue");
 
-  const { data: requests = [], isLoading } = useQuery({
-    queryKey: ["erp-approval-reqs"],
-    queryFn: async () => (await apiClient.get<ApprovalReq[]>("/api/approvals/requests")).data,
-  });
-  const { data: rules = [] } = useQuery({
-    queryKey: ["erp-approval-rules"],
-    queryFn: async () => (await apiClient.get<ApprovalRule[]>("/api/approvals/rules")).data,
-  });
+  const reqTbl = useServerTableState({ defaultLimit: 15 });
+  const ruleTbl = useServerTableState({ defaultLimit: 20 });
+  const { data: reqRes, isLoading, isFetching: fetchingReq } = usePaginatedApi<ApprovalReq>(["erp-approval-reqs"], "/api/approvals/requests", reqTbl.queryParams);
+  const { data: ruleRes, isFetching: fetchingRule } = usePaginatedApi<ApprovalRule>(["erp-approval-rules"], "/api/approvals/rules", ruleTbl.queryParams);
+  const requests = reqRes?.items ?? [];
+  const rules = ruleRes?.items ?? [];
 
   const decideMut = useMutation({
     mutationFn: async ({ id, decision }: { id: string; decision: "APPROVED" | "REJECTED" }) =>
@@ -84,8 +85,8 @@ export function ApprovalsIndex() {
         activeTab={tab}
         onChange={setTab}
         tabs={[
-          { id: "queue", label: `Requests (${requests.length})` },
-          { id: "rules", label: `Configurable Rules (${rules.length})` },
+          { id: "queue", label: `Requests (${reqRes?.meta.total ?? requests.length})` },
+          { id: "rules", label: `Configurable Rules (${ruleRes?.meta.total ?? rules.length})` },
         ]}
       />
 
@@ -137,6 +138,9 @@ export function ApprovalsIndex() {
           </table>
         </div>
       )}
+      {tab === "queue" && (
+        <PaginationBar page={reqTbl.page} limit={reqTbl.limit} total={reqRes?.meta.total ?? requests.length} totalPages={reqRes?.meta.totalPages} isFetching={fetchingReq} onPageChange={reqTbl.setPage} onLimitChange={reqTbl.setLimit} />
+      )}
 
       {tab === "rules" && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -152,6 +156,9 @@ export function ApprovalsIndex() {
             </div>
           ))}
         </div>
+      )}
+      {tab === "rules" && (
+        <PaginationBar page={ruleTbl.page} limit={ruleTbl.limit} total={ruleRes?.meta.total ?? rules.length} totalPages={ruleRes?.meta.totalPages} isFetching={fetchingRule} onPageChange={ruleTbl.setPage} onLimitChange={ruleTbl.setLimit} />
       )}
     </div>
   );

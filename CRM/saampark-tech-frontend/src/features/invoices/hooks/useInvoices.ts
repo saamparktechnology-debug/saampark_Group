@@ -1,8 +1,23 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/common/utility/apiClient";
+import { normalizePaginationMeta, type PaginatedResult } from "@/common/constants/types";
 import type { InvoiceFormValues, InvoiceRecord, ReceiptFormValues } from "../schemas/invoice.schema";
+
+export interface InvoicesSummaryMeta {
+  allCount: number;
+  gstCount: number;
+  nonGstCount: number;
+  referredCount: number;
+  emiCount: number;
+  overdueCount: number;
+  totalInvoiced: number;
+  totalCollected: number;
+  totalReceivable: number;
+  overdueDueNowTotal: number;
+  futureEmiTotal: number;
+}
 
 export const INVOICES_KEY = ["erp-invoices"] as const;
 
@@ -66,15 +81,29 @@ export function useBillableSources(clientId?: string | null) {
 
 export function useInvoices(filters?: { billingType?: string; isReferred?: boolean; financialYear?: string }) {
   return useQuery({
-    queryKey: [...INVOICES_KEY, filters],
+    queryKey: [...INVOICES_KEY, "all", filters],
     queryFn: async () =>
       (
         await apiClient.get<InvoiceRecord[]>("/api/billing/invoices", {
+          all: "true",
           billingType: filters?.billingType || undefined,
           isReferred: filters?.isReferred ? "true" : undefined,
           financialYear: filters?.financialYear && filters.financialYear !== "ALL" ? filters.financialYear : undefined,
         })
       ).data,
+  });
+}
+
+export function usePaginatedInvoices(params: Record<string, unknown>) {
+  return useQuery({
+    queryKey: [...INVOICES_KEY, "paginated", params],
+    placeholderData: keepPreviousData,
+    queryFn: async (): Promise<PaginatedResult<InvoiceRecord, InvoicesSummaryMeta>> => {
+      const res = await apiClient.get<InvoiceRecord[]>("/api/billing/invoices", params);
+      const items = res.data ?? [];
+      const meta = normalizePaginationMeta(res.meta, items.length, Number(params.page || 1), Number(params.limit || 15));
+      return { items, meta: meta as PaginatedResult<InvoiceRecord, InvoicesSummaryMeta>["meta"] };
+    },
   });
 }
 

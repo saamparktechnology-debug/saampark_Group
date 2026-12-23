@@ -5,6 +5,7 @@ import Link from "next/link";
 import type { ColumnDef } from "@tanstack/react-table";
 import { CheckCircle2, Clock, ExternalLink, Lock } from "lucide-react";
 import { DataTable } from "@/common/components/DataTable";
+import type { ServerTablePaginationBinding } from "@/common/hooks/useServerTableState";
 import { StatusBadge } from "@/common/components/StatusBadge";
 import { UserAvatar } from "@/common/components/UserAvatar";
 import { Badge } from "@/common/components/ui/badge";
@@ -31,6 +32,9 @@ export function UnifiedDeadlinesView({
   onQuickCompleteMilestone,
   completingId,
   onRefresh,
+  sourceFilter: propSourceFilter,
+  onSourceFilterChange,
+  serverPagination,
 }: {
   feed: UnifiedTasksFeedResponse | undefined;
   isLoading: boolean;
@@ -40,8 +44,16 @@ export function UnifiedDeadlinesView({
   onQuickCompleteMilestone: (milestoneId: string) => void;
   completingId: string | null;
   onRefresh: () => void;
+  sourceFilter?: "ALL" | UnifiedWorkSource;
+  onSourceFilterChange?: (next: "ALL" | UnifiedWorkSource) => void;
+  serverPagination?: ServerTablePaginationBinding;
 }) {
-  const [sourceFilter, setSourceFilter] = useState<"ALL" | UnifiedWorkSource>("ALL");
+  const [localSourceFilter, setLocalSourceFilter] = useState<"ALL" | UnifiedWorkSource>("ALL");
+  const sourceFilter = propSourceFilter ?? localSourceFilter;
+  const setSourceFilter = (next: "ALL" | UnifiedWorkSource) => {
+    if (onSourceFilterChange) onSourceFilterChange(next);
+    else setLocalSourceFilter(next);
+  };
 
   const items = feed?.items ?? [];
   const summary = feed?.summary;
@@ -269,8 +281,9 @@ export function UnifiedDeadlinesView({
 
       <DataTable
         columns={columns}
-        data={filteredItems}
+        data={serverPagination ? items : filteredItems}
         isLoading={isLoading}
+        serverPagination={serverPagination}
         onRefresh={onRefresh}
         dateFieldKey="dueDate"
         exportFilename="my-day-all-deadlines.csv"
