@@ -199,6 +199,7 @@ export function LeadTable({
       dateFieldKey="createdAt"
       exportFilename="leads-pipeline.csv"
       toolbarRight={toolbarRight}
+      hidePagination={!serverPagination}
       serverPagination={serverPagination}
       searchPlaceholder="Search lead code, name, phone, secondary phone, city..."
     />

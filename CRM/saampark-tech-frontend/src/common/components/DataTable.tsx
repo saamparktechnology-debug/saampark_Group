@@ -93,6 +93,7 @@ interface DataTableProps<TData, TValue> {
   data: TData[];
   searchPlaceholder?: string;
   hideSearch?: boolean;
+  hidePagination?: boolean;
   hideDateFilter?: boolean;
   dateFieldKey?: string;
   isLoading?: boolean;
@@ -109,6 +110,7 @@ export function DataTable<TData, TValue>({
   data,
   searchPlaceholder = "Search records...",
   hideSearch = false,
+  hidePagination = false,
   hideDateFilter = false,
   dateFieldKey,
   isLoading = false,
@@ -213,8 +215,7 @@ export function DataTable<TData, TValue>({
       : {
           getSortedRowModel: getSortedRowModel(),
           getFilteredRowModel: getFilteredRowModel(),
-          getPaginationRowModel: getPaginationRowModel(),
-          initialState: { pagination: { pageSize: 15 } },
+          ...(hidePagination ? {} : { getPaginationRowModel: getPaginationRowModel(), initialState: { pagination: { pageSize: 15 } } }),
         }),
   });
 
@@ -404,21 +405,23 @@ export function DataTable<TData, TValue>({
         </div>
       </div>
 
-      <PaginationBar
-        page={isServer ? serverPagination!.page : clientPage}
-        limit={isServer ? serverPagination!.limit : clientLimit}
-        total={isServer ? serverPagination!.total : clientTotal}
-        totalPages={isServer ? serverPagination!.totalPages : clientTotalPages}
-        isFetching={isServer ? serverPagination!.isFetching : false}
-        onPageChange={(nextPage) => {
-          if (isServer) serverPagination!.onPageChange(nextPage);
-          else table.setPageIndex(nextPage - 1);
-        }}
-        onLimitChange={(nextLimit) => {
-          if (isServer) serverPagination!.onLimitChange(nextLimit);
-          else table.setPageSize(nextLimit);
-        }}
-      />
+      {!hidePagination && (
+        <PaginationBar
+          page={isServer ? serverPagination!.page : clientPage}
+          limit={isServer ? serverPagination!.limit : clientLimit}
+          total={isServer ? serverPagination!.total : clientTotal}
+          totalPages={isServer ? serverPagination!.totalPages : clientTotalPages}
+          isFetching={isServer ? serverPagination!.isFetching : false}
+          onPageChange={(nextPage) => {
+            if (isServer) serverPagination!.onPageChange(nextPage);
+            else table.setPageIndex(nextPage - 1);
+          }}
+          onLimitChange={(nextLimit) => {
+            if (isServer) serverPagination!.onLimitChange(nextLimit);
+            else table.setPageSize(nextLimit);
+          }}
+        />
+      )}
     </div>
   );
 }
