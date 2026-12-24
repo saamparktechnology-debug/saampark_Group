@@ -9,6 +9,7 @@ import { dispatchTenantEmail } from "../../shared/mailer";
 import { nextDocumentNumber } from "../../shared/finance";
 import { getFinancialYear, parseFinancialYearRange, startOfDayUtc } from "../../shared/date";
 import { dispatchMultiChannelMessage } from "../../shared/comms";
+import { formatLeadStageTag, syncWhatsappContactWithTags } from "../../core/whatsapp/whatsappPanelSync.service";
 import { assertBranchAccess, buildBranchScopeWhere } from "../../shared/middleware/branchScope";
 import { logActivity } from "../../core/audit-files/activity.service";
 import { softDeleteEntity } from "../../core/audit-files/recycleBin.service";
@@ -220,6 +221,15 @@ export const createLeads = asyncHandler(async (req, res) => {
     description: `Created lead ${lead.leadCode} (${lead.businessName})`,
   });
 
+  void syncWhatsappContactWithTags({
+    phone: lead.whatsappPhone || lead.phone,
+    name: lead.primaryContact || lead.businessName,
+    email: lead.email,
+    company: lead.businessName,
+    addTags: [formatLeadStageTag(lead.status)],
+    removeTagNamesOrPrefixes: ["Lead: "],
+  });
+
   return sendSuccess(res, lead, "Lead created", 201);
 });
 
@@ -342,6 +352,14 @@ export const createLeadsStage = asyncHandler(async (req, res) => {
   }
 
   const history = await req.tenantDb.leadStageHistory.findMany({ where: { leadId: lead.id }, orderBy: { changedAt: "asc" } });
+  void syncWhatsappContactWithTags({
+    phone: updated.whatsappPhone || updated.phone,
+    name: updated.primaryContact || updated.businessName,
+    email: updated.email,
+    company: updated.businessName,
+    addTags: [formatLeadStageTag(updated.status)],
+    removeTagNamesOrPrefixes: ["Lead: "],
+  });
   return sendSuccess(res, { lead: updated, stageHistory: history }, `Lead moved to ${req.body.toStatus}`);
 });
 
@@ -467,6 +485,14 @@ export const convertLeads = asyncHandler(async (req, res) => {
     textBody: `Welcome to ${coName}, ${client.primaryContact}! Your client account for ${client.companyName} (${client.clientCode}) is now active.`,
     templateCode: "CLIENT_WELCOME", entityType: "Client", entityId: client.id, sentByUserId: req.user!.sub,
   });
+  void syncWhatsappContactWithTags({
+    phone: client.whatsappPhone || client.phone,
+    name: client.primaryContact || client.companyName,
+    email: client.email,
+    company: client.companyName,
+    addTags: [{ name: "Client", color: "#10b981" }],
+    removeTagNamesOrPrefixes: ["Lead: "],
+  });
   return sendSuccess(res, client, "Lead converted to client, quotations synced & welcome sent", 201);
 });
 
@@ -484,6 +510,14 @@ export const updateLeads = asyncHandler(async (req, res) => {
     },
   });
   void tagIds;
+  void syncWhatsappContactWithTags({
+    phone: updated.whatsappPhone || updated.phone,
+    name: updated.primaryContact || updated.businessName,
+    email: updated.email,
+    company: updated.businessName,
+    addTags: updated.convertedClientId ? [{ name: "Client", color: "#10b981" }] : [formatLeadStageTag(updated.status)],
+    removeTagNamesOrPrefixes: ["Lead: "],
+  });
   return sendSuccess(res, updated, "Lead updated");
 });
 
@@ -558,6 +592,14 @@ export const createClients = asyncHandler(async (req, res) => {
     htmlBody: `<p>Dear ${client.primaryContact},</p><p>Welcome to <strong>${coName}</strong>! Your client profile for <strong>${client.companyName}</strong> has been created with Client ID <b>${client.clientCode}</b>.</p>`,
     textBody: `Welcome to ${coName}, ${client.primaryContact}! Your client account for ${client.companyName} (${client.clientCode}) has been created.`,
     templateCode: "CLIENT_WELCOME", entityType: "Client", entityId: client.id, sentByUserId: req.user!.sub,
+  });
+  void syncWhatsappContactWithTags({
+    phone: client.whatsappPhone || client.phone,
+    name: client.primaryContact || client.companyName,
+    email: client.email,
+    company: client.companyName,
+    addTags: [{ name: "Client", color: "#10b981" }],
+    removeTagNamesOrPrefixes: ["Lead: "],
   });
   return sendSuccess(res, client, "Client created & welcome message dispatched", 201);
 });

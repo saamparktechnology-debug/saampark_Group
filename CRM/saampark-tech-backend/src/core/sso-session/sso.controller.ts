@@ -6,6 +6,7 @@ import { signTenantToken } from "../../shared/jwt";
 import { verifyPassword } from "../../shared/crypto";
 import { getOrCreateTenantPool, TenantInfo } from "../tenant-manager/poolManager";
 import { resolveEffectivePermissions } from "../rbac/rolePresets";
+import { syncWhatsappContactWithTags, type TagSpec } from "../whatsapp/whatsappPanelSync.service";
 
 export const callback = asyncHandler(async (req, res) => {
     const domain = (req.body.domain || req.tenantDomain).replace(/^https?:\/\//i, "").replace(/\/.*$/, "").toLowerCase();
@@ -65,6 +66,24 @@ export const callback = asyncHandler(async (req, res) => {
         await pool.prisma.tenantUserRef.update({ where: { id: tenantUser.id }, data: { linkedClientId: client.id } });
         linkedClientId = client.id;
       }
+    }
+
+    const waUserTags: TagSpec[] = [{ name: "Team Member", color: "#6366f1" }];
+    if (user.isSuperAdmin) waUserTags.push({ name: "Super Admin", color: "#ec4899" });
+    if (role?.name) {
+      if (role.name.toLowerCase().includes("admin") && !user.isSuperAdmin) {
+        waUserTags.push({ name: "Admin", color: "#8b5cf6" });
+      }
+      waUserTags.push({ name: `Role: ${role.name}`, color: "#0ea5e9" });
+    }
+    if (user.phone) {
+      void syncWhatsappContactWithTags({
+        phone: user.phone,
+        name: user.fullName,
+        email: user.email,
+        company: company.name || "Saampark Team",
+        addTags: waUserTags,
+      });
     }
 
     const token = signTenantToken({
@@ -172,6 +191,7 @@ export const loginClient = asyncHandler(async (req, res) => {
 
     const role = { id: "client-portal-role", name: "Client Portal", slug: "clients" };
     const company = req.tenantInfo;
+
     const token = signTenantToken({
       sub: tenantUser.id,
       masterUserId: masterKey,

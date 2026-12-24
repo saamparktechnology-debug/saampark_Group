@@ -105,6 +105,28 @@ export async function createUser(
     entityId: user.id,
     description: `Created global user ${user.email} (${user.globalUserCode})`,
   });
+
+  if (user.phone) {
+    const techApiUrl = (process.env.TECH_API_URL || "https://api.saamparktechnology.com").replace(/\/+$/, "");
+    const secret = process.env.INTERNAL_SSO_SECRET || "";
+    const roleNames = user.companyRoles.map((cr) => cr.role?.name).filter((n): n is string => Boolean(n));
+    void fetch(`${techApiUrl}/api/whatsapp/internal/user-created`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-internal-sso-secret": secret,
+      },
+      body: JSON.stringify({
+        fullName: user.fullName,
+        email: user.email,
+        phone: user.phone,
+        password: input.password,
+        isSuperAdmin: user.isSuperAdmin,
+        roleNames,
+      }),
+    }).catch(() => undefined);
+  }
+
   return user;
 }
 

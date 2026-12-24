@@ -4,6 +4,13 @@ import { sendSuccess } from "../../shared/response";
 import { parsePagination, sendPaginated } from "../../shared/pagination";
 import { decryptSecret, encryptSecret } from "../../shared/crypto";
 import { AppError } from "../../shared/errors";
+import { env } from "../../config/env";
+import {
+  backfillAllCrmContactsToWhatsapp,
+  sendWhatsappPanelMessage,
+  syncWhatsappContactWithTags,
+  type TagSpec,
+} from "./whatsappPanelSync.service";
 
 // Meta Webhook Verification (Public)
 export const listWebhook = asyncHandler(async (req, res) => {
@@ -285,4 +292,54 @@ export const getWhatsappPanelUnreadCount = asyncHandler(async (_req, res) => {
   const rows = Array.isArray(r.data) ? (r.data as Array<{ id: string; unread_count?: number }>) : [];
   const totalUnread = rows.reduce((sum, row) => sum + Number(row.unread_count || 0), 0);
   return sendSuccess(res, { totalUnread, unreadChats: rows.length });
+});
+
+export const syncAllCrmContacts = asyncHandler(async (req, res) => {
+  const result = await backfillAllCrmContactsToWhatsapp(req.tenantDb);
+  return sendSuccess(res, result, "CRM contacts synced to WhatsApp Panel");
+});
+
+export const internalUserCreatedSync = asyncHandler(async (req, res) => {
+  const secret = req.headers["x-internal-sso-secret"];
+  if (!secret || secret !== env.INTERNAL_SSO_SECRET) {
+    throw new AppError(401, "Invalid internal secret", "UNAUTHORIZED");
+  }
+  const { fullName, email, phone, password, isSuperAdmin, roleNames } = req.body as {
+    fullName?: string;
+    email?: string;
+    phone?: string | null;
+    password?: string;
+    isSuperAdmin?: boolean;
+    roleNames?: string[];
+  };
+  if (!phone) {
+    return sendSuccess(res, { synced: false, sent: false }, "No phone provided");
+  }
+
+  const tags: TagSpec[] = [{ name: "Team Member", color: "#6366f1" }];
+  if (isSuperAdmin) tags.push({ name: "Super Admin", color: "#ec4899" });
+  for (const rName of roleNames ?? []) {
+    if (!rName) continue;
+    if (rName.toLowerCase().includes("admin") && !isSuperAdmin) {
+      tags.push({ name: "Admin", color: "#8b5cf6" });
+    }
+    tags.push({ name: `Role: ${rName}`, color: "#0ea5e9" });
+  }
+
+  const contactId = await syncWhatsappContactWithTags({
+    phone,
+    name: fullName || email || "Team Member",
+    email: email || null,
+    company: "Saampark Team",
+    addTags: tags,
+  });
+
+  let sent = false;
+  if (password && email) {
+    const portalUrl = "https://crm.saamparktechnology.com";
+    const text = `Welcome to Saampark CRM, ${fullName || "Team Member"}!\n\nYour account is ready:\n• Login URL: ${portalUrl}\n• Email: ${email}\n• Password: ${password}\n\nPlease log in and change your password if needed.`;
+    sent = await sendWhatsappPanelMessage(null, { phone, text });
+  }
+
+  return sendSuccess(res, { synced: Boolean(contactId), sent }, "User synced to WhatsApp");
 });
