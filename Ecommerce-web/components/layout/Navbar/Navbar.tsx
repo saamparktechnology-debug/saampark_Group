@@ -540,7 +540,7 @@ function NavbarContent() {
                         <Activity size={14} /> Live Order Status
                       </button>
                       <a
-                        href="https://crm2.saampark.com/login"
+                        href="https://crm.saamparktechnology.com/client-login"
                         target="_blank"
                         rel="noopener noreferrer"
                         className={styles.dropLink}

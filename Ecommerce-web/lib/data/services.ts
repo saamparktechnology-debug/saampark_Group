@@ -173,7 +173,7 @@ export const strServices: Service[] = [
       'Google Maps Integration',
     ],
     notIncluded: ['Admin Panel', 'Database'],
-    startingPrice: 1999,
+    startingPrice: 1,
     priceType: 'one-time',
     deliveryDays: 5,
     isPopular: false,

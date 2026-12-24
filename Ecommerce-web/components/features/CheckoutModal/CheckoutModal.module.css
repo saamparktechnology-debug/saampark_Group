@@ -128,6 +128,8 @@
   padding: 1.5rem;
   overflow-y: auto;
   flex: 1;
+  min-height: 0;
+  overscroll-behavior: contain;
 }
 
 .section {
@@ -569,16 +571,52 @@
 }
 
 .successIconWrap {
-  width: 64px;
-  height: 64px;
+  width: 72px;
+  height: 72px;
   border-radius: 50%;
-  background: #10b981;
-  color: #fff;
   display: flex;
   align-items: center;
   justify-content: center;
   margin: 0 auto 1.25rem;
-  box-shadow: 0 10px 25px rgba(16, 185, 129, 0.35);
+}
+
+.animatedCheckSvg {
+  width: 72px;
+  height: 72px;
+  overflow: visible;
+  animation: checkPop 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.55s both;
+}
+
+.animatedCheckCircle {
+  stroke-dasharray: 176;
+  stroke-dashoffset: 176;
+  transform-origin: center;
+  transform: rotate(-90deg);
+  animation: drawCheckCircle 0.55s cubic-bezier(0.65, 0, 0.45, 1) forwards;
+}
+
+.animatedCheckTick {
+  stroke-dasharray: 42;
+  stroke-dashoffset: 42;
+  animation: drawCheckTick 0.38s cubic-bezier(0.65, 0, 0.45, 1) 0.42s forwards;
+}
+
+@keyframes drawCheckCircle {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes drawCheckTick {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes checkPop {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.08); }
+  100% { transform: scale(1); }
 }
 
 .successWrap h2 {

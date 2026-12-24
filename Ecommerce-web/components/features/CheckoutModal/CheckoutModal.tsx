@@ -103,17 +103,27 @@ export function CheckoutModal() {
   const [formError, setFormError] = useState<string | null>(null);
   const [placedOrder, setPlacedOrder] = useState<PlacedOrder | null>(null);
   const [copied, setCopied] = useState(false);
+  const [gwStatus, setGwStatus] = useState<{ status: string; utr?: string | null; crmSynced?: boolean } | null>(null);
+  const [checkingGw, setCheckingGw] = useState(false);
 
   const submittingRef = useRef(false);
   const idempotencyKeyRef = useRef<string>('');
+  const wasOpenRef = useRef(false);
 
-  // Sync live coupon codes from CRM2 storefront config & prefill client profile
+  // Sync live coupon codes & prefill client profile; reset placedOrder only when modal opens fresh
   useEffect(() => {
-    if (!checkoutOpen) return;
-    setPlacedOrder(null);
-    setFormError(null);
-    submittingRef.current = false;
-    idempotencyKeyRef.current = `chk-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+    if (!checkoutOpen) {
+      wasOpenRef.current = false;
+      return;
+    }
+    if (!wasOpenRef.current) {
+      wasOpenRef.current = true;
+      setPlacedOrder(null);
+      setGwStatus(null);
+      setFormError(null);
+      submittingRef.current = false;
+      idempotencyKeyRef.current = `chk-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+    }
 
     const latestOrder = myOrders?.[0];
     setFormData((prev) => ({
@@ -349,11 +359,13 @@ export function CheckoutModal() {
         createdAt: new Date().toISOString(),
         notes: formData.notes.trim(),
         clientPortal: json.data?.clientPortal || {
-          loginUrl: 'https://crm2.saampark.com/login',
+          loginUrl: 'https://crm.saamparktechnology.com/client-login',
           email: formData.email.trim().toLowerCase(),
           defaultPassword: 'Client@123',
         },
-      };
+        ...(srvOrder.accessToken ? { accessToken: srvOrder.accessToken } : {}),
+        ...(srvOrder.paymentGateway ? { paymentGateway: srvOrder.paymentGateway } : {}),
+      } as PlacedOrder;
 
       savePlacedOrder(confirmedOrder);
 
@@ -392,8 +404,8 @@ export function CheckoutModal() {
   };
 
   return (
-    <div className={styles.overlay} onClick={closeCheckout}>
-      <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
+    <div className={styles.overlay} data-lenis-prevent onClick={closeCheckout}>
+      <div className={styles.modal} data-lenis-prevent onClick={(e) => e.stopPropagation()}>
         {/* Header */}
         <div className={styles.header}>
           <div className={styles.headerTitle}>
@@ -415,10 +427,28 @@ export function CheckoutModal() {
         </div>
 
         {placedOrder ? (
-          <div className={styles.body}>
+          <div className={styles.body} data-lenis-prevent>
             <div className={styles.successWrap}>
               <div className={styles.successIconWrap}>
-                <CheckCircle2 size={36} />
+                <svg className={styles.animatedCheckSvg} viewBox="0 0 64 64" fill="none" aria-hidden="true">
+                  <circle
+                    className={styles.animatedCheckCircle}
+                    cx="32"
+                    cy="32"
+                    r="28"
+                    stroke="#10b981"
+                    strokeWidth="4"
+                    fill="rgba(16, 185, 129, 0.12)"
+                  />
+                  <path
+                    className={styles.animatedCheckTick}
+                    d="M20 33.5L28 41.5L44.5 23.5"
+                    stroke="#10b981"
+                    strokeWidth="4.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
               </div>
               <h2>Thank You, {placedOrder.clientName}</h2>
               <p>Your order has been dispatched to our billing & engineering team.</p>
@@ -435,6 +465,65 @@ export function CheckoutModal() {
                 </button>
               </div>
 
+              {(placedOrder as any).paymentGateway && (
+                <div className={styles.portalCard} style={{ borderColor: 'rgba(16, 185, 129, 0.35)', marginBottom: '1rem' }}>
+                  <h4 style={{ color: '#059669' }}>
+                    Complete UPI Payment (₹{(placedOrder as any).paymentGateway.amount})
+                  </h4>
+                  <p style={{ marginBottom: '0.75rem' }}>
+                    Pay securely via UPI QR or any UPI app. Once paid, click Verify Payment Status to sync with CRM.
+                  </p>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', justifyContent: 'center', marginBottom: '0.65rem' }}>
+                    {(placedOrder as any).paymentGateway.paymentUrl && (
+                      <a
+                        href={(placedOrder as any).paymentGateway.paymentUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="btn btn-primary btn-sm"
+                      >
+                        Pay ₹{(placedOrder as any).paymentGateway.amount} Now
+                      </a>
+                    )}
+                    {(placedOrder as any).paymentGateway.upiIntent && (
+                      <a
+                        href={(placedOrder as any).paymentGateway.upiIntent}
+                        className="btn btn-outline btn-sm"
+                      >
+                        Open UPI App
+                      </a>
+                    )}
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      disabled={checkingGw}
+                      onClick={async () => {
+                        const pg = (placedOrder as any).paymentGateway;
+                        if (!pg?.gatewayOrderId) return;
+                        setCheckingGw(true);
+                        try {
+                          const r = await fetch(
+                            `/api/payments/thecloudlink/status?gatewayOrderId=${encodeURIComponent(pg.gatewayOrderId)}&orderNo=${encodeURIComponent(placedOrder.orderNumber)}&accessToken=${encodeURIComponent((placedOrder as any).accessToken || '')}`
+                          );
+                          const j = await r.json();
+                          if (j?.success && j?.data) setGwStatus(j.data);
+                        } finally {
+                          setCheckingGw(false);
+                        }
+                      }}
+                    >
+                      {checkingGw ? 'Checking...' : 'Verify Payment Status'}
+                    </button>
+                  </div>
+                  {gwStatus && (
+                    <div style={{ fontSize: '0.82rem', fontWeight: 600, color: gwStatus.status === 'paid' ? '#059669' : '#d97706' }}>
+                      Gateway Status: {gwStatus.status.toUpperCase()}
+                      {gwStatus.utr ? ` | UTR: ${gwStatus.utr}` : ''}
+                      {gwStatus.crmSynced ? ' (Synced to CRM)' : ''}
+                    </div>
+                  )}
+                </div>
+              )}
+
               <div className={styles.portalCard}>
                 <h4>Official CRM Client Portal Account</h4>
                 <p>
@@ -443,12 +532,12 @@ export function CheckoutModal() {
                 <div className={styles.credRow}>
                   <span>Portal Login URL:</span>
                   <a
-                    href="https://crm2.saampark.com/login"
+                    href="https://crm.saamparktechnology.com/client-login"
                     target="_blank"
                     rel="noreferrer"
                     className="text-blue-600 font-bold hover:underline"
                   >
-                    crm2.saampark.com/login
+                    crm.saamparktechnology.com/client-login
                   </a>
                 </div>
                 <div className={styles.credRow}>
@@ -486,7 +575,7 @@ export function CheckoutModal() {
             </div>
           </div>
         ) : !user ? (
-          <div className={styles.body}>
+          <div className={styles.body} data-lenis-prevent>
             <div className={styles.authGateCard}>
               <div className={styles.authGateIcon}>
                 <Lock size={26} />
@@ -510,7 +599,7 @@ export function CheckoutModal() {
           </div>
         ) : (
           <form onSubmit={handleSubmit} style={{ display: 'contents' }}>
-            <div className={styles.body}>
+            <div className={styles.body} data-lenis-prevent>
               <div className={styles.trustBadges}>
                 <span>
                   <Lock size={12} style={{ display: 'inline', marginRight: 4 }} />

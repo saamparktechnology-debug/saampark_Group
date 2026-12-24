@@ -185,7 +185,7 @@ function AccountHubContent() {
               {syncing ? 'Syncing...' : 'Sync CRM Orders'}
             </button>
             <a
-              href="https://crm2.saampark.com/login"
+              href="https://crm.saamparktechnology.com/client-login"
               target="_blank"
               rel="noreferrer"
               className="btn btn-primary btn-sm"
@@ -350,7 +350,7 @@ function AccountHubContent() {
                         </button>
                         {ord.invoiceUrl && (
                           <a
-                            href={ord.invoiceUrl.startsWith('http') ? ord.invoiceUrl : `https://crm2.saampark.com${ord.invoiceUrl}`}
+                            href={ord.invoiceUrl.startsWith('http') ? ord.invoiceUrl : `https://crm.saamparktechnology.com${ord.invoiceUrl}`}
                             target="_blank"
                             rel="noreferrer"
                             className="btn btn-primary btn-sm"

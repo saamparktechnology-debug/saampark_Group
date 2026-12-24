@@ -15,7 +15,7 @@ interface Props {
 
 const CRM_CATALOG_URL =
   process.env.CRM_CATALOG_API ||
-  'http://187.124.132.7:5005/api/v1/store/public/catalog';
+  'https://api.saamparktechnology.com/api/v1/public/services?limit=100';
 
 async function resolveServiceByRoute(entity: string, category: string, slug: string): Promise<Service | null> {
   const currentPath = `/${entity}/${category}/${slug}`;
@@ -25,24 +25,20 @@ async function resolveServiceByRoute(entity: string, category: string, slug: str
 
   try {
     const res = await fetch(CRM_CATALOG_URL, {
+      headers: { 'X-Tenant-Domain': 'crm.saamparktechnology.com' },
       cache: 'no-store',
       signal: AbortSignal.timeout(3500),
     });
     if (res.ok) {
       const json = await res.json();
-      const techList = Array.isArray(json?.data?.products?.tech) ? json.data.products.tech : [];
-      const consultList = Array.isArray(json?.data?.products?.consultancy) ? json.data.products.consultancy : [];
-      const allCrm = [...techList, ...consultList];
+      const allCrm = Array.isArray(json?.data) ? json.data : [];
 
-      const crmMatch =
-        allCrm.find((p: any) => p.href === currentPath) ||
-        allCrm.find((p: any) => p.slug === slug);
+      const crmMatch = allCrm.find((p: any) => p.slug === slug);
 
       if (crmMatch) {
+        const catSlug = String(crmMatch.category?.slug || '').toLowerCase();
         const groupNorm =
-          crmMatch.companyId === 'consultancy' || crmMatch.group === 'consultancy'
-            ? 'consultancy'
-            : 'technology';
+          catSlug.includes('legal') ? 'consultancy' : 'technology';
         const hasDiscount =
           typeof crmMatch.discountPrice === 'number' &&
           crmMatch.discountPrice > 0 &&

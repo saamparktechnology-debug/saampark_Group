@@ -238,8 +238,8 @@ export function CommerceDrawers() {
               <button
                 className="btn btn-primary"
                 onClick={() => {
+                  closeCart();
                   requireAuth(() => {
-                    closeCart();
                     openCheckout();
                   }, 'Please sign in or create an account before proceeding to checkout.');
                 }}

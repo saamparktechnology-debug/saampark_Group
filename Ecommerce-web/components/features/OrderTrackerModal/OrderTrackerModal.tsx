@@ -47,7 +47,9 @@ export function OrderTrackerModal() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`/api/orders/${encodeURIComponent(ordNum.trim())}`);
+      const matched = myOrders.find((o: any) => o.orderNumber === ordNum.trim()) as any;
+      const tok = matched?.accessToken ? `?token=${encodeURIComponent(matched.accessToken)}` : '';
+      const res = await fetch(`/api/orders/${encodeURIComponent(ordNum.trim())}${tok}`);
       const json = await res.json();
       if (!res.ok || !json.success) {
         throw new Error(json.message || 'Order could not be found in CRM records.');
@@ -70,8 +72,8 @@ export function OrderTrackerModal() {
   const pipeline = orderData?.pipeline || [];
 
   return (
-    <div className={styles.overlay} onClick={closeTracking}>
-      <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
+    <div className={styles.overlay} data-lenis-prevent onClick={closeTracking}>
+      <div className={styles.modal} data-lenis-prevent onClick={(e) => e.stopPropagation()}>
         {/* Header */}
         <div className={styles.header}>
           <div className={styles.headerTitle}>
@@ -219,7 +221,7 @@ export function OrderTrackerModal() {
                             {order.invoiceUrl && (
                               <div>
                                 <a
-                                  href={order.invoiceUrl.startsWith('http') ? order.invoiceUrl : `https://crm2.saampark.com${order.invoiceUrl}`}
+                                  href={order.invoiceUrl.startsWith('http') ? order.invoiceUrl : `https://crm.saamparktechnology.com${order.invoiceUrl}`}
                                   target="_blank"
                                   rel="noreferrer"
                                   className={styles.invoiceAction}
@@ -277,7 +279,7 @@ export function OrderTrackerModal() {
         {/* Footer */}
         <div className={styles.footer}>
           <a
-            href="https://crm2.saampark.com/login"
+            href="https://crm.saamparktechnology.com/client-login"
             target="_blank"
             rel="noreferrer"
             className="btn btn-outline btn-sm"
