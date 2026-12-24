@@ -38,6 +38,8 @@ export function LeadsIndex() {
   const { data: res, isLoading } = usePaginatedLeads({
     ...tbl.queryParams,
     all: "true",
+    page: 1,
+    limit: 2000,
     branchId: activeBranchId || undefined,
     financialYear: activeFinancialYear && activeFinancialYear !== "ALL" ? activeFinancialYear : undefined,
     lockFilter: lockFilter || undefined,
