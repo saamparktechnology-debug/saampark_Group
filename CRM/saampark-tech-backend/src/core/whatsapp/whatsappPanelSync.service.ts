@@ -1,5 +1,19 @@
+import crypto from "crypto";
 import { PrismaClient } from "@prisma/client";
 import { decryptSecret } from "../../shared/crypto";
+
+function decryptWaPanelToken(raw: string): string {
+  if (!raw || raw.startsWith("EAA")) return raw;
+  const keyHex = process.env.WHATSAPP_ENCRYPTION_KEY || "";
+  const parts = raw.split(":");
+  if (parts.length === 3 && keyHex.length === 64) {
+    const [ivHex, ctHex, tagHex] = parts;
+    const decipher = crypto.createDecipheriv("aes-256-gcm", Buffer.from(keyHex, "hex"), Buffer.from(ivHex, "hex"));
+    decipher.setAuthTag(Buffer.from(tagHex, "hex"));
+    return decipher.update(ctHex, "hex", "utf8") + decipher.final("utf8");
+  }
+  return raw;
+}
 
 const OWNER_EMAIL = "superadmin@saampark.com";
 
@@ -326,7 +340,7 @@ export async function sendWhatsappPanelMessage(
       const row = Array.isArray(waCfg.data) ? waCfg.data[0] : undefined;
       if (row?.phone_number_id && row?.access_token) {
         phoneNumberId = row.phone_number_id;
-        accessToken = row.access_token;
+        accessToken = decryptWaPanelToken(row.access_token);
       }
     }
 
