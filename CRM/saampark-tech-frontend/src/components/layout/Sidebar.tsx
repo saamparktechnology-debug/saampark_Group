@@ -79,7 +79,6 @@ function SidebarInner() {
   const { data: waUnreadRes, refetch: refetchWaUnread } = useQuery({
     queryKey: ["whatsapp-unread-count"],
     enabled: canViewWhatsapp,
-    refetchInterval: 4000,
     queryFn: async () =>
       (await apiClient.get<{ totalUnread: number; unreadChats: number }>("/api/whatsapp/unread-count")).data,
   });
