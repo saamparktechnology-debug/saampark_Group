@@ -244,7 +244,7 @@ export async function sendWhatsappPanelMessage(
     if (!phoneNumberId || !accessToken) {
       const waCfg = await supaReq<Array<{ phone_number_id?: string; access_token?: string }>>(
         "GET",
-        `/rest/v1/whatsapp_config?is_active=eq.true&select=phone_number_id,access_token&limit=1`
+        `/rest/v1/whatsapp_config?status=eq.connected&select=phone_number_id,access_token&limit=1`
       );
       const row = Array.isArray(waCfg.data) ? waCfg.data[0] : undefined;
       if (row?.phone_number_id && row?.access_token) {
@@ -253,7 +253,10 @@ export async function sendWhatsappPanelMessage(
       }
     }
 
-    if (!phoneNumberId || !accessToken) return false;
+    if (!phoneNumberId || !accessToken) {
+      console.warn("[WhatsAppPanelSync] No connected WhatsApp config found");
+      return false;
+    }
 
     const resp = await fetch(`https://graph.facebook.com/v21.0/${phoneNumberId}/messages`, {
       method: "POST",
@@ -268,6 +271,10 @@ export async function sendWhatsappPanelMessage(
         text: { body: params.text },
       }),
     });
+    if (!resp.ok) {
+      const errTxt = await resp.text().catch(() => "");
+      console.warn("[WhatsAppPanelSync] Meta API send failed:", resp.status, errTxt);
+    }
     return resp.ok;
   } catch (err) {
     console.error("[WhatsAppPanelSync] sendWhatsappPanelMessage failed:", err);

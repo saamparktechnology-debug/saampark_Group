@@ -3,6 +3,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "../../config/prisma";
 import { AppError } from "../../shared/errors";
 import { logGroupAudit } from "../audit/audit.service";
+import { sendGroupEmail } from "../smtp/smtp.service";
 
 async function nextGlobalUserCode(): Promise<string> {
   const count = await prisma.user.count();
@@ -106,8 +107,25 @@ export async function createUser(
     description: `Created global user ${user.email} (${user.globalUserCode})`,
   });
 
+  const portalUrl = "https://crm.saamparktechnology.com";
+  void sendGroupEmail({
+    to: user.email,
+    subject: `Welcome to Saampark CRM — Your Account Credentials`,
+    html: `<div style="font-family:sans-serif;padding:16px;border:1px solid #e2e8f0;border-radius:8px;max-width:540px;">
+      <h2 style="color:#0f2347;">Welcome to Saampark CRM, ${user.fullName}!</h2>
+      <p>Your account has been created. You can log in using the credentials below:</p>
+      <ul>
+        <li><b>Login URL:</b> <a href="${portalUrl}">${portalUrl}</a></li>
+        <li><b>Email:</b> ${user.email}</li>
+        <li><b>Password:</b> ${input.password}</li>
+      </ul>
+      <p>Please keep these credentials safe and update your password after logging in.</p>
+    </div>`,
+    text: `Welcome to Saampark CRM, ${user.fullName}! Login URL: ${portalUrl} | Email: ${user.email} | Password: ${input.password}`,
+  });
+
   if (user.phone) {
-    const techApiUrl = (process.env.TECH_API_URL || "https://api.saamparktechnology.com").replace(/\/+$/, "");
+    const techApiUrl = (process.env.TECH_API_URL || "http://127.0.0.1:4054").replace(/\/+$/, "");
     const secret = process.env.INTERNAL_SSO_SECRET || "";
     const roleNames = user.companyRoles.map((cr) => cr.role?.name).filter((n): n is string => Boolean(n));
     void fetch(`${techApiUrl}/api/whatsapp/internal/user-created`, {
@@ -115,6 +133,7 @@ export async function createUser(
       headers: {
         "Content-Type": "application/json",
         "x-internal-sso-secret": secret,
+        "x-tenant-domain": "crm.saamparktechnology.com",
       },
       body: JSON.stringify({
         fullName: user.fullName,
@@ -124,7 +143,7 @@ export async function createUser(
         isSuperAdmin: user.isSuperAdmin,
         roleNames,
       }),
-    }).catch(() => undefined);
+    }).catch((err) => console.warn("[UserCreate] WhatsApp sync failed:", err));
   }
 
   return user;
