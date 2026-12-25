@@ -34,9 +34,13 @@ import { EngagementForm } from "./components/EngagementForm";
 import { MyDeliverablesTab } from "./components/MyDeliverablesTab";
 
 function isDigitalMarketingEngagement(eng: EngagementRecord): boolean {
+  if (eng.domainOrServerMeta?.isComplimentary) return false;
   const slug = (eng.service.category?.slug || "").toLowerCase();
   const catName = (eng.service.category?.name || "").toLowerCase();
   const srvName = (eng.service.name || "").toLowerCase();
+  if (["domain-service", "cloud-service", "maintenance-service", "cloud-and-maintenance-service"].includes(slug) || /domain|hosting|server|ssl|amc|maintenance/.test(srvName)) {
+    return false;
+  }
   return (
     slug === "digital-marketing" ||
     catName.includes("digital marketing") ||

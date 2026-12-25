@@ -118,10 +118,13 @@ export function useInvoiceById(id: string | null) {
 export function useCreateInvoice() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (v: InvoiceFormValues) =>
+    mutationFn: async (v: InvoiceFormValues & { instantClient?: Record<string, unknown> | null; projectAddonId?: string | null }) =>
       (
-        await apiClient.post<InvoiceRecord>("/api/billing/invoices", {
+        await apiClient.post<InvoiceRecord & { instantCreatedClient?: { clientCode: string; companyName: string; portalPassword: string | null } | null; dispatched?: boolean }>("/api/billing/invoices", {
           ...v,
+          clientId: v.clientId || null,
+          instantClient: v.instantClient || undefined,
+          projectAddonId: v.projectAddonId || null,
           subBranchId: v.subBranchId || null,
           projectId: v.projectId || null,
           engagementId: v.engagementId || null,
@@ -155,6 +158,7 @@ export function useCreateInvoice() {
       qc.invalidateQueries({ queryKey: ["erp-legal"] });
       qc.invalidateQueries({ queryKey: ["erp-my-deliverables"] });
       qc.invalidateQueries({ queryKey: ["erp-dashboard-summary"] });
+      qc.invalidateQueries({ queryKey: ["erp-clients"] });
     },
   });
 }

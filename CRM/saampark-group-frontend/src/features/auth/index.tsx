@@ -18,7 +18,13 @@ import { RolePickerModal } from "./components/RolePickerModal";
 
 export function LoginIndex() {
   const router = useRouter();
-  const { setSession } = useAuthStore();
+  const { token, user, hydrated, setSession } = useAuthStore();
+
+  React.useEffect(() => {
+    if (hydrated && token && user?.isSuperAdmin) {
+      router.replace("/dashboard");
+    }
+  }, [hydrated, token, user, router]);
   const loginMutation = useGroupLogin();
   const selectContextMutation = useSelectContext();
 

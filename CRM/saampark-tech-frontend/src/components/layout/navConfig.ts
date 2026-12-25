@@ -1,5 +1,5 @@
 import {
-  LayoutDashboard, Target, Receipt, UserCheck, Award,
+  LayoutDashboard, Target, Receipt, UserCheck, Award, UserCircle2,
   ShieldCheck, Bell, Settings, Handshake, Layers, BarChart3, ListChecks, ShoppingBag, MessageSquare,
   type LucideIcon,
 } from "lucide-react";
@@ -22,6 +22,7 @@ export interface ErpNavItem {
 export const ERP_NAV_ITEMS: ErpNavItem[] = [
   { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard, moduleCode: "DASHBOARD" },
   { name: "Daily Tasks", href: "/tasks", icon: ListChecks, moduleCode: "TASKS" },
+  { name: "My Profile & KYC", href: "/my-profile", icon: UserCircle2, moduleCode: "SELF_PROFILE" },
   {
     name: "CRM",
     href: "/clients",
@@ -43,7 +44,8 @@ export const ERP_NAV_ITEMS: ErpNavItem[] = [
       { name: "Service Catalog & Plans", href: "/services", moduleCode: "SERVICES" },
       { name: "Quotations & Estimates", href: "/quotations", moduleCode: "QUOTATIONS" },
       { name: "Invoices (GST/Non-GST)", href: "/invoices", moduleCode: "INVOICES" },
-      { name: "Accounts & Expenses", href: "/accounts", moduleCode: "ACCOUNTS" },
+      { name: "Accounts & Revenue", href: "/accounts?tab=accounts", moduleCode: "ACCOUNTS" },
+      { name: "Company Expenses", href: "/accounts?tab=expenses", moduleCode: "EXPENSES" },
       { name: "My Recurring Bills", href: "/recurring-expenses", moduleCode: "RECURRING_EXPENSES" },
     ],
   },
@@ -114,7 +116,7 @@ export const ERP_NAV_ITEMS: ErpNavItem[] = [
       { name: "Branches & Geofence", href: "/branches", moduleCode: "SETTINGS" },
       { name: "Team Profiles (360°)", href: "/users", moduleCode: "USERS" },
       { name: "Roles & Team Access", href: "/rbac", moduleCode: "USERS" },
-      { name: "Theme, SMTP & Billing", href: "/settings", moduleCode: "SETTINGS" },
+      { name: "Theme & Billing Studio", href: "/settings", moduleCode: "SETTINGS" },
       { name: "Collab & Recycle Bin", href: "/collab", moduleCode: "COLLABORATION" },
     ],
   },

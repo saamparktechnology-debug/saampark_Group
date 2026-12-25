@@ -1,5 +1,7 @@
 import { z } from "zod";
-import { DocVerificationStatus, EmployeeDocType, ProfileNoteVisibility, ProfileTargetType } from "@prisma/client";
+import { ApprovalStatus, DocVerificationStatus, EmailPurpose, EmployeeDocType, Prisma, ProfileNoteVisibility, ProfileRequestType, ProfileTargetType, TeamProfileStatus } from "@prisma/client";
+import { dispatchTenantEmail } from "../../shared/mailer";
+import { buildTenantAppUrl } from "../../core/rbac/userOnboarding.service";
 import { asyncHandler } from "../../shared/asyncHandler";
 import { sendSuccess } from "../../shared/response";
 import { paginateArray, parsePagination, sendPaginated } from "../../shared/pagination";
@@ -379,6 +381,7 @@ export const updateUsersKycDetails = asyncHandler(async (req, res) => {
 
   const emp = await ensureUserEmployeeProfile(req.tenantDb, userId);
   const { dateOfBirth, personalEmail, panNumber, bankIfsc, ...rest } = req.body;
+  const dobDate = dateOfBirth !== undefined ? (dateOfBirth ? new Date(dateOfBirth) : null) : undefined;
   const updated = await req.tenantDb.employeeProfile.update({
     where: { id: emp.id },
     data: {
@@ -386,9 +389,12 @@ export const updateUsersKycDetails = asyncHandler(async (req, res) => {
       ...(panNumber !== undefined ? { panNumber: panNumber ? panNumber.trim().toUpperCase() : null } : {}),
       ...(bankIfsc !== undefined ? { bankIfsc: bankIfsc ? bankIfsc.trim().toUpperCase() : null } : {}),
       ...(personalEmail !== undefined ? { personalEmail: personalEmail || null } : {}),
-      ...(dateOfBirth !== undefined ? { dateOfBirth: dateOfBirth ? new Date(dateOfBirth) : null } : {}),
+      ...(dobDate !== undefined ? { dateOfBirth: dobDate } : {}),
     },
   });
+  if (dobDate !== undefined) {
+    await req.tenantDb.tenantUserRef.update({ where: { id: userId }, data: { dateOfBirth: dobDate } }).catch(() => null);
+  }
   return sendSuccess(res, updated, "KYC personal & banking details saved");
 });
 
@@ -445,4 +451,202 @@ export const deleteUsersKycDocuments = asyncHandler(async (req, res) => {
   }
   await req.tenantDb.employeeDocument.delete({ where: { id: doc.id } });
   return sendSuccess(res, { deleted: true }, "KYC document removed");
+});
+
+export const getMyProfile = asyncHandler(async (req, res) => {
+  const userId = req.user!.sub;
+  const [user, requests] = await Promise.all([
+    req.tenantDb.tenantUserRef.findUnique({
+      where: { id: userId },
+      include: {
+        branchAccess: { include: { branch: { select: { id: true, branchCode: true, name: true } }, subBranch: { select: { id: true, subBranchCode: true, name: true } } }, orderBy: [{ isDefault: "desc" }] },
+        employeeProfile: { include: { branch: { select: { id: true, branchCode: true, name: true } }, subBranch: { select: { id: true, subBranchCode: true, name: true } }, department: { select: { id: true, name: true } }, designation: { select: { id: true, title: true } }, shift: true, documents: { orderBy: { createdAt: "desc" } }, idCards: { orderBy: { versionNo: "desc" }, take: 3 } } },
+        partnerProfile: true,
+      },
+    }),
+    req.tenantDb.profileChangeRequest.findMany({ where: { userId }, include: { reviewedBy: { select: { id: true, fullName: true, email: true } } }, orderBy: { createdAt: "desc" }, take: 100 }),
+  ]);
+  if (!user) throw new AppError(404, "User profile not found");
+  return sendSuccess(res, { user, changeRequests: requests, activeRole: { id: req.user!.activeRoleId, name: req.user!.activeRoleName, slug: req.user!.activeRoleSlug } });
+});
+
+export const updateUserProfileStatus = asyncHandler(async (req, res) => {
+  const userId = req.params.userId;
+  const target = await req.tenantDb.tenantUserRef.findUnique({ where: { id: userId } });
+  if (!target) throw new AppError(404, "User not found");
+  const nextStatus = req.body.profileStatus as TeamProfileStatus;
+  const reason = String(req.body.reason || "").trim() || `Status changed from ${target.profileStatus} to ${nextStatus}`;
+  const [updated] = await req.tenantDb.$transaction([
+    req.tenantDb.tenantUserRef.update({ where: { id: userId }, data: { profileStatus: nextStatus, isActive: nextStatus === TeamProfileStatus.SUSPENDED ? false : target.masterUserId.startsWith("pending:") ? false : true } }),
+    req.tenantDb.profileChangeRequest.create({ data: { userId, requestType: ProfileRequestType.STATUS_CHANGE, proposedChangesJson: { previousStatus: target.profileStatus, nextStatus } as Prisma.InputJsonValue, reason, status: ApprovalStatus.APPROVED, reviewedById: req.user!.sub, reviewedAt: new Date(), reviewerRemarks: `Updated directly by ${req.user!.fullName}` } }),
+  ]);
+  return sendSuccess(res, updated, `Team profile status updated to ${nextStatus}`);
+});
+
+export const listProfileChangeRequests = asyncHandler(async (req, res) => {
+  const p = parsePagination(req, { defaultLimit: 15 });
+  const isAdmin = req.user!.isSuperAdmin || ["super-admin", "admin", "hr-manager"].includes(req.user!.activeRoleSlug);
+  const filterUserId = req.query.userId ? String(req.query.userId) : undefined;
+  const statusFilter = req.query.status ? (String(req.query.status) as ApprovalStatus) : undefined;
+  const where: Prisma.ProfileChangeRequestWhereInput = {
+    ...(isAdmin ? (filterUserId ? { userId: filterUserId } : {}) : { userId: req.user!.sub }),
+    ...(statusFilter ? { status: statusFilter } : {}),
+    ...(p.search ? { OR: [{ reason: { contains: p.search } }, { documentTitle: { contains: p.search } }, { user: { fullName: { contains: p.search } } }, { user: { email: { contains: p.search } } }] } : {}),
+  };
+  const [rows, total] = await Promise.all([
+    req.tenantDb.profileChangeRequest.findMany({ where, include: { user: { select: { id: true, fullName: true, email: true, phone: true, profileStatus: true, avatarUrl: true } }, reviewedBy: { select: { id: true, fullName: true, email: true } } }, orderBy: { createdAt: "desc" }, skip: p.skip, take: p.take }),
+    req.tenantDb.profileChangeRequest.count({ where }),
+  ]);
+  return sendPaginated(res, rows, total, p);
+});
+
+export const createProfileChangeRequest = asyncHandler(async (req, res) => {
+  const userId = req.user!.sub;
+  const requestType = String(req.body.requestType || "PROFILE_UPDATE").toUpperCase() as ProfileRequestType;
+  if (!Object.values(ProfileRequestType).includes(requestType)) throw new AppError(400, "Invalid profile request type");
+  const reason = String(req.body.reason || "").trim();
+  let proposedChanges: Record<string, unknown> | null = null;
+  if (req.body.proposedChangesJson) {
+    proposedChanges = typeof req.body.proposedChangesJson === "string" ? JSON.parse(req.body.proposedChangesJson) : req.body.proposedChangesJson;
+  }
+  let documentUrl: string | null = null;
+  let documentType: EmployeeDocType | null = null;
+  let documentTitle: string | null = null;
+  let documentNumber: string | null = null;
+  const targetDocumentId: string | null = req.body.targetDocumentId ? String(req.body.targetDocumentId) : null;
+
+  if (requestType === ProfileRequestType.DOCUMENT_UPLOAD) {
+    if (!req.file) throw new AppError(400, "Please attach the document file (PDF or image) for your upload request");
+    documentUrl = toPublicUploadUrl("hr-docs", req.file.filename);
+    const dtRaw = String(req.body.documentType || "OTHER").toUpperCase();
+    documentType = (Object.values(EmployeeDocType).includes(dtRaw as EmployeeDocType) ? dtRaw : EmployeeDocType.OTHER) as EmployeeDocType;
+    documentTitle = String(req.body.documentTitle || documentType).trim();
+    documentNumber = req.body.documentNumber ? String(req.body.documentNumber).trim() : null;
+  } else if (requestType === ProfileRequestType.DOCUMENT_DELETE) {
+    if (!targetDocumentId) throw new AppError(400, "Select the document you want removed");
+    const doc = await req.tenantDb.employeeDocument.findUnique({ where: { id: targetDocumentId }, include: { employee: { select: { userId: true } } } });
+    if (!doc || doc.employee.userId !== userId) throw new AppError(404, "Target document not found on your profile");
+    documentType = doc.docType;
+    documentTitle = doc.title;
+    documentUrl = doc.fileUrl;
+  } else if (requestType === ProfileRequestType.PROFILE_UPDATE) {
+    if (!proposedChanges || Object.keys(proposedChanges).length === 0) throw new AppError(400, "Provide at least one profile field to update");
+  } else if (requestType === ProfileRequestType.STATUS_CHANGE) {
+    const requestedStatus = String(req.body.requestedStatus || proposedChanges?.nextStatus || "").toUpperCase();
+    if (!Object.values(TeamProfileStatus).includes(requestedStatus as TeamProfileStatus)) throw new AppError(400, "Valid requested profile status is required");
+    proposedChanges = { ...(proposedChanges || {}), nextStatus: requestedStatus };
+  }
+
+  const created = await req.tenantDb.$transaction(async (tx) => {
+    const reqRow = await tx.profileChangeRequest.create({
+      data: { userId, requestType, targetDocumentId, proposedChangesJson: proposedChanges ? (proposedChanges as Prisma.InputJsonValue) : Prisma.JsonNull, documentType, documentTitle, documentNumber, documentUrl, reason: reason || null, status: ApprovalStatus.PENDING },
+      include: { user: { select: { id: true, fullName: true, email: true, phone: true } } },
+    });
+    await tx.tenantUserRef.update({ where: { id: userId }, data: { profileStatus: TeamProfileStatus.UPDATE_REQUESTED } });
+    return reqRow;
+  });
+
+  const admins = await req.tenantDb.tenantUserRef.findMany({ where: { isSuperAdmin: true, isActive: true }, select: { email: true, fullName: true } });
+  const profileUrl = buildTenantAppUrl(req.tenantDomain, `/users/${userId}`);
+  for (const a of admins) {
+    if (!a.email) continue;
+    await dispatchTenantEmail(req.tenantDb, {
+      purpose: EmailPurpose.HR_PAYROLL, to: a.email, recipientName: a.fullName,
+      subject: `[Profile Request] ${created.user.fullName} requested ${requestType.replaceAll("_", " ")}`,
+      html: `<p><strong>${created.user.fullName}</strong> (${created.user.email}) submitted a <strong>${requestType.replaceAll("_", " ")}</strong> request.</p><p><strong>Reason:</strong> ${reason || "—"}</p><p><a href="${profileUrl}">Review in Team 360° Profile</a></p>`,
+      templateCode: "TEAM_PROFILE_CHANGE_REQUEST", entityType: "ProfileChangeRequest", entityId: created.id, sentByUserId: userId,
+    }).catch(() => null);
+  }
+  return sendSuccess(res, created, "Profile request submitted to Admin / Super Admin for review", 201);
+});
+
+export const reviewProfileChangeRequest = asyncHandler(async (req, res) => {
+  const existing = await req.tenantDb.profileChangeRequest.findUnique({ where: { id: req.params.requestId }, include: { user: true } });
+  if (!existing) throw new AppError(404, "Profile change request not found");
+  if (existing.status !== ApprovalStatus.PENDING) throw new AppError(400, "This profile change request has already been reviewed");
+  const decision = req.body.decision as "APPROVED" | "REJECTED";
+  const reviewerRemarks = String(req.body.reviewerRemarks || "").trim() || `${decision} by ${req.user!.fullName}`;
+  const now = new Date();
+
+  if (decision === "APPROVED") {
+    const emp = await ensureUserEmployeeProfile(req.tenantDb, existing.userId);
+    const changes = (existing.proposedChangesJson && typeof existing.proposedChangesJson === "object" ? (existing.proposedChangesJson as Record<string, unknown>) : {}) as Record<string, unknown>;
+    if (existing.requestType === ProfileRequestType.PROFILE_UPDATE) {
+      const userPatch: Record<string, unknown> = {};
+      const empPatch: Record<string, unknown> = {};
+      if (typeof changes.fullName === "string" && changes.fullName.trim().length >= 2) userPatch.fullName = changes.fullName.trim();
+      if (typeof changes.phone === "string" && changes.phone.trim()) userPatch.phone = changes.phone.trim();
+      if (typeof changes.dateOfBirth === "string" && changes.dateOfBirth.trim()) { const dt = new Date(changes.dateOfBirth.trim()); userPatch.dateOfBirth = dt; empPatch.dateOfBirth = dt; }
+      for (const k of ["panNumber", "aadhaarMasked", "uanNumber", "esicNumber", "bankName", "bankBranchName", "bankAccountHolderName", "bankAccountNo", "bankIfsc", "bloodGroup", "personalEmail", "emergencyContact", "emergencyRelation", "currentAddress", "permanentAddress", "nomineeName", "nomineeRelation", "nomineePhone"]) {
+        if (changes[k] !== undefined && changes[k] !== "") empPatch[k] = typeof changes[k] === "string" ? String(changes[k]).trim() : changes[k];
+      }
+      if (Object.keys(userPatch).length > 0) await req.tenantDb.tenantUserRef.update({ where: { id: existing.userId }, data: userPatch });
+      if (Object.keys(empPatch).length > 0) await req.tenantDb.employeeProfile.update({ where: { id: emp.id }, data: empPatch });
+    } else if (existing.requestType === ProfileRequestType.DOCUMENT_UPLOAD && existing.documentUrl) {
+      await req.tenantDb.employeeDocument.create({ data: { employeeId: emp.id, docType: existing.documentType || EmployeeDocType.OTHER, title: existing.documentTitle || "Uploaded Profile Document", docNumberMasked: existing.documentNumber || null, fileUrl: existing.documentUrl, verificationStatus: DocVerificationStatus.VERIFIED, verifiedById: req.user!.sub, verifiedAt: now } });
+    } else if (existing.requestType === ProfileRequestType.DOCUMENT_DELETE && existing.targetDocumentId) {
+      await req.tenantDb.employeeDocument.deleteMany({ where: { id: existing.targetDocumentId, employeeId: emp.id } });
+    } else if (existing.requestType === ProfileRequestType.STATUS_CHANGE && typeof changes.nextStatus === "string") {
+      const nextSt = changes.nextStatus as TeamProfileStatus;
+      if (Object.values(TeamProfileStatus).includes(nextSt)) await req.tenantDb.tenantUserRef.update({ where: { id: existing.userId }, data: { profileStatus: nextSt } });
+    }
+  }
+
+  const updated = await req.tenantDb.profileChangeRequest.update({
+    where: { id: existing.id },
+    data: { status: decision === "APPROVED" ? ApprovalStatus.APPROVED : ApprovalStatus.REJECTED, reviewerRemarks, reviewedById: req.user!.sub, reviewedAt: now },
+  });
+  const remainingPending = await req.tenantDb.profileChangeRequest.count({ where: { userId: existing.userId, status: ApprovalStatus.PENDING } });
+  if (remainingPending === 0 && existing.requestType !== ProfileRequestType.STATUS_CHANGE) {
+    await req.tenantDb.tenantUserRef.update({ where: { id: existing.userId }, data: { profileStatus: TeamProfileStatus.ACTIVE } });
+  }
+  if (existing.user.email) {
+    await dispatchTenantEmail(req.tenantDb, {
+      purpose: EmailPurpose.HR_PAYROLL, to: existing.user.email, recipientName: existing.user.fullName,
+      subject: `Your Profile Request was ${decision}: ${existing.requestType.replaceAll("_", " ")}`,
+      html: `<p>Hi ${existing.user.fullName},</p><p>Your profile request (<strong>${existing.requestType.replaceAll("_", " ")}</strong>) has been <strong>${decision}</strong>.</p><p><strong>Remarks:</strong> ${reviewerRemarks}</p>`,
+      templateCode: "TEAM_PROFILE_CHANGE_DECISION", entityType: "ProfileChangeRequest", entityId: existing.id, sentByUserId: req.user!.sub,
+    }).catch(() => null);
+  }
+  return sendSuccess(res, updated, `Profile request ${decision.toLowerCase()}`);
+});
+
+async function saveAvatarForUser(
+  db: Parameters<typeof ensureUserEmployeeProfile>[0],
+  userId: string,
+  file: Express.Multer.File | undefined,
+  body: Record<string, unknown>
+) {
+  let nextAvatarUrl: string | null = null;
+  if (file) {
+    nextAvatarUrl = toPublicUploadUrl("avatars", file.filename);
+  } else if (body.clear === true || body.clear === "true") {
+    nextAvatarUrl = null;
+  } else if (typeof body.presetIcon === "string" && body.presetIcon.trim().startsWith("icon:")) {
+    nextAvatarUrl = body.presetIcon.trim().slice(0, 120);
+  } else {
+    throw new AppError(400, "Upload an image file, choose a preset icon, or pass clear=true");
+  }
+
+  const updated = await db.tenantUserRef.update({
+    where: { id: userId },
+    data: { avatarUrl: nextAvatarUrl },
+    select: { id: true, fullName: true, avatarUrl: true },
+  });
+  return updated;
+}
+
+export const updateMyAvatar = asyncHandler(async (req, res) => {
+  const updated = await saveAvatarForUser(req.tenantDb, req.user!.sub, req.file, req.body || {});
+  return sendSuccess(res, updated, "Profile picture updated");
+});
+
+export const updateUserAvatar = asyncHandler(async (req, res) => {
+  const userId = req.params.userId;
+  const isAdmin = req.user!.isSuperAdmin || ["super-admin", "admin", "hr-manager"].includes(req.user!.activeRoleSlug);
+  if (!isAdmin && req.user!.sub !== userId) {
+    throw new AppError(403, "You can only update your own profile picture");
+  }
+  const updated = await saveAvatarForUser(req.tenantDb, userId, req.file, req.body || {});
+  return sendSuccess(res, updated, "Profile picture updated");
 });

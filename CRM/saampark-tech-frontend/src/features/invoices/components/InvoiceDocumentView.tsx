@@ -30,7 +30,7 @@ function formatDateIn(dateStr?: string | null): string {
   const dd = String(d.getDate()).padStart(2, "0");
   const mm = String(d.getMonth() + 1).padStart(2, "0");
   const yyyy = d.getFullYear();
-  return `${dd}-${mm}-${yyyy}`;
+  return `${dd}/${mm}/${yyyy}`;
 }
 
 function formatInr(val: number | string | null | undefined): string {
@@ -304,8 +304,7 @@ export function InvoiceDocumentView({
             <div className="grid grid-cols-[52px_1fr] gap-y-0.5 text-[10px] pt-1 border-t border-white/20">
               <span className="opacity-80 uppercase">Date:</span>
               <span className="font-mono font-bold">{formatDateIn(invoice.invoiceDate)}</span>
-              <span className="opacity-80 uppercase">Due:</span>
-              <span className="font-mono font-bold">{formatDateIn(invoice.dueDate)}</span>
+              {invoice.showDueDate !== false && Number(invoice.balanceDue) > 0 && (<><span className="opacity-80 uppercase">Due:</span><span className="font-mono font-bold">{formatDateIn(invoice.dueDate)}</span></>)}
             </div>
           </div>
         </div>
@@ -760,10 +759,7 @@ export function InvoiceDocumentView({
                 <span>Current Balance (Total Due)</span>
                 <span className="font-mono">{formatInr(invoice.balanceDue)}</span>
               </div>
-              <div className="flex justify-between text-slate-500 text-[10.5px]">
-                <span>Next Due Date</span>
-                <span className="font-mono font-bold text-slate-800">{m.nextDueDateStr}</span>
-              </div>
+              {invoice.showDueDate !== false && Number(invoice.balanceDue) > 0 && (<div className="flex justify-between text-slate-500 text-[10.5px]"><span>Next Due Date</span><span className="font-mono font-bold text-slate-800">{m.nextDueDateStr}</span></div>)}
             </div>
           </div>
         </div>
@@ -1108,7 +1104,7 @@ export function buildInvoicePrintHtml(
         <div class="inv-no mono">${escapeHtml(invoice.invoiceNo)}</div>
         <div class="inv-dates">
           <span>DATE:</span><b class="mono">${escapeHtml(formatDateIn(invoice.invoiceDate))}</b>
-          <span>DUE:</span><b class="mono">${escapeHtml(formatDateIn(invoice.dueDate))}</b>
+          ${invoice.showDueDate !== false && Number(invoice.balanceDue) > 0 ? `<span>DUE:</span><b class="mono">${escapeHtml(formatDateIn(invoice.dueDate))}</b>` : ""}
         </div>
       </div>
     </div>
@@ -1257,7 +1253,7 @@ export function buildInvoicePrintHtml(
         <div style="border-top:1px solid #e2e8f0;padding-top:6px;">
           <div class="sum-row green bold"><span>Received Amount</span><span class="mono">${formatInr(invoice.amountPaid)}</span></div>
           <div class="sum-row red bold"><span>Current Balance (Total Due)</span><span class="mono">${formatInr(invoice.balanceDue)}</span></div>
-          <div class="sum-row muted" style="margin:0;"><span>Next Due Date</span><span class="mono bold" style="color:#0f172a;">${escapeHtml(m.nextDueDateStr)}</span></div>
+          ${invoice.showDueDate !== false && Number(invoice.balanceDue) > 0 ? `<div class="sum-row muted" style="margin:0;"><span>Next Due Date</span><span class="mono bold" style="color:#0f172a;">${escapeHtml(m.nextDueDateStr)}</span></div>` : ""}
         </div>
       </div>
     </div>

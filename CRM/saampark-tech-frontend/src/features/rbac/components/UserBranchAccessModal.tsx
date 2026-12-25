@@ -93,7 +93,7 @@ export function UserBranchAccessModal({
 
   const branchOptions = branches.map((b) => ({
     value: b.id,
-    label: b.name,
+    label: `${b.branchCode} — ${b.name}`,
     badge: b.branchCode,
     subtitle: `${b.city}, ${b.state}`,
   }));

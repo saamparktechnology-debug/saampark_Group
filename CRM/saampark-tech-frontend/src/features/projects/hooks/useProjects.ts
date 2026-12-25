@@ -117,6 +117,7 @@ export interface ProjectRecord {
   complimentaryEngagements?: ComplimentaryEngagementItem[];
   tasks?: TaskRow[];
   expenses?: Array<{ id: string; expenseCode: string; title: string; amount: number | string; expenseDate: string; paymentMode: string; approvalStatus: string; category?: { name: string } | null }>;
+  addons?: Array<{ id: string; title: string; description: string | null; amount: number | string; gstRate: number | string; billingType: "GST" | "NON_GST"; status: "PENDING" | "INVOICED" | "PAID" | "CANCELLED"; invoiceId: string | null; createdAt: string; createdBy?: { id: string; fullName: string } | null; invoice?: { id: string; invoiceNo: string; status: string; grandTotal: number | string; amountPaid: number | string; balanceDue: number | string; billingType: string } | null }>;
   invoices?: Array<{
     id: string;
     invoiceNo: string;
@@ -403,5 +404,29 @@ export function useUpdateTaskStatus() {
       qc.invalidateQueries({ queryKey: ["erp-tasks"] });
       qc.invalidateQueries({ queryKey: ["erp-project-detail"] });
     },
+  });
+}
+
+export function useCreateProjectAddon() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ projectId, body }: { projectId: string; body: { title: string; description?: string; amount: number; gstRate: number; billingType: "GST" | "NON_GST" } }) =>
+      (await apiClient.post(`/api/projects/${projectId}/addons`, body)).data,
+    onSuccess: (_d, vars) => { qc.invalidateQueries({ queryKey: ["erp-project-detail", vars.projectId] }); },
+  });
+}
+export function useDeleteProjectAddon() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (addonId: string) => apiClient.delete(`/api/projects/addons/${addonId}`),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["erp-project-detail"] }); },
+  });
+}
+export function useGenerateProjectAddonInvoice() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ addonId, body }: { addonId: string; body?: { billingType?: "GST" | "NON_GST"; dueDate?: string; showDueDate?: boolean; sendImmediately?: boolean } }) =>
+      (await apiClient.post<{ invoice: { id: string; invoiceNo: string; grandTotal: number | string } }>(`/api/projects/addons/${addonId}/invoice`, body ?? {})).data,
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["erp-project-detail"] }); qc.invalidateQueries({ queryKey: ["erp-invoices"] }); },
   });
 }

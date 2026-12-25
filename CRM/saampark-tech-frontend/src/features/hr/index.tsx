@@ -3,7 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Edit3, Plus, UserCheck, X } from "lucide-react";
+import { Check, Edit3, Plus, UserCheck, UserPlus, X } from "lucide-react";
+import { CreateUserKycModal } from "@/features/rbac/components/CreateUserKycModal";
 import { toast } from "sonner";
 import { apiClient } from "@/common/utility/apiClient";
 import { Tabs } from "@/common/components/Tabs";
@@ -55,6 +56,7 @@ export function HrIndex() {
 
   // Modals
   const [empOpen, setEmpOpen] = useState(false);
+  const [createUserKycOpen, setCreateUserKycOpen] = useState(false);
   const [eUserId, setEUserId] = useState("");
   const [eBranchId, setEBranchId] = useState("");
   const [eSubBranchId, setESubBranchId] = useState("");
@@ -195,7 +197,8 @@ export function HrIndex() {
         </div>
         <div className="flex gap-2">
           <Button variant="secondary" size="sm" onClick={() => setLeaveOpen(true)}>Apply Leave</Button>
-          <Button size="sm" onClick={() => { setEBranchId(activeBranchId || branches[0]?.id || ""); setEmpOpen(true); }}><Plus size={14} /> Add Employee</Button>
+          <Button variant="secondary" size="sm" onClick={() => { setEBranchId(activeBranchId || branches[0]?.id || ""); setEmpOpen(true); }}><Plus size={14} /> Link Existing User</Button>
+          <Button size="sm" onClick={() => setCreateUserKycOpen(true)}><UserPlus size={14} /> Create User &amp; KYC</Button>
         </div>
       </div>
 
@@ -448,6 +451,7 @@ export function HrIndex() {
           <div><Label required>Reason</Label><Input value={lReason} onChange={(e) => setLReason(e.target.value)} /></div>
         </div>
       </AppPopup>
+      <CreateUserKycModal visible={createUserKycOpen} onClose={() => setCreateUserKycOpen(false)} />
     </div>
   );
 }

@@ -68,9 +68,14 @@ export const listAll = asyncHandler(async (req, res) => {
   });
 
   const isDm = (eng: (typeof allRows)[number]) => {
+    const meta = eng.domainOrServerMeta && typeof eng.domainOrServerMeta === "object" ? (eng.domainOrServerMeta as Record<string, unknown>) : null;
+    if (meta?.isComplimentary === true) return false;
     const slug = (eng.service.category?.slug || "").toLowerCase();
     const catName = (eng.service.category?.name || "").toLowerCase();
     const srvName = (eng.service.name || "").toLowerCase();
+    if (["domain-service", "cloud-service", "maintenance-service", "cloud-and-maintenance-service"].includes(slug) || /domain|hosting|server|ssl|amc|maintenance/.test(srvName)) {
+      return false;
+    }
     return slug === "digital-marketing" || catName.includes("digital marketing") || /digital\s*marketing|seo|smm|meta\s*ads|google\s*ads|social\s*media|digital\s*ads/.test(srvName);
   };
 

@@ -7,6 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, Lock, PanelLeftClose, PanelLeftOpen, Settings, X } from "lucide-react";
 import { apiClient } from "@/common/utility/apiClient";
 import { cn } from "@/common/utility/cn";
+import { UserAvatar } from "@/common/components/UserAvatar";
 import { useIsMobile } from "@/common/hooks/useIsMobile";
 import { useUIStore } from "@/store/useUIStore";
 import { useTenantStore } from "@/store/useTenantStore";
@@ -63,6 +64,7 @@ function SidebarInner() {
   const visibleItems = useMemo(
     () =>
       ERP_NAV_ITEMS.filter((item) => {
+        if (item.moduleCode === "SELF_PROFILE") return !user?.linkedClientId;
         if (item.subItems?.length) {
           return hasVisibleSubItem(item.subItems, canViewModule) || canViewModule(item.moduleCode);
         }
@@ -337,15 +339,15 @@ function SidebarInner() {
           <div className="p-2.5 border-t border-slate-800/80 bg-slate-900/60 shrink-0">
             <div className="flex items-center justify-between gap-2">
               <Link
-                href={`/users/${user.id}`}
+                href={user.linkedClientId ? `/clients/${user.linkedClientId}` : "/my-profile"}
                 onClick={() => isMobile && setMobileDrawerOpen(false)}
                 className={cn(
-                  "flex items-center gap-2 min-w-0 flex-1 p-1 rounded-sm hover:bg-slate-800/70 transition-colors",
+                  "flex items-center gap-2 min-w-0 flex-1 p-1 rounded-lg hover:bg-slate-800/70 transition-colors",
                   !showLabels && "justify-center"
                 )}
               >
-                <div className="relative w-8 h-8 rounded-full bg-blue-600/25 border border-blue-400/40 text-blue-200 flex items-center justify-center font-bold text-xs shrink-0">
-                  {user.fullName.slice(0, 1).toUpperCase()}
+                <div className="relative shrink-0">
+                  <UserAvatar name={user.fullName} avatarUrl={user.avatarUrl} size="md" showName={false} />
                   <span className="absolute bottom-0 right-0 w-2 h-2 rounded-full bg-emerald-500 border border-[#0A1128]" />
                 </div>
                 {showLabels && (

@@ -102,14 +102,11 @@ export async function provisionComplimentaryOffersForProject(
 ) {
   if (!offers.length) return [];
 
-  // Resolve a Hosting/Domain/AMC ServiceMaster (or auto-create one cleanly if catalog doesn't have one)
+  // Resolve a Hosting/Domain/AMC ServiceMaster ONLY (never pick a Digital Marketing subscription!)
   let hostingService = await db.serviceMaster.findFirst({
     where: {
       isActive: true,
-      OR: [
-        { category: { slug: { in: ["domain-service", "cloud-service", "maintenance-service", "cloud-and-maintenance-service"] } } },
-        { serviceType: ServiceType.SUBSCRIPTION },
-      ],
+      category: { slug: { in: ["domain-service", "cloud-service", "maintenance-service", "cloud-and-maintenance-service"] } },
     },
     orderBy: { createdAt: "asc" },
   });

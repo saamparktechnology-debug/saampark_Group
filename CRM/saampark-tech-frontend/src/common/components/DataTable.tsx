@@ -16,6 +16,7 @@ import { downloadCsv } from "@/common/utility/csvExport";
 import type { ServerTablePaginationBinding } from "@/common/hooks/useServerTableState";
 import { Input } from "./ui/input";
 import { Button } from "./ui/button";
+import { Badge } from "./ui/badge";
 import { TableRowsSkeleton } from "./Skeleton";
 import { PaginationBar } from "./PaginationBar";
 
@@ -318,6 +319,11 @@ export function DataTable<TData, TValue>({
                 />
               </div>
             )}
+
+            <Badge tone="blue" className="h-7 px-2.5 font-mono shrink-0" title="Filtered record count">
+              {(isServer ? serverPagination!.total : clientTotal).toLocaleString("en-IN")}{" "}
+              {(isServer ? serverPagination!.total : clientTotal) === 1 ? "Row" : "Rows"}
+            </Badge>
 
             {activeFilterCount > 0 && (
               <Button

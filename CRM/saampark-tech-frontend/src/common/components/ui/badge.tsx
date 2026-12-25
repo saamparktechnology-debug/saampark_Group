@@ -15,14 +15,17 @@ const toneMap: Record<BadgeTone, string> = {
 export function Badge({
   tone = "slate",
   className,
+  title,
   children,
 }: {
   tone?: BadgeTone;
   className?: string;
+  title?: string;
   children: ReactNode;
 }) {
   return (
     <span
+      title={title}
       className={cn(
         "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold tracking-wide whitespace-nowrap",
         toneMap[tone],

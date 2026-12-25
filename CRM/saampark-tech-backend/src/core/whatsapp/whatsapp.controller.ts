@@ -304,16 +304,44 @@ export const internalUserCreatedSync = asyncHandler(async (req, res) => {
   if (!secret || secret !== env.INTERNAL_SSO_SECRET) {
     throw new AppError(401, "Invalid internal secret", "UNAUTHORIZED");
   }
-  const { fullName, email, phone, password, isSuperAdmin, roleNames } = req.body as {
+  const { masterUserId, fullName, email, phone, dateOfBirth, password, isSuperAdmin, isActive, roleNames } = req.body as {
+    masterUserId?: string;
     fullName?: string;
     email?: string;
     phone?: string | null;
+    dateOfBirth?: string | null;
     password?: string;
     isSuperAdmin?: boolean;
+    isActive?: boolean;
     roleNames?: string[];
   };
+
+  if (masterUserId && email) {
+    const normEmail = email.trim().toLowerCase();
+    await req.tenantDb.tenantUserRef.upsert({
+      where: { masterUserId },
+      update: {
+        fullName: fullName || normEmail,
+        email: normEmail,
+        phone: phone ?? null,
+        ...(dateOfBirth !== undefined ? { dateOfBirth: dateOfBirth ? new Date(dateOfBirth) : null } : {}),
+        isSuperAdmin: Boolean(isSuperAdmin),
+        isActive: isActive !== undefined ? Boolean(isActive) : true,
+      },
+      create: {
+        masterUserId,
+        fullName: fullName || normEmail,
+        email: normEmail,
+        phone: phone ?? null,
+        dateOfBirth: dateOfBirth ? new Date(dateOfBirth) : null,
+        isSuperAdmin: Boolean(isSuperAdmin),
+        isActive: isActive !== undefined ? Boolean(isActive) : true,
+      },
+    }).catch((err) => console.warn("[InternalUserSync] TenantUserRef upsert failed:", err));
+  }
+
   if (!phone) {
-    return sendSuccess(res, { synced: false, sent: false }, "No phone provided");
+    return sendSuccess(res, { synced: Boolean(masterUserId), sent: false }, "TenantUserRef synced (no phone for WhatsApp)");
   }
 
   const tags: TagSpec[] = [{ name: "Team Member", color: "#6366f1" }];
@@ -366,4 +394,25 @@ export const internalUserCreatedSync = asyncHandler(async (req, res) => {
   }
 
   return sendSuccess(res, { synced: Boolean(contactId), sent }, "User synced to WhatsApp");
+});
+
+export const internalSendOtp = asyncHandler(async (req, res) => {
+  const secret = req.headers["x-internal-sso-secret"];
+  if (!secret || secret !== env.INTERNAL_SSO_SECRET) {
+    throw new AppError(401, "Invalid internal secret", "UNAUTHORIZED");
+  }
+  const { phone, name, otp, purpose } = req.body as { phone?: string; name?: string; otp?: string; purpose?: string };
+  if (!phone || !otp) throw new AppError(400, "phone and otp are required");
+  const text = [
+    `*SAAMPARK VERIFICATION OTP*`,
+    `────────────────────`,
+    `Hello *${name || "User"}*,`,
+    `Your 6-digit verification OTP for *${purpose || "Account Verification"}* is:`,
+    ``,
+    `*${otp}*`,
+    ``,
+    `_Valid for 10 minutes. Do not share this code._`,
+  ].join("\n");
+  const sent = await sendWhatsappPanelMessage(req.tenantDb, { phone, text, contactName: name || null });
+  return sendSuccess(res, { sent }, sent ? "OTP sent via WhatsApp" : "WhatsApp dispatch skipped");
 });

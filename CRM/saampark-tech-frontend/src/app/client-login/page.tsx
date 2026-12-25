@@ -99,7 +99,7 @@ export default function ClientLoginPage() {
         </form>
 
         <p className="text-[11px] text-center text-muted-foreground pt-2 border-t border-border">
-          Staff &amp; Admin members sign in via the Group SSO Portal.
+          Staff &amp; Admin member? <a href="/login" className="font-bold text-primary hover:underline">Sign in directly here</a>
         </p>
       </div>
     </div>

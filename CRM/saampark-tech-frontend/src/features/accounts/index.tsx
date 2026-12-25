@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -22,7 +23,8 @@ import { Button } from "@/common/components/ui/button";
 import { Input } from "@/common/components/ui/input";
 import { Label } from "@/common/components/ui/label";
 import { Badge } from "@/common/components/ui/badge";
-import { useTenantStore } from "@/store/useTenantStore";
+import { useModulePermission, useTenantStore } from "@/store/useTenantStore";
+import { formatDateDMY } from "@/common/utility/dateFormat";
 
 interface AccountRow {
   id: string;
@@ -86,9 +88,19 @@ type ExpValues = z.infer<typeof expSchema>;
 
 export function AccountsIndex() {
   const qc = useQueryClient();
+  const searchParams = useSearchParams();
+  const accountsPerm = useModulePermission("ACCOUNTS");
+  const expensesPerm = useModulePermission("EXPENSES");
   const activeBranchId = useTenantStore((s) => s.activeBranchId);
   const activeFinancialYear = useTenantStore((s) => s.activeFinancialYear);
-  const [tab, setTab] = useState("accounts");
+  const initialTab = searchParams.get("tab") === "expenses" || (!accountsPerm.canView && expensesPerm.canView) ? "expenses" : "accounts";
+  const [tab, setTab] = useState(initialTab);
+  useEffect(() => {
+    const q = searchParams.get("tab");
+    if (q === "expenses" && expensesPerm.canView) setTab("expenses");
+    else if (q === "accounts" && accountsPerm.canView) setTab("accounts");
+    else if (!accountsPerm.canView && expensesPerm.canView) setTab("expenses");
+  }, [searchParams, accountsPerm.canView, expensesPerm.canView]);
   const [accOpen, setAccOpen] = useState(false);
   const [expOpen, setExpOpen] = useState(false);
   const [newCatName, setNewCatName] = useState("");
@@ -101,9 +113,9 @@ export function AccountsIndex() {
     queryKey: ["topbar-branches", "all"],
     queryFn: async () => (await apiClient.get<Array<{ id: string; name: string; branchCode: string }>>("/api/org/branches", { all: "true" })).data,
   });
-  const { data: accRes, isFetching: fetchingAcc } = usePaginatedApi<AccountRow>(["erp-accounts"], "/api/billing/accounts", accTbl.queryParams);
-  const { data: expRes, isLoading: loadingExp, isFetching: fetchingExp } = usePaginatedApi<ExpenseRow>(["erp-expenses", activeFinancialYear], "/api/billing/expenses", { ...expTbl.queryParams, financialYear: activeFinancialYear !== "ALL" ? activeFinancialYear : undefined });
-  const { data: rcptRes, isLoading: loadingRcpt, isFetching: fetchingRcpt } = usePaginatedApi<ReceiptRow>(["erp-receipts", activeFinancialYear], "/api/billing/receipts", { ...rcptTbl.queryParams, financialYear: activeFinancialYear !== "ALL" ? activeFinancialYear : undefined });
+  const { data: accRes, isFetching: fetchingAcc } = usePaginatedApi<AccountRow>(["erp-accounts"], "/api/billing/accounts", accTbl.queryParams, { enabled: accountsPerm.canView });
+  const { data: expRes, isLoading: loadingExp, isFetching: fetchingExp } = usePaginatedApi<ExpenseRow>(["erp-expenses", activeFinancialYear], "/api/billing/expenses", { ...expTbl.queryParams, financialYear: activeFinancialYear !== "ALL" ? activeFinancialYear : undefined }, { enabled: expensesPerm.canView });
+  const { data: rcptRes, isLoading: loadingRcpt, isFetching: fetchingRcpt } = usePaginatedApi<ReceiptRow>(["erp-receipts", activeFinancialYear], "/api/billing/receipts", { ...rcptTbl.queryParams, financialYear: activeFinancialYear !== "ALL" ? activeFinancialYear : undefined }, { enabled: accountsPerm.canView });
   const accounts = accRes?.items ?? [];
   const expenses = expRes?.items ?? [];
   const receipts = rcptRes?.items ?? [];
@@ -187,12 +199,8 @@ export function AccountsIndex() {
           <p className="text-xs text-muted-foreground">Bank/Cash/UPI ledgers, company expenses with approval thresholds, and payment receipt log.</p>
         </div>
         <div className="flex gap-2">
-          <Button variant="secondary" size="sm" onClick={() => { accForm.reset({ ...accForm.getValues(), branchId: activeBranchId || branches[0]?.id || "" }); setAccOpen(true); }}>
-            <Plus size={13} /> Add Account
-          </Button>
-          <Button size="sm" onClick={() => { expForm.reset({ ...expForm.getValues(), branchId: activeBranchId || branches[0]?.id || "" }); setExpOpen(true); }}>
-            <Plus size={13} /> Record Expense
-          </Button>
+          {accountsPerm.canCreate && <Button variant="secondary" size="sm" onClick={() => { accForm.reset({ ...accForm.getValues(), branchId: activeBranchId || branches[0]?.id || "" }); setAccOpen(true); }}><Plus size={13} /> Add Account</Button>}
+          {expensesPerm.canCreate && <Button size="sm" onClick={() => { expForm.reset({ ...expForm.getValues(), branchId: activeBranchId || branches[0]?.id || "" }); setExpOpen(true); }}><Plus size={13} /> Record Expense</Button>}
         </div>
       </div>
 
@@ -200,10 +208,10 @@ export function AccountsIndex() {
         activeTab={tab}
         onChange={setTab}
         tabs={[
-          { id: "accounts", label: `Bank & Cash Accounts (${accRes?.meta.total ?? accounts.length})` },
-          { id: "expenses", label: `Company Expenses (${expRes?.meta.total ?? expenses.length})` },
-          { id: "receipts", label: `Payment Receipts (${rcptRes?.meta.total ?? receipts.length})` },
-          { id: "performance", label: "Branch & Sub-Branch Performance" },
+          ...(accountsPerm.canView ? [{ id: "accounts", label: `Bank & Cash Accounts (${accRes?.meta.total ?? accounts.length})` }] : []),
+          ...(expensesPerm.canView ? [{ id: "expenses", label: `Company Expenses (${expRes?.meta.total ?? expenses.length})` }] : []),
+          ...(accountsPerm.canView ? [{ id: "receipts", label: `Payment Receipts (${rcptRes?.meta.total ?? receipts.length})` }] : []),
+          ...(accountsPerm.canView ? [{ id: "performance", label: "Branch & Sub-Branch Performance" }] : []),
         ]}
       />
 
@@ -259,7 +267,7 @@ export function AccountsIndex() {
           columns={[
             { accessorKey: "expenseCode", header: "Code", cell: ({ row }) => <span className="font-mono font-bold">{row.original.expenseCode}</span> },
             { accessorKey: "title", header: "Expense & Branch", cell: ({ row }) => <div><p className="font-bold">{row.original.title}</p><p className="text-[11px] text-muted-foreground">{row.original.category.name} • {row.original.branch.name}</p></div> },
-            { accessorKey: "expenseDate", header: "Date", cell: ({ row }) => <span className="font-mono">{String(row.original.expenseDate).slice(0, 10)}</span> },
+            { accessorKey: "expenseDate", header: "Date", cell: ({ row }) => <span className="font-mono">{formatDateDMY(row.original.expenseDate)}</span> },
             { accessorKey: "paymentMode", header: "Mode", cell: ({ row }) => <Badge tone="blue">{row.original.paymentMode}</Badge> },
             { accessorKey: "amount", header: "Amount", cell: ({ row }) => <span className="font-mono font-bold text-rose-600">₹{Number(row.original.amount).toLocaleString("en-IN")}</span> },
             {
@@ -320,7 +328,7 @@ export function AccountsIndex() {
             { id: "party", header: "Client & Invoice", cell: ({ row }) => <div><p className="font-bold">{row.original.client.companyName}</p><p className="text-[11px] font-mono text-muted-foreground">{row.original.invoice.invoiceNo} ({row.original.invoice.billingType})</p></div> },
             { accessorKey: "paymentMode", header: "Mode & Ref", cell: ({ row }) => <span><Badge tone="blue">{row.original.paymentMode}</Badge> {row.original.transactionId ? <span className="font-mono text-[11px] ml-1">{row.original.transactionId}</span> : ""}</span> },
             { accessorKey: "amount", header: "Amount", cell: ({ row }) => <span className="font-mono font-extrabold text-emerald-600">₹{Number(row.original.amount).toLocaleString("en-IN")}</span> },
-            { accessorKey: "paidAt", header: "Paid Date", cell: ({ row }) => <span className="font-mono text-muted-foreground">{new Date(row.original.paidAt).toLocaleDateString()}</span> },
+            { accessorKey: "paidAt", header: "Paid Date", cell: ({ row }) => <span className="font-mono text-muted-foreground">{formatDateDMY(row.original.paidAt)}</span> },
           ]}
         />
       )}
