@@ -20,9 +20,9 @@ import { CONTACT } from '@/lib/data/services';
 import styles from './PrivacyPage.module.css';
 
 export const metadata: Metadata = {
-  title: 'Privacy Policy — Saampark Education',
+  title: 'Privacy Policy — Saampark Technology and Research Private Limited',
   description:
-    'Official Privacy Policy for the Saampark Education mobile application and learning platform operated by Saampark Group (Saampark Technology & Research Pvt. Ltd.).',
+    'Official Privacy Policy for Saampark Technology and Research Private Limited (www.saampark.com), Saampark Group, and Saampark Education.',
   keywords: [
     'Saampark Education Privacy Policy',
     'Saampark Education App',
@@ -58,9 +58,10 @@ export default function PrivacyPolicyPage() {
             className="text-body-lg"
             style={{ color: 'rgba(255,255,255,0.78)', maxWidth: 680, margin: '0 auto' }}
           >
-            This Privacy Policy explains how <strong>Saampark Education</strong>, operated by{' '}
-            <strong>Saampark Technology &amp; Research Private Limited (Saampark Group)</strong>,
-            collects, uses, stores, and protects personal data for students, teachers, and administrators.
+            This Privacy Policy explains how <strong>Saampark Technology and Research Private Limited</strong>{' '}
+            (CIN: <strong>U58200WB2025PTC285223</strong>, operating <strong>www.saampark.com</strong>,{' '}
+            <strong>Saampark Group</strong>, and <strong>Saampark Education</strong>)
+            collects, uses, stores, and protects personal data for customers, students, teachers, and administrators.
           </p>
           <div className={styles.heroMeta}>
             <span className={styles.heroMetaItem}>
@@ -84,11 +85,11 @@ export default function PrivacyPolicyPage() {
                 <h2 className={styles.sectionTitle}>1. Overview &amp; Platform Roles</h2>
               </div>
               <p className={styles.paragraph}>
-                <strong>Saampark Education</strong> is an online learning and live classroom platform
-                developed and managed by <strong>Saampark Technology &amp; Research Private Limited</strong>{' '}
-                (part of <strong>Saampark Group</strong>). By installing or using the Saampark Education
-                application on Google Play or accessing connected web portals, you agree to the practices
-                described in this Privacy Policy.
+                <strong>Saampark Technology and Research Private Limited</strong> (CIN: <strong>U58200WB2025PTC285223</strong>),
+                with its registered office at Balichak, Debra, Paschim Medinipur, West Bengal - 721124,
+                operates <strong>www.saampark.com</strong>, <strong>Saampark Group</strong>, and the{' '}
+                <strong>Saampark Education</strong> platform. By accessing our website, purchasing services, or installing
+                our mobile applications, you agree to the practices described in this Privacy Policy.
               </p>
               <div className={styles.roleGrid}>
                 <div className={styles.roleBox}>
@@ -342,9 +343,9 @@ export default function PrivacyPolicyPage() {
               <div className={styles.contactStack}>
                 <div>
                   <strong style={{ color: 'var(--color-text-primary)', display: 'block', marginBottom: 4 }}>
-                    {CONTACT.str.name}
+                    Saampark Technology and Research Private Limited
                   </strong>
-                  <span>Operator of Saampark Education</span>
+                  <span>CIN: U58200WB2025PTC285223 · Operator of www.saampark.com &amp; Saampark Education</span>
                 </div>
                 <a href={`mailto:${CONTACT.str.email}`} className={styles.contactRow}>
                   <Mail size={15} style={{ flexShrink: 0, marginTop: 2 }} />

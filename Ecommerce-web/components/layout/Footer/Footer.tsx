@@ -24,6 +24,7 @@ export function Footer() {
                 <span>POWERED BY SAAMPARK GROUP</span>
               </Link>
               <p className={styles.brandDesc}>
+                <strong>Saampark Technology and Research Private Limited</strong> (CIN: U58200WB2025PTC285223) —
                 ISO 9001:2015 certified technology and consultancy group delivering
                 digital excellence for businesses across India.
               </p>
@@ -127,6 +128,7 @@ export function Footer() {
                 <Link href="/education">Saampark Education</Link>
                 <Link href="/contact">Contact &amp; Get a Quote</Link>
                 <Link href="/privacy">Privacy Policy</Link>
+                <Link href="/terms">Terms &amp; Conditions</Link>
               </nav>
             </div>
           </div>
@@ -137,9 +139,9 @@ export function Footer() {
       <div className={styles.bottom}>
         <div className="container">
           <div className={styles.bottomInner}>
-            <p>© {new Date().getFullYear()} Saampark Group. All rights reserved.</p>
+            <p>© {new Date().getFullYear()} Saampark Technology and Research Private Limited (Saampark Group). All rights reserved.</p>
             <p>
-              Powered by Saampark Technology &amp; Research Pvt. Ltd. &nbsp;·&nbsp; Saampark Consultancy Service
+              Operated by Saampark Technology and Research Private Limited &nbsp;·&nbsp; CIN: U58200WB2025PTC285223
             </p>
             <p style={{ color: 'rgba(255,255,255,0.30)' }}>
               {CONTACT.str.iso}
