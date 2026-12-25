@@ -8,6 +8,7 @@ import { apiClient } from "@/common/utility/apiClient";
 import { Button } from "@/common/components/ui/button";
 import { Badge } from "@/common/components/ui/badge";
 import { Input } from "@/common/components/ui/input";
+import { PaginationBar } from "@/common/components/PaginationBar";
 import { useConfirm } from "@/common/hooks/useConfirm";
 import { useServerTableState } from "@/common/hooks/useServerTableState";
 import type { OperationMode } from "@/common/constants/types";
@@ -35,11 +36,8 @@ export function LeadsIndex() {
   const [reminderFilter, setReminderFilter] = useState("");
   const tbl = useServerTableState({ defaultLimit: 25, defaultSortBy: "createdAt" });
 
-  const { data: res, isLoading } = usePaginatedLeads({
+  const { data: res, isLoading, isFetching } = usePaginatedLeads({
     ...tbl.queryParams,
-    all: "true",
-    page: 1,
-    limit: 2000,
     branchId: activeBranchId || undefined,
     financialYear: activeFinancialYear && activeFinancialYear !== "ALL" ? activeFinancialYear : undefined,
     lockFilter: lockFilter || undefined,
@@ -163,9 +161,12 @@ export function LeadsIndex() {
       </div>
 
       {viewMode === "list" ? (
-        <LeadTable data={leads} isLoading={isLoading} onStage={(l) => setStageLeadId(l.id)} onEdit={(record) => setFormState({ visible: true, mode: "Edit", record })} onDelete={handleDelete} />
+        <LeadTable data={leads} isLoading={isLoading} serverPagination={tbl.bindServerPagination(res?.meta, isFetching)} onStage={(l) => setStageLeadId(l.id)} onEdit={(record) => setFormState({ visible: true, mode: "Edit", record })} onDelete={handleDelete} />
       ) : (
-        <LeadKanbanBoard leads={leads} onOpenStage={(l) => setStageLeadId(l.id)} onEdit={(record) => setFormState({ visible: true, mode: "Edit", record })} onDelete={handleDelete} />
+        <div className="space-y-3">
+          <LeadKanbanBoard leads={leads} onOpenStage={(l) => setStageLeadId(l.id)} onEdit={(record) => setFormState({ visible: true, mode: "Edit", record })} onDelete={handleDelete} />
+          <PaginationBar page={tbl.page} limit={tbl.limit} total={res?.meta.total ?? leads.length} totalPages={res?.meta.totalPages} isFetching={isFetching} onPageChange={tbl.setPage} onLimitChange={tbl.setLimit} pageSizeOptions={[15, 25, 50, 100]} />
+        </div>
       )}
 
       <LeadForm visible={formState.visible} mode={formState.mode} record={formState.record} onClose={() => setFormState({ visible: false, mode: "Add", record: null })} />
