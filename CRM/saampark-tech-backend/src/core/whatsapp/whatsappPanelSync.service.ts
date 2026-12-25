@@ -86,7 +86,6 @@ async function getOwnerContext(): Promise<{ accountId: string; userId: string } 
     cachedOwnerCtx = { accountId: first.account_id, userId: first.user_id };
     return cachedOwnerCtx;
   }
-  // Fallback to first account in profiles
   const anyProf = await supaReq<Array<{ user_id: string; account_id: string }>>(
     "GET",
     `/rest/v1/profiles?select=user_id,account_id&limit=1`
@@ -109,9 +108,9 @@ async function ensureContact(params: {
   const norm = normalizeWaDigits(params.phone);
   if (!ctx || !norm) return null;
 
-  const existing = await supaReq<Array<{ id: string; name?: string | null; email?: string | null; company?: string | null }>>(
+  const existing = await supaReq<Array<{ id: string }>>(
     "GET",
-    `/rest/v1/contacts?account_id=eq.${ctx.accountId}&phone_normalized=eq.${norm}&select=id,name,email,company&limit=1`
+    `/rest/v1/contacts?account_id=eq.${ctx.accountId}&phone_normalized=eq.${norm}&select=id&limit=1`
   );
   const row = Array.isArray(existing.data) ? existing.data[0] : undefined;
   if (row?.id) {
@@ -162,6 +161,74 @@ async function ensureTag(tag: TagSpec): Promise<string | null> {
     { Prefer: "return=representation" }
   );
   return Array.isArray(created.data) ? created.data[0]?.id ?? null : null;
+}
+
+async function logOutboundToInbox(params: {
+  phone: string;
+  contactName?: string | null;
+  contactEmail?: string | null;
+  text: string;
+  wamid?: string | null;
+  templateName?: string | null;
+  mediaUrl?: string | null;
+}) {
+  try {
+    const ctx = await getOwnerContext();
+    if (!ctx) return;
+    const contactId = await ensureContact({
+      phone: params.phone,
+      name: params.contactName,
+      email: params.contactEmail,
+    });
+    if (!contactId) return;
+
+    const nowIso = new Date().toISOString();
+    const convRes = await supaReq<Array<{ id: string }>>(
+      "GET",
+      `/rest/v1/conversations?account_id=eq.${ctx.accountId}&contact_id=eq.${contactId}&select=id&limit=1`
+    );
+    let conversationId = Array.isArray(convRes.data) ? convRes.data[0]?.id : undefined;
+
+    if (!conversationId) {
+      const createdConv = await supaReq<Array<{ id: string }>>(
+        "POST",
+        `/rest/v1/conversations`,
+        {
+          account_id: ctx.accountId,
+          user_id: ctx.userId,
+          contact_id: contactId,
+          status: "open",
+          last_message_text: params.text.slice(0, 240),
+          last_message_at: nowIso,
+          unread_count: 0,
+        },
+        { Prefer: "return=representation" }
+      );
+      conversationId = Array.isArray(createdConv.data) ? createdConv.data[0]?.id : undefined;
+    } else {
+      await supaReq("PATCH", `/rest/v1/conversations?id=eq.${conversationId}`, {
+        status: "open",
+        last_message_text: params.text.slice(0, 240),
+        last_message_at: nowIso,
+      });
+    }
+
+    if (!conversationId) return;
+
+    await supaReq("POST", `/rest/v1/messages`, {
+      conversation_id: conversationId,
+      sender_type: "agent",
+      sender_id: ctx.userId,
+      content_type: params.mediaUrl ? "document" : "text",
+      content_text: params.text,
+      media_url: params.mediaUrl || null,
+      template_name: params.templateName || null,
+      message_id: params.wamid || null,
+      status: "sent",
+    });
+  } catch (err) {
+    console.warn("[WhatsAppPanelSync] Failed to log outbound message to inbox:", err);
+  }
 }
 
 export async function syncWhatsappContactWithTags(params: {
@@ -218,7 +285,17 @@ export async function syncWhatsappContactWithTags(params: {
 
 export async function sendWhatsappPanelMessage(
   db: PrismaClient | null,
-  params: { phone?: string | null; text: string; branchId?: string | null }
+  params: {
+    phone?: string | null;
+    text: string;
+    branchId?: string | null;
+    contactName?: string | null;
+    contactEmail?: string | null;
+    templateName?: string;
+    templateParams?: string[];
+    documentUrl?: string | null;
+    documentFilename?: string | null;
+  }
 ): Promise<boolean> {
   const waPhone = normalizeWaDigits(params.phone);
   if (!waPhone) return false;
@@ -258,24 +335,87 @@ export async function sendWhatsappPanelMessage(
       return false;
     }
 
-    const resp = await fetch(`https://graph.facebook.com/v21.0/${phoneNumberId}/messages`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
+    const sendGraph = async (payload: Record<string, unknown>) => {
+      const r = await fetch(`https://graph.facebook.com/v21.0/${phoneNumberId}/messages`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(payload),
+      });
+      const txt = await r.text().catch(() => "");
+      let json: { messages?: Array<{ id?: string }> } | null = null;
+      try { json = txt ? JSON.parse(txt) : null; } catch { json = null; }
+      return { ok: r.ok, status: r.status, txt, wamid: json?.messages?.[0]?.id ?? null };
+    };
+
+    // 1. Try formatted text message first (works seamlessly inside 24h window)
+    let res = await sendGraph({
+      messaging_product: "whatsapp",
+      to: waPhone,
+      type: "text",
+      text: { body: params.text },
+    });
+    let usedTemplate: string | null = null;
+
+    // 2. If 24h window closed and templateName provided, fallback to Meta Template (with optional PDF header)
+    if (!res.ok && params.templateName) {
+      const components: Array<Record<string, unknown>> = [];
+      if (params.documentUrl) {
+        components.push({
+          type: "header",
+          parameters: [
+            {
+              type: "document",
+              document: {
+                link: params.documentUrl,
+                filename: params.documentFilename || "Document.pdf",
+              },
+            },
+          ],
+        });
+      }
+      if (params.templateParams?.length) {
+        components.push({
+          type: "body",
+          parameters: params.templateParams.map((t) => ({ type: "text", text: String(t) })),
+        });
+      }
+      const tplRes = await sendGraph({
         messaging_product: "whatsapp",
         to: waPhone,
-        type: "text",
-        text: { body: params.text },
-      }),
-    });
-    if (!resp.ok) {
-      const errTxt = await resp.text().catch(() => "");
-      console.warn("[WhatsAppPanelSync] Meta API send failed:", resp.status, errTxt);
+        type: "template",
+        template: {
+          name: params.templateName,
+          language: { code: "en" },
+          ...(components.length ? { components } : {}),
+        },
+      });
+      if (tplRes.ok) {
+        res = tplRes;
+        usedTemplate = params.templateName;
+      } else {
+        console.warn("[WhatsAppPanelSync] Meta template send failed:", tplRes.status, tplRes.txt);
+      }
     }
-    return resp.ok;
+
+    if (!res.ok) {
+      console.warn("[WhatsAppPanelSync] Meta API send failed:", res.status, res.txt);
+      return false;
+    }
+
+    await logOutboundToInbox({
+      phone: waPhone,
+      contactName: params.contactName,
+      contactEmail: params.contactEmail,
+      text: params.text,
+      wamid: res.wamid,
+      templateName: usedTemplate,
+      mediaUrl: params.documentUrl,
+    });
+
+    return true;
   } catch (err) {
     console.error("[WhatsAppPanelSync] sendWhatsappPanelMessage failed:", err);
     return false;

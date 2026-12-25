@@ -310,9 +310,19 @@ export async function recordAndSendReminder(
     linkedEmailLogId = mail.logId;
   } else if (params.channel === ReminderChannel.WHATSAPP) {
     const plain = params.htmlBody.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+    const formatted = [
+      `*SAAMPARK BILLING • REMINDER*`,
+      `────────────────────`,
+      `*${params.subject}*`,
+      ``,
+      plain,
+      ``,
+      `────────────────────`,
+      `_Saampark Technology & Research Pvt. Ltd._`,
+    ].join("\n");
     const ok = await sendWhatsappPanelMessage(db, {
       phone: params.recipientAddress,
-      text: `${params.subject}\n\n${plain}`,
+      text: formatted,
       branchId: tracker.branchId,
     });
     status = ok ? "SENT" : "FAILED";

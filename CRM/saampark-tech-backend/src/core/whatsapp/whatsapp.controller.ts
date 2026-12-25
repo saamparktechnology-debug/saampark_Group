@@ -337,8 +337,32 @@ export const internalUserCreatedSync = asyncHandler(async (req, res) => {
   let sent = false;
   if (password && email) {
     const portalUrl = "https://crm.saamparktechnology.com";
-    const text = `Welcome to Saampark CRM, ${fullName || "Team Member"}!\n\nYour account is ready:\n• Login URL: ${portalUrl}\n• Email: ${email}\n• Password: ${password}\n\nPlease log in and change your password if needed.`;
-    sent = await sendWhatsappPanelMessage(null, { phone, text });
+    const roleSummary = isSuperAdmin
+      ? "Super Admin"
+      : (roleNames ?? []).filter(Boolean).join(", ") || "Team Member";
+    const text = [
+      `*SAAMPARK CRM • ACCOUNT ACTIVATED*`,
+      `────────────────────`,
+      `Hello *${fullName || "Team Member"}*,`,
+      ``,
+      `Your workspace access is now live. Use the credentials below to sign in:`,
+      ``,
+      `*Portal:* ${portalUrl}`,
+      `*Role:* ${roleSummary}`,
+      `*Email:* ${email}`,
+      `*Password:* \`${password}\``,
+      ``,
+      `────────────────────`,
+      `_For security, please update your password after first login._`,
+    ].join("\n");
+    sent = await sendWhatsappPanelMessage(null, {
+      phone,
+      text,
+      contactName: fullName || email,
+      contactEmail: email,
+      templateName: "saampark_team_onboarding",
+      templateParams: [fullName || "Team Member", portalUrl, email, password],
+    });
   }
 
   return sendSuccess(res, { synced: Boolean(contactId), sent }, "User synced to WhatsApp");
