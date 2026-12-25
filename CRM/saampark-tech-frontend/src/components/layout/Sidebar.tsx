@@ -76,7 +76,8 @@ function SidebarInner() {
   };
 
   const canViewWhatsapp = canViewModule("WHATSAPP");
-  const { data: waUnreadRes, refetch: refetchWaUnread } = useQuery({
+  const [liveWaUnread, setLiveWaUnread] = useState<number | null>(null);
+  const { data: waUnreadRes } = useQuery({
     queryKey: ["whatsapp-unread-count"],
     enabled: canViewWhatsapp,
     queryFn: async () =>
@@ -86,15 +87,15 @@ function SidebarInner() {
   useEffect(() => {
     if (!canViewWhatsapp) return;
     const onMsg = (e: MessageEvent) => {
-      if (e.data?.type === "SAAMPARK_WA_UNREAD") {
-        void refetchWaUnread();
+      if (e.data?.type === "SAAMPARK_WA_UNREAD" && typeof e.data.totalUnread === "number") {
+        setLiveWaUnread(e.data.totalUnread);
       }
     };
     window.addEventListener("message", onMsg);
     return () => window.removeEventListener("message", onMsg);
-  }, [canViewWhatsapp, refetchWaUnread]);
+  }, [canViewWhatsapp]);
 
-  const waUnreadCount = waUnreadRes?.totalUnread ?? 0;
+  const waUnreadCount = liveWaUnread ?? waUnreadRes?.totalUnread ?? 0;
 
   return (
     <>
