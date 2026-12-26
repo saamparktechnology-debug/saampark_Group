@@ -230,21 +230,21 @@ export function IdCardFrontVisual({
       {/* Employee Name */}
       <div
         className="absolute left-0 right-0 text-center px-4 flex items-center justify-center"
-        style={{ top: "51.0%", height: "4%" }}
+        style={{ top: "46.5%", height: "4%" }}
       >
         <h3 className="text-[11.5px] font-black text-[#0B1B36] tracking-tight uppercase truncate">
           {data.fullName}
         </h3>
       </div>
 
-      {/* Green Pill = Department (falls back to Designation if Department empty) */}
+      {/* Department Pill (rendered in crisp HTML/CSS so it aligns with Name & Info Rows) */}
       <div
-        className="absolute left-1/2 -translate-x-1/2 flex items-center justify-center pointer-events-none rounded-full"
+        className="absolute left-1/2 -translate-x-1/2 flex items-center justify-center pointer-events-none rounded-full shadow-xs"
         style={{
-          top: "55.2%",
-          width: "51.8%",
-          height: "3.9%",
-          backgroundColor: isDefaultNavy ? "transparent" : accent,
+          top: "50.8%",
+          width: "54%",
+          height: "4.0%",
+          backgroundColor: pillBg,
         }}
       >
         <span className="text-white font-extrabold text-[7.5px] uppercase tracking-wider truncate px-2">
@@ -254,8 +254,8 @@ export function IdCardFrontVisual({
 
       {/* Crisp HTML/CSS Info Rows (ID No, Phone, Designation, optional Blood Group) */}
       <div
-        className="absolute pointer-events-none flex flex-col justify-center gap-[2px]"
-        style={{ left: "11%", right: "8%", top: "59.4%", height: "12.2%" }}
+        className="absolute pointer-events-none flex flex-col justify-center gap-[2.5px]"
+        style={{ left: "11%", right: "8%", top: "56.4%", height: "12.6%" }}
       >
         <div className="flex items-center gap-1.5 text-[7.5px] leading-none">
           <span className="w-3 h-3 rounded bg-[#0B1B36] text-white flex items-center justify-center shrink-0" style={{ backgroundColor: isDefaultNavy ? "#0B1B36" : accent }}>
