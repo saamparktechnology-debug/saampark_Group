@@ -48,14 +48,24 @@ export function QuotationForm({ visible, editId, fromInvoiceId, onClose }: { vis
   });
   const [expectedDays, setExpectedDays] = useState("15 Working Days");
   const [deadlineDate, setDeadlineDate] = useState("");
+  const [projectTitle, setProjectTitle] = useState("");
+  const [projectCategory, setProjectCategory] = useState("Software Development");
+  const [deliveryModel, setDeliveryModel] = useState("Phased Rollout");
+  const [executiveScope, setExecutiveScope] = useState("");
   const [thingsProvideText, setThingsProvideText] = useState(
     "Complete Source Code & Live Deployment\nSSL Certificate & Basic Server Setup\n1-Year Free Technical Support & Bug Fixes\nAdmin Training & User Documentation"
   );
   const [thingsNeedText, setThingsNeedText] = useState(
     "Company Logo & Brand Guidelines\nDomain & Hosting / Cloud Credentials\nBusiness Content, Photos & Service List\n50% Advance Payment Confirmation"
   );
-  const [modules, setModules] = useState<Array<{ title: string; details: string }>>([
-    { title: "Core UI/UX & Responsive Frontend", details: "Mobile-first responsive screens, brand theme, dashboard & navigation." },
+  const [paymentMilestonesText, setPaymentMilestonesText] = useState(
+    "40% Mobilization Advance: Upon Work Order / Quotation acceptance\n30% Mid-Sprint Milestone: Upon UAT demo & core module review\n30% Final Handover: Upon production go-live & staff onboarding"
+  );
+  const [warrantySupportText, setWarrantySupportText] = useState(
+    "30 Days Free Hypercare: Priority bug-fix & post-launch stabilization support\nStaff Onboarding: Dedicated live training session for Admin & operations team\nData Ownership: 100% client-owned database with automated backup readiness"
+  );
+  const [modules, setModules] = useState<Array<{ title: string; details: string; sprint?: string; sacCode?: string }>>([
+    { title: "Core UI/UX & Responsive Frontend", details: "Mobile-first responsive screens; Brand theme & dashboard navigation", sprint: "Days 1–4 (Phase 1)", sacCode: "998311" },
   ]);
   const { data: sourceInvoices = [] } = useQuery({
     queryKey: ["erp-invoices-for-quote"],
@@ -207,8 +217,14 @@ export function QuotationForm({ visible, editId, fromInvoiceId, onClose }: { vis
       }
       if (meta.expectedDays !== undefined) setExpectedDays(meta.expectedDays || "");
       if (meta.deadlineDate !== undefined) setDeadlineDate(meta.deadlineDate || "");
+      if (meta.projectTitle !== undefined) setProjectTitle(meta.projectTitle || "");
+      if (meta.projectCategory !== undefined) setProjectCategory(meta.projectCategory || "Software Development");
+      if (meta.deliveryModel !== undefined) setDeliveryModel(meta.deliveryModel || "Phased Rollout");
+      if (meta.executiveScope !== undefined) setExecutiveScope(meta.executiveScope || "");
       if (Array.isArray(meta.thingsWeProvide)) setThingsProvideText(meta.thingsWeProvide.join("\n"));
       if (Array.isArray(meta.thingsWeNeed)) setThingsNeedText(meta.thingsWeNeed.join("\n"));
+      if (Array.isArray(meta.paymentMilestones)) setPaymentMilestonesText(meta.paymentMilestones.join("\n"));
+      if (Array.isArray(meta.warrantySupport)) setWarrantySupportText(meta.warrantySupport.join("\n"));
       if (Array.isArray(meta.modules) && meta.modules.length > 0) setModules(meta.modules);
 
       reset({
@@ -293,8 +309,14 @@ export function QuotationForm({ visible, editId, fromInvoiceId, onClose }: { vis
         customClient: useCustomClient && customClient.companyName.trim() ? { ...customClient, gstin: values.billingType === "NON_GST" ? "" : customClient.gstin } : null,
         expectedDays: expectedDays.trim() || undefined,
         deadlineDate: deadlineDate || undefined,
+        projectTitle: projectTitle.trim() || undefined,
+        projectCategory: projectCategory.trim() || undefined,
+        deliveryModel: deliveryModel.trim() || undefined,
+        executiveScope: executiveScope.trim() || undefined,
         thingsWeProvide: cleanLines(thingsProvideText),
         thingsWeNeed: cleanLines(thingsNeedText),
+        paymentMilestones: cleanLines(paymentMilestonesText),
+        warrantySupport: cleanLines(warrantySupportText),
         modules: modules.filter((m) => m.title.trim() || m.details.trim()),
         featureDetails: values.items.map((it) => it.details?.trim() || ""),
       };
@@ -521,8 +543,28 @@ export function QuotationForm({ visible, editId, fromInvoiceId, onClose }: { vis
           </div>
         )}
 
+        <SectionHeading title="Project Profile &amp; Executive Scope (Page 1)" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 p-3 rounded-sm border border-border bg-muted/20">
+          <div className="sm:col-span-2">
+            <Label>Project Title / Suite Name</Label>
+            <Input value={projectTitle} onChange={(e) => setProjectTitle(e.target.value)} placeholder="e.g. Saampark College ERP — Complete 10-Module Suite" />
+          </div>
+          <div>
+            <Label>Category</Label>
+            <Input value={projectCategory} onChange={(e) => setProjectCategory(e.target.value)} placeholder="Software Development" />
+          </div>
+          <div>
+            <Label>Delivery Model</Label>
+            <Input value={deliveryModel} onChange={(e) => setDeliveryModel(e.target.value)} placeholder="4-Phase Rollout" />
+          </div>
+          <div className="sm:col-span-2 lg:col-span-4">
+            <Label>Executive Scope Summary</Label>
+            <Textarea rows={2} value={executiveScope} onChange={(e) => setExecutiveScope(e.target.value)} placeholder="Brief 2-3 line overview of the solution, modules, and deployment..." />
+          </div>
+        </div>
+
         <SectionHeading
-          title="Features &amp; Pricing (Page 2+)"
+          title="Features &amp; Commercial Roadmap (Page 1)"
           right={
             <Button size="sm" variant="secondary" onClick={() => append({ ...emptyQuotationItem, gstRate: billingType === "NON_GST" ? 0 : 18 })}>
               <Plus size={13} /> Add Feature
@@ -564,25 +606,35 @@ export function QuotationForm({ visible, editId, fromInvoiceId, onClose }: { vis
         </div>
 
         <SectionHeading
-          title="Project Modules &amp; Technical Breakdown (Next Page(s) After Features)"
+          title="Project Modules &amp; Technical Breakdown (Section II — Page 2+)"
           right={
-            <Button size="sm" variant="secondary" onClick={() => setModules((prev) => [...prev, { title: "", details: "" }])}>
+            <Button size="sm" variant="secondary" onClick={() => setModules((prev) => [...prev, { title: "", details: "", sprint: "", sacCode: "" }])}>
               <Plus size={13} /> Add Module
             </Button>
           }
         />
         <div className="space-y-2">
           {modules.map((mod, idx) => (
-            <div key={idx} className="grid grid-cols-1 sm:grid-cols-[240px_1fr_36px] gap-2 items-start p-2.5 rounded-sm border border-border bg-muted/20">
+            <div key={idx} className="grid grid-cols-1 sm:grid-cols-[200px_135px_95px_1fr_36px] gap-2 items-start p-2.5 rounded-sm border border-border bg-muted/20">
               <Input
                 value={mod.title}
                 onChange={(e) => setModules((prev) => prev.map((m, i) => (i === idx ? { ...m, title: e.target.value } : m)))}
-                placeholder={`Module #${idx + 1} Name (e.g. Admin Panel)`}
+                placeholder={`Module #${idx + 1} Name`}
+              />
+              <Input
+                value={mod.sprint || ""}
+                onChange={(e) => setModules((prev) => prev.map((m, i) => (i === idx ? { ...m, sprint: e.target.value } : m)))}
+                placeholder="Sprint (e.g. Days 1-3)"
+              />
+              <Input
+                value={mod.sacCode || ""}
+                onChange={(e) => setModules((prev) => prev.map((m, i) => (i === idx ? { ...m, sacCode: e.target.value } : m)))}
+                placeholder="SAC (998311)"
               />
               <Input
                 value={mod.details}
                 onChange={(e) => setModules((prev) => prev.map((m, i) => (i === idx ? { ...m, details: e.target.value } : m)))}
-                placeholder="Module details, sub-features & deliverables..."
+                placeholder="Module deliverables (separate bullets with ; )"
               />
               <Button
                 type="button"
@@ -598,15 +650,23 @@ export function QuotationForm({ visible, editId, fromInvoiceId, onClose }: { vis
           ))}
         </div>
 
-        <SectionHeading title="Deliverables &amp; Client Prerequisites (Page 1)" />
+        <SectionHeading title="Deliverables, Milestones &amp; Support (Section III)" />
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <Label>Things We Will Provide (One per line)</Label>
+            <Label>Things We Will Provide / Delivery Inclusions (One per line)</Label>
             <Textarea rows={4} value={thingsProvideText} onChange={(e) => setThingsProvideText(e.target.value)} />
           </div>
           <div>
-            <Label>Things We Need From Client (One per line)</Label>
+            <Label>Things We Need From Client / Scope Exclusions (One per line)</Label>
             <Textarea rows={4} value={thingsNeedText} onChange={(e) => setThingsNeedText(e.target.value)} />
+          </div>
+          <div>
+            <Label>Payment Milestone Schedule (One per line)</Label>
+            <Textarea rows={3} value={paymentMilestonesText} onChange={(e) => setPaymentMilestonesText(e.target.value)} />
+          </div>
+          <div>
+            <Label>Warranty, Training &amp; Post-Launch Support (One per line)</Label>
+            <Textarea rows={3} value={warrantySupportText} onChange={(e) => setWarrantySupportText(e.target.value)} />
           </div>
         </div>
 

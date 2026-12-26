@@ -85,8 +85,12 @@ interface QuotationPrintModel {
   }>;
 }
 
-export function buildQuotationPrintHtml(q: QuotationPrintModel, theme: BillingModeThemeConfig): string {
+export function buildQuotationPrintHtml(q: QuotationPrintModel, baseTheme: BillingModeThemeConfig): string {
   const isGst = q.billingType === "GST";
+  // Enforce GST = Green (#047857) and Non-GST = Blue (#0284c7)
+  const theme: BillingModeThemeConfig = isGst
+    ? { ...baseTheme, primaryHex: "#047857", softBgHex: "#ecfdf5", borderTintHex: "#a7f3d0" }
+    : { ...baseTheme, primaryHex: "#0284c7", softBgHex: "#eff6ff", borderTintHex: "#bae6fd" };
   const bp = q.billingProfile;
   const originLogo = typeof window !== "undefined" ? `${window.location.origin}/saampark-logo.png` : "/saampark-logo.png";
   const logoSrc = bp?.invoiceLogoUrl ? resolveUploadUrl(bp.invoiceLogoUrl) : originLogo;
@@ -265,9 +269,10 @@ export function buildQuotationPrintHtml(q: QuotationPrintModel, theme: BillingMo
         <div class="box-card">
           <div class="box-head">
             <span>PROJECT PROFILE &amp; EXECUTIVE SCOPE</span>
-            <span class="pill-outline">COMMERCIAL PROPOSAL</span>
+            <span class="pill-outline">CATEGORY: ${escapeHtml((q.meta.projectCategory || "SOFTWARE DEVELOPMENT").toUpperCase())}</span>
           </div>
-          <div class="proj-title">${escapeHtml(q.items[0]?.description || "Custom Software & Digital Transformation Suite")}</div>
+          <div class="proj-title">${escapeHtml(q.meta.projectTitle || q.items[0]?.description || "Custom Software & Digital Transformation Suite")}</div>
+          ${q.meta.executiveScope ? `<div class="muted-sm" style="margin-bottom:5px;line-height:1.35;">${escapeHtml(q.meta.executiveScope)}</div>` : ""}
           <div class="kpi-grid">
             <div class="kpi-box">
               <div class="kpi-lbl">ESTIMATED TIMELINE</div>
@@ -275,7 +280,7 @@ export function buildQuotationPrintHtml(q: QuotationPrintModel, theme: BillingMo
             </div>
             <div class="kpi-box">
               <div class="kpi-lbl">DELIVERY MODEL</div>
-              <div class="kpi-val">${modulesList.length > 0 ? `${modulesList.length}-Module Rollout` : "Milestone Delivery"}</div>
+              <div class="kpi-val">${escapeHtml(q.meta.deliveryModel || (modulesList.length > 0 ? `${modulesList.length}-Module Rollout` : "Milestone Delivery"))}</div>
             </div>
             <div class="kpi-box">
               <div class="kpi-lbl">TOTAL SCOPE</div>
@@ -397,7 +402,8 @@ export function buildQuotationPrintHtml(q: QuotationPrintModel, theme: BillingMo
                   <span class="mod-title">${escapeHtml(mod.title || `Module ${num}`)}</span>
                 </div>
                 <div class="mod-tags">
-                  <span class="mod-tag-green">Included in Scope</span>
+                  ${mod.sprint ? `<span class="mod-tag-green">${escapeHtml(mod.sprint)}</span>` : `<span class="mod-tag-green">Included in Scope</span>`}
+                  ${mod.sacCode ? `<span class="mod-tag-green" style="background:#f8fafc;border-color:#cbd5e1;color:#334155;">SAC: ${escapeHtml(mod.sacCode)}</span>` : ""}
                 </div>
               </div>
               <div class="mod-inner">${bulletsHtml}</div>
@@ -433,22 +439,27 @@ export function buildQuotationPrintHtml(q: QuotationPrintModel, theme: BillingMo
 
         <div class="two-col-eq">
           <div class="info-card card-blue">
-            <div class="info-head" style="color:#1d4ed8;">COMMERCIAL &amp; TAX BREAKDOWN</div>
-            <div class="kv-row"><span>Subtotal (Features &amp; Setup):</span><b class="mono">${formatInr(q.subtotal)}</b></div>
-            ${q.discountAmount > 0 ? `<div class="kv-row" style="color:#047857;"><span>Commercial Discount:</span><b class="mono">-${formatInr(q.discountAmount)}</b></div>` : ""}
-            <div class="kv-row"><span>${isGst ? "Taxable Value:" : "Net Commercial Value:"}</span><b class="mono">${formatInr(Math.max(0, q.subtotal - q.discountAmount))}</b></div>
-            ${isGst ? `<div class="kv-row"><span>CGST + SGST / IGST:</span><b class="mono">${formatInr(q.taxAmount)}</b></div>` : `<div class="kv-row"><span>Tax Mode:</span><b>Non-GST / Exempt (0%)</b></div>`}
-            <div class="kv-row"><span>Expected Delivery:</span><b>${escapeHtml(q.meta.expectedDays || "15 Working Days")}</b></div>
-            <div class="kv-row"><span>Quotation Valid Until:</span><b class="mono">${escapeHtml(formatDateIn(q.validUntil))}</b></div>
+            <div class="info-head" style="color:#1d4ed8;">PAYMENT MILESTONE SCHEDULE</div>
+            ${
+              (q.meta.paymentMilestones ?? []).length > 0
+                ? `<ul class="info-list">${(q.meta.paymentMilestones ?? []).map((x) => `<li>${escapeHtml(x)}</li>`).join("")}</ul>`
+                : `<div class="kv-row"><span>Subtotal (Features &amp; Setup):</span><b class="mono">${formatInr(q.subtotal)}</b></div>
+                   ${q.discountAmount > 0 ? `<div class="kv-row" style="color:#047857;"><span>Commercial Discount:</span><b class="mono">-${formatInr(q.discountAmount)}</b></div>` : ""}
+                   ${isGst ? `<div class="kv-row"><span>CGST + SGST / IGST:</span><b class="mono">${formatInr(q.taxAmount)}</b></div>` : `<div class="kv-row"><span>Tax Mode:</span><b>Non-GST / Exempt (0%)</b></div>`}
+                   <div class="kv-row"><span>Expected Delivery:</span><b>${escapeHtml(q.meta.expectedDays || "15 Working Days")}</b></div>`
+            }
           </div>
           <div class="info-card card-purple">
             <div class="info-head" style="color:#6d28d9;">WARRANTY, TRAINING &amp; POST-LAUNCH SUPPORT</div>
-            <ul class="info-list">
-              <li><b>Post-Launch Hypercare:</b> Priority bug-fix &amp; stabilization support from go-live date.</li>
-              <li><b>Staff Onboarding:</b> Live training session for Admin &amp; operations team.</li>
-              <li><b>Data Ownership:</b> 100% client-owned database &amp; automated backup readiness.</li>
-              <li><b>Source &amp; Deployment:</b> Production-ready build handover with documentation.</li>
-            </ul>
+            ${
+              (q.meta.warrantySupport ?? []).length > 0
+                ? `<ul class="info-list">${(q.meta.warrantySupport ?? []).map((x) => `<li>${escapeHtml(x)}</li>`).join("")}</ul>`
+                : `<ul class="info-list">
+                    <li><b>Post-Launch Hypercare:</b> Priority bug-fix &amp; stabilization support from go-live date.</li>
+                    <li><b>Staff Onboarding:</b> Live training session for Admin &amp; operations team.</li>
+                    <li><b>Data Ownership:</b> 100% client-owned database &amp; automated backup readiness.</li>
+                  </ul>`
+            }
           </div>
         </div>
 

@@ -71,8 +71,14 @@ export interface QuotationProposalMeta {
   } | null;
   expectedDays?: string;
   deadlineDate?: string;
+  projectTitle?: string;
+  projectCategory?: string;
+  executiveScope?: string;
+  deliveryModel?: string;
   thingsWeProvide?: string[];
   thingsWeNeed?: string[];
-  modules?: Array<{ title: string; details: string }>;
+  paymentMilestones?: string[];
+  warrantySupport?: string[];
+  modules?: Array<{ title: string; details: string; sprint?: string; sacCode?: string }>;
   featureDetails?: string[];
 }
