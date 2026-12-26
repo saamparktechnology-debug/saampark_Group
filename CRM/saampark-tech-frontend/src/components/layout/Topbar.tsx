@@ -50,6 +50,11 @@ export function Topbar() {
   const [openingGroup, setOpeningGroup] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [seenAlerts, setSeenAlerts] = useState<number>(() => {
+    if (typeof window === "undefined") return 0;
+    const saved = Number(window.sessionStorage.getItem("saampark_seen_alerts") || "0");
+    return Number.isFinite(saved) ? saved : 0;
+  });
   const notifRef = useRef<HTMLDivElement>(null);
   const profileRef = useRef<HTMLDivElement>(null);
 
@@ -96,9 +101,11 @@ export function Topbar() {
     }
   }, [restricted, branches, activeBranchId, activeSubBranchId, hasFullAccessToBranch, setBranchContext]);
 
-  const { data: dashCounts } = useQuery({
+  const { data: dashCounts, refetch: refetchAlertCounts } = useQuery({
     queryKey: ["topbar-alert-counts", activeBranchId, activeSubBranchId],
     enabled: Boolean(token),
+    refetchInterval: 30_000,
+    refetchOnWindowFocus: true,
     queryFn: async () =>
       (
         await apiClient.get<{ pendingApprovals: number; activeReminders: number; openTickets: number }>(
@@ -108,7 +115,21 @@ export function Topbar() {
       ).data,
   });
 
-  const alertTotal = (dashCounts?.pendingApprovals ?? 0) + (dashCounts?.activeReminders ?? 0);
+  const alertTotal =
+    (dashCounts?.pendingApprovals ?? 0) +
+    (dashCounts?.activeReminders ?? 0) +
+    (dashCounts?.openTickets ?? 0);
+
+  useEffect(() => {
+    if (dashCounts && alertTotal < seenAlerts) {
+      setSeenAlerts(alertTotal);
+      if (typeof window !== "undefined") {
+        window.sessionStorage.setItem("saampark_seen_alerts", String(alertTotal));
+      }
+    }
+  }, [dashCounts, alertTotal, seenAlerts]);
+
+  const unseenAlerts = Math.max(0, alertTotal - seenAlerts);
   const activeBranch = branches.find((b) => b.id === activeBranchId);
   const subBranches = activeBranch?.subBranches ?? [];
   const activeSubBranch = subBranches.find((sb) => sb.id === activeSubBranchId);
@@ -313,11 +334,27 @@ export function Topbar() {
           </Button>
 
           <div className="relative" ref={notifRef}>
-            <Button variant="ghost" size="icon" onClick={() => setNotifOpen((v) => !v)} title="Live Alerts & Approvals" className="relative h-8 w-8">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => {
+                const next = !notifOpen;
+                setNotifOpen(next);
+                if (next) {
+                  void refetchAlertCounts();
+                  setSeenAlerts(alertTotal);
+                  if (typeof window !== "undefined") {
+                    window.sessionStorage.setItem("saampark_seen_alerts", String(alertTotal));
+                  }
+                }
+              }}
+              title="Live Alerts & Approvals"
+              className="relative h-8 w-8"
+            >
               <Bell size={16} />
-              {alertTotal > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[9px] font-extrabold flex items-center justify-center">
-                  {alertTotal > 99 ? "99+" : alertTotal}
+              {unseenAlerts > 0 && (
+                <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[9px] font-extrabold flex items-center justify-center shadow-sm">
+                  {unseenAlerts > 99 ? "99+" : unseenAlerts}
                 </span>
               )}
             </Button>
