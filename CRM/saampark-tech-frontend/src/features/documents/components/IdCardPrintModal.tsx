@@ -279,7 +279,7 @@ function buildIdCardPrintHtml(card: IdCardDetail): string {
   .f-lbl { width: 12.5mm; flex-shrink: 0; }
   .f-meta { position: absolute; left: 14%; right: 14%; top: ${t.showQrCode ? "84.6%" : "74.5%"}; background: #fff; border-radius: 1.5mm; padding: 0.4mm 1mm; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.8mm; font-size: 4.3pt; font-weight: 800; }
   .f-chip { background: #f1f5f9; border: 0.4px solid #cbd5e1; padding: 0.3mm 1.2mm; border-radius: 0.8mm; }
-  .f-qr { position: absolute; left: 50%; transform: translateX(-50%); top: 73.2%; width: 17.5%; height: 11.6%; background: #fff; padding: 0.5mm; border-radius: 1mm; }
+  .f-qr { position: absolute; left: 50%; transform: translateX(-50%); top: 72.4%; width: 19%; height: 12.6%; background: #fff; padding: 0.5mm; border-radius: 1mm; }
   .f-qr img { width: 100%; height: 100%; object-fit: contain; }
   .back { display: flex; flex-direction: column; justify-content: space-between; }
   .slot { width: 10mm; height: 1.6mm; border-radius: 999px; background: #e4e4e7; border: 1px solid #d4d4d8; margin: 1.6mm auto 0; }

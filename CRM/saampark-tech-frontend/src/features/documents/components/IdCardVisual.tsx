@@ -297,7 +297,7 @@ export function IdCardFrontVisual({
       {data.showQrCode && (
         <div
           className="absolute left-1/2 -translate-x-1/2 flex items-center justify-center bg-white p-0.5 rounded-sm"
-          style={{ top: "73.2%", width: "17.5%", height: "11.6%" }}
+          style={{ top: "72.4%", width: "19%", height: "12.6%" }}
         >
           {data.qrDataUrl ? (
             <img src={data.qrDataUrl} alt="QR" className="w-full h-full object-contain" />
