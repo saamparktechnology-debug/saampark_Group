@@ -20,6 +20,7 @@ import { Button } from "@/common/components/ui/button";
 import { Input } from "@/common/components/ui/input";
 import type { EngagementRecord } from "../hooks/useEngagements";
 import { DmDetailView } from "./DmDetailView";
+import { LogDmPostModal } from "./LogDmPostModal";
 
 type StageFilter = "ALL" | "PENDING" | "ACTION" | "COMPLETED";
 
@@ -41,6 +42,7 @@ export function DigitalMarketingHubView({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [stageFilter, setStageFilter] = useState<StageFilter>("ALL");
   const [search, setSearch] = useState("");
+  const [quickLogEng, setQuickLogEng] = useState<EngagementRecord | null>(null);
 
   const enriched = useMemo(() => {
     return engagements.map((eng) => {
@@ -94,7 +96,15 @@ export function DigitalMarketingHubView({
   }, [enriched, stageFilter, search]);
 
   if (selectedId) {
-    return <DmDetailView engagementId={selectedId} onBack={() => setSelectedId(null)} canEdit={canEdit} />;
+    return (
+      <DmDetailView
+        engagementId={selectedId}
+        onBack={() => setSelectedId(null)}
+        canEdit={canEdit}
+        allEngagements={engagements}
+        onSwitchEngagement={setSelectedId}
+      />
+    );
   }
 
   const pendingCount = enriched.filter((e) => e.stage === "PENDING").length;
@@ -251,6 +261,14 @@ export function DigitalMarketingHubView({
                     </td>
                     <td className="p-3 text-right" onClick={(ev) => ev.stopPropagation()}>
                       <div className="inline-flex items-center gap-1.5">
+                        {canEdit && e.serviceCycles.flatMap((c) => c.deliverables).length > 0 && (
+                          <Button
+                            size="sm"
+                            onClick={() => setQuickLogEng(e)}
+                          >
+                            <Plus size={12} /> Log Post
+                          </Button>
+                        )}
                         <Button size="sm" variant="secondary" onClick={() => setSelectedId(e.id)}>
                           Open Hub
                         </Button>
@@ -266,6 +284,15 @@ export function DigitalMarketingHubView({
           </table>
         )}
       </div>
+
+      {quickLogEng && (
+        <LogDmPostModal
+          open={Boolean(quickLogEng)}
+          onClose={() => setQuickLogEng(null)}
+          clientName={quickLogEng.client.companyName}
+          deliverables={quickLogEng.serviceCycles.flatMap((c) => c.deliverables)}
+        />
+      )}
     </div>
   );
 }

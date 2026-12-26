@@ -26,7 +26,7 @@ import { Button } from "@/common/components/ui/button";
 import { Input } from "@/common/components/ui/input";
 import { SearchableSelect } from "@/common/components/SearchableSelect";
 import { resolveUploadUrl } from "@/common/utility/apiClient";
-import { useEngagementById, useUpdateMarketingMeta, type MarketingLeadItem } from "../hooks/useEngagements";
+import { useEngagementById, useUpdateMarketingMeta, type EngagementRecord, type MarketingLeadItem } from "../hooks/useEngagements";
 import { LogDmPostModal } from "./LogDmPostModal";
 import { CreativePreviewModal, type DmPostViewItem } from "./CreativePreviewModal";
 
@@ -40,10 +40,14 @@ export function DmDetailView({
   engagementId,
   onBack,
   canEdit,
+  allEngagements = [],
+  onSwitchEngagement,
 }: {
   engagementId: string;
   onBack: () => void;
   canEdit: boolean;
+  allEngagements?: EngagementRecord[];
+  onSwitchEngagement?: (id: string) => void;
 }) {
   const { data: eng, isLoading } = useEngagementById(engagementId);
   const updateMetaMut = useUpdateMarketingMeta();
@@ -162,6 +166,21 @@ export function DmDetailView({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {allEngagements.length > 1 && onSwitchEngagement && (
+            <div className="w-48">
+              <SearchableSelect
+                value={eng.id}
+                isClearable={false}
+                onChange={(val) => val && onSwitchEngagement(val)}
+                options={allEngagements.map((e) => ({
+                  value: e.id,
+                  label: e.client.companyName,
+                  badge: e.engagementCode,
+                }))}
+                placeholder="Switch Client..."
+              />
+            </div>
+          )}
           <div className="px-2.5 py-1 rounded-full border border-purple-200 bg-purple-50 dark:bg-purple-950/40 dark:border-purple-800 text-[11px] font-bold text-purple-700 dark:text-purple-300 flex items-center gap-1.5">
             <Clock size={12} />
             {firstPostDate

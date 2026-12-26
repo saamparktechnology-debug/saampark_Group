@@ -80,6 +80,7 @@ export function EngagementForm({
   const [ytUrl, setYtUrl] = useState("");
   const [targetLocations, setTargetLocations] = useState("");
   const [adSpendBudget, setAdSpendBudget] = useState(0);
+  const [showSocialOptional, setShowSocialOptional] = useState(false);
 
   useEffect(() => {
     if (visible) {
@@ -333,32 +334,43 @@ export function EngagementForm({
                 ))}
               </div>
             </div>
-            <div className="flex flex-wrap gap-1.5">
-              {["Facebook", "Instagram", "YouTube", "Meta Ads", "Google Ads", "LinkedIn"].map((pl) => {
-                const active = platforms.includes(pl);
-                return (
-                  <button
-                    key={pl}
-                    type="button"
-                    onClick={() =>
-                      setPlatforms((prev) => (active ? prev.filter((x) => x !== pl) : [...prev, pl]))
-                    }
-                    className={`px-2.5 py-1 rounded-full text-[11px] font-bold border transition ${
-                      active ? "bg-primary text-white border-primary" : "bg-background text-muted-foreground border-border"
-                    }`}
-                  >
-                    {pl}
-                  </button>
-                );
-              })}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap gap-1.5">
+                {["Facebook", "Instagram", "YouTube", "Meta Ads", "Google Ads", "LinkedIn"].map((pl) => {
+                  const active = platforms.includes(pl);
+                  return (
+                    <button
+                      key={pl}
+                      type="button"
+                      onClick={() =>
+                        setPlatforms((prev) => (active ? prev.filter((x) => x !== pl) : [...prev, pl]))
+                      }
+                      className={`px-2.5 py-1 rounded-full text-[11px] font-bold border transition ${
+                        active ? "bg-primary text-white border-primary" : "bg-background text-muted-foreground border-border"
+                      }`}
+                    >
+                      {pl}
+                    </button>
+                  );
+                })}
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowSocialOptional((v) => !v)}
+                className="text-[11px] font-bold text-primary hover:underline cursor-pointer"
+              >
+                {showSocialOptional ? "Hide Social Links ▲" : "+ Add Social Links & Ad Budget (Optional)"}
+              </button>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              <div><Label>Facebook Page URL</Label><Input value={fbUrl} onChange={(e) => setFbUrl(e.target.value)} placeholder="https://facebook.com/..." /></div>
-              <div><Label>Instagram Handle / URL</Label><Input value={igUrl} onChange={(e) => setIgUrl(e.target.value)} placeholder="https://instagram.com/..." /></div>
-              <div><Label>YouTube Channel URL</Label><Input value={ytUrl} onChange={(e) => setYtUrl(e.target.value)} placeholder="https://youtube.com/@..." /></div>
-              <div className="sm:col-span-2"><Label>Target Locations</Label><Input value={targetLocations} onChange={(e) => setTargetLocations(e.target.value)} placeholder="e.g. Kolkata, Midnapore, West Bengal" /></div>
-              <div><Label>Monthly Ad Spend Budget (₹)</Label><Input type="number" min={0} value={adSpendBudget} onChange={(e) => setAdSpendBudget(Number(e.target.value || 0))} /></div>
-            </div>
+            {showSocialOptional && (
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-border/60">
+                <div><Label>Facebook Page URL</Label><Input value={fbUrl} onChange={(e) => setFbUrl(e.target.value)} placeholder="https://facebook.com/..." /></div>
+                <div><Label>Instagram Handle / URL</Label><Input value={igUrl} onChange={(e) => setIgUrl(e.target.value)} placeholder="https://instagram.com/..." /></div>
+                <div><Label>YouTube Channel URL</Label><Input value={ytUrl} onChange={(e) => setYtUrl(e.target.value)} placeholder="https://youtube.com/@..." /></div>
+                <div className="sm:col-span-2"><Label>Target Locations</Label><Input value={targetLocations} onChange={(e) => setTargetLocations(e.target.value)} placeholder="e.g. Kolkata, Midnapore, West Bengal" /></div>
+                <div><Label>Monthly Ad Spend Budget (₹)</Label><Input type="number" min={0} value={adSpendBudget} onChange={(e) => setAdSpendBudget(Number(e.target.value || 0))} /></div>
+              </div>
+            )}
           </div>
         )}
 
