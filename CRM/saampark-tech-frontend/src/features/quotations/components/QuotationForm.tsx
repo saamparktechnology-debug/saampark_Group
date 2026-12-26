@@ -20,7 +20,7 @@ import { Label } from "@/common/components/ui/label";
 import { SHORTCUTS } from "@/common/constants/shortcuts";
 import { useKeyboardShortcuts } from "@/common/hooks/useKeyboardShortcuts";
 import { useTenantStore } from "@/store/useTenantStore";
-import { quotationSchema, type QuotationFormValues } from "../schemas/quotation.schema";
+import { quotationSchema, type QuotationFormValues, type QuotationProposalMeta } from "../schemas/quotation.schema";
 import { emptyQuotationItem, makeQuotationDefaults } from "../constants/quotationFormDefaults";
 import { useCreateQuotation, useQuotationById, useUpdateQuotation } from "../hooks/useQuotations";
 import { QuotationItemRow, type ServiceLookupItem } from "./QuotationItemRow";
@@ -175,15 +175,7 @@ export function QuotationForm({ visible, editId, fromInvoiceId, onClose }: { vis
         discountType?: "FLAT" | "PERCENTAGE";
         discountValue?: number | string;
         termsNotes?: string | null;
-        proposalMetaJson?: {
-          customClient?: typeof customClient | null;
-          expectedDays?: string;
-          deadlineDate?: string;
-          thingsWeProvide?: string[];
-          thingsWeNeed?: string[];
-          modules?: Array<{ title: string; details: string }>;
-          featureDetails?: string[];
-        } | null;
+        proposalMetaJson?: QuotationProposalMeta | null;
         items: Array<{
           serviceId?: string | null;
           planId?: string | null;
