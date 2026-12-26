@@ -770,9 +770,25 @@ export function InvoiceForm({
 
       const inv = await createMut.mutateAsync({
         ...normalized,
+        subBranchId: normalized.subBranchId || null,
+        projectId: normalized.projectId || null,
+        engagementId: normalized.engagementId || null,
+        quotationId: normalized.quotationId || null,
+        legalRecordId: normalized.legalRecordId || null,
+        legalRenewalId: normalized.legalRenewalId || null,
+        primaryCategoryId: normalized.primaryCategoryId || null,
+        referredByUserId: normalized.isReferred && normalized.referredByUserId ? normalized.referredByUserId : null,
+        deliveryAssigneeUserId: normalized.deliveryAssigneeUserId || null,
+        deliveryAssigneeTeamId: normalized.deliveryAssigneeTeamId || null,
+        items: normalized.items.map((it) => ({
+          ...it,
+          serviceId: it.serviceId || null,
+          deliverableTaskId: it.deliverableTaskId || null,
+          hsnSacCode: normalized.billingType === "NON_GST" ? null : (it.hsnSacCode || null),
+        })),
         showDueDate: normalized.showDueDate || normalized.paymentSplits.length > 0,
         sendImmediately: submitSendRef.current,
-        clientId: instantMode ? "" : normalized.clientId,
+        clientId: instantMode ? null : (normalized.clientId || null),
         instantClient: instantMode ? {
           companyName: instantClient.companyName.trim(),
           primaryContact: instantClient.primaryContact.trim(),

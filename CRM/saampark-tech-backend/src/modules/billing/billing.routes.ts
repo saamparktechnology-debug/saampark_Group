@@ -89,13 +89,15 @@ router.post("/receipts/:id/reverse", requireSuperAdmin, validateBody(z.object({
 
 router.get("/receipts", requirePermission("ACCOUNTS", "canView", { allowClientPortal: true }), billingController.listReceipts);
 
+const optUuid = z.preprocess((v) => (v === "" ? null : v), z.string().uuid().optional().nullable());
+
 router.post("/invoices", requirePermission("INVOICES", "canCreate"), validateBody(z.object({
   sourceType: z.nativeEnum(InvoiceSourceType).default(InvoiceSourceType.DIRECT),
   billingType: z.nativeEnum(BillingTaxType),
   branchId: z.string().uuid(),
-  subBranchId: z.string().uuid().optional().nullable(),
+  subBranchId: optUuid,
   billingProfileId: z.string().uuid(),
-  clientId: z.string().uuid().optional().nullable(),
+  clientId: optUuid,
   instantClient: z.object({
     companyName: z.string().min(2),
     primaryContact: z.string().optional().nullable(),
@@ -114,18 +116,18 @@ router.post("/invoices", requirePermission("INVOICES", "canCreate"), validateBod
     stateCode: z.string().optional().nullable(),
     pincode: z.string().optional().nullable(),
   }).optional().nullable(),
-  engagementId: z.string().uuid().optional().nullable(),
-  projectId: z.string().uuid().optional().nullable(),
-  projectAddonId: z.string().uuid().optional().nullable(),
-  quotationId: z.string().uuid().optional().nullable(),
-  legalRecordId: z.string().uuid().optional().nullable(),
-  legalRenewalId: z.string().uuid().optional().nullable(),
-  primaryCategoryId: z.string().uuid().optional().nullable(),
+  engagementId: optUuid,
+  projectId: optUuid,
+  projectAddonId: optUuid,
+  quotationId: optUuid,
+  legalRecordId: optUuid,
+  legalRenewalId: optUuid,
+  primaryCategoryId: optUuid,
   installmentIds: z.array(z.string().uuid()).optional(),
   autoProvisionDelivery: z.boolean().default(true),
   serviceStartDate: z.string().optional().nullable(),
-  deliveryAssigneeUserId: z.string().uuid().optional().nullable(),
-  deliveryAssigneeTeamId: z.string().uuid().optional().nullable(),
+  deliveryAssigneeUserId: optUuid,
+  deliveryAssigneeTeamId: optUuid,
   paymentSplits: z.array(z.object({
     label: z.string().min(1),
     dueDate: z.string().min(8),
@@ -140,7 +142,7 @@ router.post("/invoices", requirePermission("INVOICES", "canCreate"), validateBod
   notes: z.string().optional(),
   // Billing-Side Referral Controls
   isReferred: z.boolean().default(false),
-  referredByUserId: z.string().uuid().optional().nullable(),
+  referredByUserId: optUuid,
   externalReferrerName: z.string().optional().nullable(),
   externalReferrerPhone: z.string().optional().nullable(),
   referralScope: z.nativeEnum(ReferralScope).default(ReferralScope.FIRST_INVOICE_ONLY),
@@ -150,10 +152,11 @@ router.post("/invoices", requirePermission("INVOICES", "canCreate"), validateBod
   referralNotes: z.string().optional(),
   items: z.array(z.object({
     itemType: z.enum(["SERVICE", "PROJECT", "DIGITAL_MARKETING", "LEGAL", "CUSTOM"]).default("CUSTOM"),
-    serviceId: z.string().uuid().optional().nullable(),
-    deliverableTaskId: z.string().uuid().optional().nullable(),
+    serviceId: optUuid,
+    deliverableTaskId: optUuid,
     description: z.string().min(1),
-    hsnSacCode: z.string().optional(),
+    hsnSacCode: z.string().optional().nullable(),
+    unitLabel: z.string().optional().nullable(),
     quantity: z.coerce.number().int().positive().default(1),
     unitRate: z.coerce.number().min(0),
     discountAmount: z.coerce.number().min(0).default(0),
