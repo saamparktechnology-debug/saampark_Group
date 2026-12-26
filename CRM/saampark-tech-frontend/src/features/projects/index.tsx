@@ -134,9 +134,16 @@ export function ProjectsIndex() {
         accessorKey: "client.companyName",
         header: "Client",
         cell: ({ row }) => (
-          <Link href={`/clients/${row.original.client.id}`} className="font-semibold text-primary hover:underline">
-            {row.original.client.companyName}
-          </Link>
+          <div>
+            <Link href={`/clients/${row.original.client.id}`} className="font-semibold text-primary hover:underline">
+              {row.original.client.companyName}
+            </Link>
+            {(row.original.client.designation || row.original.client.primaryContact) && (
+              <p className="text-[11px] text-muted-foreground">
+                {[row.original.client.primaryContact, row.original.client.designation].filter(Boolean).join(" • ")}
+              </p>
+            )}
+          </div>
         ),
       },
       {

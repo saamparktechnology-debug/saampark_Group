@@ -265,6 +265,7 @@ export interface UnifiedWorkItem {
   progressLabel: string | null;
   href: string;
   assignee: { id?: string; fullName: string; avatarUrl?: string | null } | null;
+  assignees?: Array<{ id?: string; fullName: string; avatarUrl?: string | null }>;
   canQuickComplete: boolean;
 }
 
@@ -550,6 +551,14 @@ export async function getUnifiedTasksFeed(
 
   for (const p of projects) {
     const due = toIsoDateOnly(p.deadlineDate);
+    const seenU = new Set<string>();
+    const allUsers = p.assignments
+      .map((a) => a.user)
+      .filter((u): u is NonNullable<typeof u> => {
+        if (!u || seenU.has(u.id)) return false;
+        seenU.add(u.id);
+        return true;
+      });
     items.push({
       uid: `PROJECT_DEADLINE:${p.id}`,
       entityId: p.id,
@@ -566,13 +575,22 @@ export async function getUnifiedTasksFeed(
       isLocked: false,
       progressLabel: `${p.progressPercent}%`,
       href: `/projects/${p.id}`,
-      assignee: (targetUserId ? p.assignments.find((a) => a.user?.id === targetUserId)?.user : null) ?? p.assignments[0]?.user ?? null,
+      assignee: (targetUserId ? allUsers.find((u) => u.id === targetUserId) : null) ?? allUsers[0] ?? null,
+      assignees: allUsers,
       canQuickComplete: false,
     });
   }
 
   for (const ms of milestones) {
     const due = toIsoDateOnly(ms.dueDate);
+    const seenU = new Set<string>();
+    const allUsers = ms.project.assignments
+      .map((a) => a.user)
+      .filter((u): u is NonNullable<typeof u> => {
+        if (!u || seenU.has(u.id)) return false;
+        seenU.add(u.id);
+        return true;
+      });
     items.push({
       uid: `MILESTONE:${ms.id}`,
       entityId: ms.id,
@@ -589,7 +607,8 @@ export async function getUnifiedTasksFeed(
       isLocked: false,
       progressLabel: null,
       href: `/projects/${ms.project.id}`,
-      assignee: (targetUserId ? ms.project.assignments.find((a) => a.user?.id === targetUserId)?.user : null) ?? ms.project.assignments[0]?.user ?? null,
+      assignee: (targetUserId ? allUsers.find((u) => u.id === targetUserId) : null) ?? allUsers[0] ?? null,
+      assignees: allUsers,
       canQuickComplete: true,
     });
   }

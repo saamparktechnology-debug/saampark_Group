@@ -24,6 +24,7 @@ export interface UnifiedWorkItem {
   progressLabel: string | null;
   href: string;
   assignee: { id?: string; fullName: string; avatarUrl?: string | null } | null;
+  assignees?: Array<{ id?: string; fullName: string; avatarUrl?: string | null }>;
   canQuickComplete: boolean;
 }
 

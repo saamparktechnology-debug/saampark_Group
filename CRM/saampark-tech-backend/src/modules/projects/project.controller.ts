@@ -66,7 +66,7 @@ export const listAll = asyncHandler(async (req, res) => {
     req.tenantDb.project.findMany({
       where,
       include: {
-        client: { select: { id: true, companyName: true } },
+        client: { select: { id: true, companyName: true, primaryContact: true, designation: true } },
         assignments: {
           where: { isActive: true },
           include: {

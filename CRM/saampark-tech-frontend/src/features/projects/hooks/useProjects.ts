@@ -100,7 +100,7 @@ export interface ProjectRecord {
   deadlineDate: string | null;
   repoOrLiveUrl?: string | null;
   completedAt?: string | null;
-  client: { id: string; clientCode?: string; companyName: string; primaryContact?: string; phone?: string; email?: string | null };
+  client: { id: string; clientCode?: string; companyName: string; primaryContact?: string; designation?: string | null; phone?: string; email?: string | null };
   branch?: { id: string; branchCode: string; name: string };
   engagement?: { id: string; engagementCode: string; totalContractValue: number | string; status: string } | null;
   milestones?: ProjectMilestoneItem[];
