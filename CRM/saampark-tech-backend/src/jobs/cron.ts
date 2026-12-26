@@ -1,7 +1,7 @@
 import fs from "fs";
 import path from "path";
 import cron from "node-cron";
-import { EmailPurpose } from "@prisma/client";
+import { EmailPurpose, EngagementStatus } from "@prisma/client";
 import { env } from "../config/env";
 import { getAllActivePools, warmupActiveTenantPools } from "../core/tenant-manager/poolManager";
 import { processDueReminders } from "../core/reminders/reminder.service";
@@ -90,6 +90,73 @@ async function sendClientBirthdayWishes(db: ReturnType<typeof getAllActivePools>
   }
 }
 
+async function autoStopOverdueServicesAndNotify(
+  db: ReturnType<typeof getAllActivePools>[number]["prisma"],
+  today: Date
+) {
+  const overdueEngagements = await db.serviceEngagement.findMany({
+    where: {
+      deletedAt: null,
+      status: EngagementStatus.ACTIVE,
+      OR: [
+        { serviceEndDate: { lt: today } },
+        { installments: { some: { status: { in: ["DUE", "PARTIAL"] }, dueDate: { lt: today } } } },
+        { invoices: { some: { deletedAt: null, status: { in: ["UNPAID", "PARTIALLY_PAID", "OVERDUE"] }, balanceDue: { gt: 0 }, dueDate: { lt: today } } } },
+      ],
+    },
+    include: {
+      client: { select: { id: true, companyName: true, primaryContact: true, email: true, phone: true, whatsappPhone: true } },
+      service: { select: { name: true } },
+      plan: { select: { name: true } },
+      installments: { where: { status: { in: ["DUE", "PARTIAL"] }, dueDate: { lt: today } }, orderBy: { dueDate: "asc" }, take: 1 },
+      invoices: { where: { deletedAt: null, balanceDue: { gt: 0 }, dueDate: { lt: today } }, orderBy: { dueDate: "asc" }, take: 1 },
+    },
+  });
+
+  for (const eng of overdueEngagements) {
+    await db.serviceEngagement.update({
+      where: { id: eng.id },
+      data: { status: EngagementStatus.PAUSED },
+    });
+
+    const dueInv = eng.invoices[0];
+    const dueInst = eng.installments[0];
+    const dueDateStr = (dueInv?.dueDate || dueInst?.dueDate || eng.serviceEndDate || today).toISOString().slice(0, 10);
+    const amountDue = dueInv
+      ? Number(dueInv.balanceDue)
+      : dueInst
+        ? Math.max(0, Number(dueInst.totalAmount) - Number(dueInst.paidAmount))
+        : Number(eng.unitCyclePrice || 0);
+    const svcTitle = `${eng.service.name}${eng.plan ? ` (${eng.plan.name})` : ""}`;
+    const recipientName = eng.client.primaryContact || eng.client.companyName;
+
+    await dispatchMultiChannelMessage(db, {
+      branchId: eng.branchId,
+      subBranchId: eng.subBranchId,
+      purpose: EmailPurpose.DEFAULT,
+      toEmail: eng.client.email,
+      toPhone: eng.client.whatsappPhone || eng.client.phone,
+      recipientName,
+      subject: `Service Stopped (Due Date Passed): ${svcTitle} — ${eng.engagementCode}`,
+      htmlBody: `<p style="margin-top:0;">Dear <strong>${recipientName}</strong>,</p>
+        <p>Your service <strong>${svcTitle}</strong> (<code>${eng.engagementCode}</code>) has been <strong>automatically stopped/paused</strong> because the due date (<strong>${dueDateStr}</strong>) has passed without renewal or payment settlement.</p>
+        <div style="background:#fff1f2;border:1px solid #fecdd3;border-radius:10px;padding:12px 16px;margin:14px 0;font-size:13px;">
+          <div><b>Service:</b> ${svcTitle}</div>
+          <div><b>Due Date Passed:</b> ${dueDateStr}</div>
+          ${amountDue > 0 ? `<div><b>Pending Amount:</b> ₹${amountDue.toLocaleString("en-IN")}</div>` : ""}
+        </div>
+        <p>Please clear the pending dues or confirm renewal to reactivate your service immediately.</p>
+        <div style="text-align:center;margin-top:16px;"><a href="https://crm.saamparktechnology.com/invoices" style="display:inline-block;background:#be123c;color:#ffffff;text-decoration:none;padding:11px 24px;border-radius:10px;font-weight:800;font-size:13px;">Pay / Renew Service →</a></div>`,
+      textBody: `Service Stopped: Your ${svcTitle} (${eng.engagementCode}) has been paused because the due date (${dueDateStr}) passed.${amountDue > 0 ? ` Pending amount: Rs.${amountDue.toLocaleString("en-IN")}.` : ""} Clear dues or renew at https://crm.saamparktechnology.com/invoices to reactivate.`,
+      templateCode: "REMINDER_SERVICE_STOPPED_OVERDUE",
+      entityType: "ServiceEngagement",
+      entityId: eng.id,
+      templateName: "saampark_domain_renewal",
+      templateParams: [recipientName, svcTitle, dueDateStr, amountDue.toLocaleString("en-IN"), "https://crm.saamparktechnology.com/invoices"],
+    });
+  }
+}
+
 export function startCronJobs() {
   void warmupActiveTenantPools().then((count) => {
     console.log(`[CRON] Warmed up ${count} active tenant pool(s).`);
@@ -112,10 +179,39 @@ export function startCronJobs() {
           data: { isLocked: true, lockedReason: "Overdue: Follow-up date exceeded without updates. Request Admin unlock permission.", lockedAt: now },
         });
 
-        await db.invoice.updateMany({
+        const newlyOverdueInvoices = await db.invoice.findMany({
           where: { deletedAt: null, status: { in: ["UNPAID", "PARTIALLY_PAID"] }, balanceDue: { gt: 0 }, dueDate: { lt: today } },
-          data: { status: "OVERDUE" },
+          include: { client: { select: { companyName: true, primaryContact: true, email: true, phone: true, whatsappPhone: true } } },
         });
+        if (newlyOverdueInvoices.length > 0) {
+          await db.invoice.updateMany({
+            where: { id: { in: newlyOverdueInvoices.map((i) => i.id) } },
+            data: { status: "OVERDUE" },
+          });
+          for (const inv of newlyOverdueInvoices) {
+            const recipientName = inv.client.primaryContact || inv.client.companyName;
+            const dueStr = inv.dueDate ? inv.dueDate.toISOString().slice(0, 10) : today.toISOString().slice(0, 10);
+            const bal = Number(inv.balanceDue).toLocaleString("en-IN");
+            await dispatchMultiChannelMessage(db, {
+              branchId: inv.branchId,
+              subBranchId: inv.subBranchId,
+              purpose: EmailPurpose.DEFAULT,
+              toEmail: inv.client.email,
+              toPhone: inv.client.whatsappPhone || inv.client.phone,
+              recipientName,
+              subject: `Overdue Payment Notice: ${inv.invoiceNo} — ₹${bal} Due`,
+              htmlBody: `<p>Dear <strong>${recipientName}</strong>,</p><p>Invoice <strong>${inv.invoiceNo}</strong> has crossed its due date (<strong>${dueStr}</strong>) and is now marked <strong>OVERDUE</strong>.</p><p>Balance Due: <b style="color:#be123c;">₹${bal}</b></p><p>Please settle the invoice at the earliest to avoid service interruption.</p>`,
+              textBody: `Overdue Notice: Invoice ${inv.invoiceNo} (Due ${dueStr}) has a pending balance of Rs.${bal}. Please pay at https://crm.saamparktechnology.com/invoices`,
+              templateCode: "INVOICE_OVERDUE_REMINDER",
+              entityType: "Invoice",
+              entityId: inv.id,
+              templateName: "saampark_payment_reminder",
+              templateParams: [recipientName, inv.invoiceNo, bal, dueStr, "https://crm.saamparktechnology.com/invoices"],
+            });
+          }
+        }
+
+        await autoStopOverdueServicesAndNotify(db, today);
 
         await db.quotation.updateMany({
           where: { deletedAt: null, status: { in: ["DRAFT", "SENT", "REVISED"] }, validUntil: { lt: today } },

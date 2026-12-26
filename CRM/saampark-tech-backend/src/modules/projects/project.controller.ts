@@ -769,6 +769,27 @@ export const createTickets = asyncHandler(async (req, res) => {
     });
   }
 
+  // Auto-notify client via Email & WhatsApp that ticket has been raised
+  const clientName = client.primaryContact || client.companyName;
+  if (client.email || client.whatsappPhone || client.phone) {
+    void dispatchMultiChannelMessage(req.tenantDb, {
+      branchId: ticket.branchId,
+      purpose: EmailPurpose.SUPPORT,
+      toEmail: client.email,
+      toPhone: client.whatsappPhone || client.phone,
+      recipientName: clientName,
+      subject: `Support Ticket Raised: ${ticket.ticketNo} — ${ticket.subject}`,
+      htmlBody: `<p>Dear <strong>${clientName}</strong>,</p><p>Your support ticket <strong>${ticket.ticketNo}</strong> has been registered with our team.</p><p><b>Subject:</b> ${ticket.subject}<br/><b>Status:</b> OPEN</p><p>Our support engineer will review and respond shortly.</p>`,
+      textBody: `Ticket Raised: ${ticket.ticketNo} (${ticket.subject}). Status: OPEN. Our team will assist you shortly.`,
+      templateCode: "TICKET_CREATED",
+      entityType: "SupportTicket",
+      entityId: ticket.id,
+      sentByUserId: req.user!.sub,
+      templateName: "saampark_ticket_update",
+      templateParams: [clientName, ticket.ticketNo, ticket.subject, "OPEN (Ticket Raised)", "https://crm.saamparktechnology.com/tickets"],
+    });
+  }
+
   return sendSuccess(res, { ticket, notifiedCount: emails.size, unassignedBroadcast: isUnassignedAlert, attachmentsCount: uploadedMedia.length }, "Ticket raised & team notified", 201);
   });
 
@@ -796,10 +817,31 @@ export const createTicketsMessages = asyncHandler(async (req, res) => {
   });
 
 export const updateTicketsStatus = asyncHandler(async (req, res) => {
-  return sendSuccess(res, await req.tenantDb.supportTicket.update({
+  const updated = await req.tenantDb.supportTicket.update({
     where: { id: req.params.id },
     data: { status: req.body.status, resolvedAt: req.body.status === "RESOLVED" ? new Date() : null },
-  }));
+    include: { client: { select: { companyName: true, primaryContact: true, email: true, phone: true, whatsappPhone: true } } },
+  });
+  const clientName = updated.client.primaryContact || updated.client.companyName;
+  if (updated.client.email || updated.client.whatsappPhone || updated.client.phone) {
+    void dispatchMultiChannelMessage(req.tenantDb, {
+      branchId: updated.branchId,
+      purpose: EmailPurpose.SUPPORT,
+      toEmail: updated.client.email,
+      toPhone: updated.client.whatsappPhone || updated.client.phone,
+      recipientName: clientName,
+      subject: `Ticket ${updated.ticketNo} Status Updated: ${updated.status}`,
+      htmlBody: `<p>Dear <strong>${clientName}</strong>,</p><p>The status of your support ticket <strong>${updated.ticketNo}</strong> (${updated.subject}) has been updated to <strong>${updated.status}</strong>.</p><div style="text-align:center;margin-top:16px;"><a href="https://crm.saamparktechnology.com/tickets" style="display:inline-block;background:#0284c7;color:#ffffff;text-decoration:none;padding:10px 22px;border-radius:10px;font-weight:800;font-size:13px;">View Ticket →</a></div>`,
+      textBody: `Ticket ${updated.ticketNo} (${updated.subject}) status updated to ${updated.status}.`,
+      templateCode: updated.status === "RESOLVED" ? "TICKET_RESOLVED" : "TICKET_STATUS_UPDATED",
+      entityType: "SupportTicket",
+      entityId: updated.id,
+      sentByUserId: req.user!.sub,
+      templateName: "saampark_ticket_update",
+      templateParams: [clientName, updated.ticketNo, updated.subject, String(updated.status), "https://crm.saamparktechnology.com/tickets"],
+    });
+  }
+  return sendSuccess(res, updated);
 });
 
 export const updateTicketsAssign = asyncHandler(async (req, res) => {

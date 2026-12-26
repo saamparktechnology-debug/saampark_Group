@@ -420,27 +420,69 @@ export async function processDueReminders(db: PrismaClient) {
       const invId = t.entityType === "InvoiceSplit" ? t.entityId.split(":")[0] : t.entityId;
       const inv = await db.invoice.findUnique({
         where: { id: invId },
-        include: { client: { select: { companyName: true, primaryContact: true, email: true } } },
+        include: { client: { select: { companyName: true, primaryContact: true, email: true, phone: true, whatsappPhone: true } } },
       });
       if (inv && inv.status !== "CANCELLED" && Number(inv.balanceDue) > 0.01) {
         addRecipient(inv.client.email);
+        const recName = inv.client.primaryContact || inv.client.companyName;
+        const dueStr = t.targetDate.toISOString().slice(0, 10);
+        const balStr = Number(inv.balanceDue).toLocaleString("en-IN");
         customSubject = `Payment Reminder: ${inv.invoiceNo} (${daysLeft === 0 ? "Due Today" : daysLeft > 0 ? `Due in ${daysLeft} day(s)` : `${Math.abs(daysLeft)} day(s) overdue`})`;
-        customHtml = `<p>Dear ${inv.client.primaryContact || inv.client.companyName},</p><p>This is a friendly reminder regarding <strong>${t.title}</strong>.</p><p>Invoice Balance Due: <b>₹${Number(inv.balanceDue).toLocaleString("en-IN")}</b> • Target Due Date: <b>${t.targetDate.toISOString().slice(0, 10)}</b>.</p><p>Please ignore if already paid.</p>`;
+        customHtml = `<p>Dear ${recName},</p><p>This is a friendly reminder regarding <strong>${t.title}</strong>.</p><p>Invoice Balance Due: <b>₹${balStr}</b> • Target Due Date: <b>${dueStr}</b>.</p><p>Please ignore if already paid.</p>`;
+        const waPhone = inv.client.whatsappPhone || inv.client.phone;
+        if (waPhone) {
+          await dispatchMultiChannelMessage(db, {
+            branchId: inv.branchId,
+            subBranchId: inv.subBranchId,
+            toEmail: null,
+            toPhone: waPhone,
+            recipientName: recName,
+            subject: customSubject,
+            htmlBody: customHtml,
+            textBody: `Payment Reminder: Invoice ${inv.invoiceNo} has a balance due of Rs.${balStr} (Due: ${dueStr}).`,
+            templateCode: "INVOICE_OVERDUE_REMINDER",
+            entityType: "Invoice",
+            entityId: inv.id,
+            templateName: "saampark_payment_reminder",
+            templateParams: [recName, inv.invoiceNo, balStr, dueStr, "https://crm.saamparktechnology.com/invoices"],
+          });
+        }
       }
     } else if (t.entityType === "PaymentInstallment") {
       const ins = await db.paymentInstallment.findUnique({
         where: { id: t.entityId },
         include: {
           engagement: {
-            include: { client: { select: { companyName: true, primaryContact: true, email: true } }, service: { select: { name: true } } },
+            include: { client: { select: { companyName: true, primaryContact: true, email: true, phone: true, whatsappPhone: true } }, service: { select: { name: true } } },
           },
         },
       });
       if (ins && ins.status !== "PAID") {
         addRecipient(ins.engagement.client.email);
+        const recName = ins.engagement.client.primaryContact || ins.engagement.client.companyName;
+        const dueStr = t.targetDate.toISOString().slice(0, 10);
         const rem = Math.max(0, Number(ins.totalAmount) - Number(ins.paidAmount));
+        const remStr = rem.toLocaleString("en-IN");
         customSubject = `EMI Payment Reminder: ${ins.engagement.engagementCode} — ${ins.label}`;
-        customHtml = `<p>Dear ${ins.engagement.client.primaryContact || ins.engagement.client.companyName},</p><p>Your scheduled EMI <strong>${ins.label}</strong> for <strong>${ins.engagement.service.name}</strong> (${ins.engagement.engagementCode}) is ${daysLeft === 0 ? "due today" : daysLeft > 0 ? `due in ${daysLeft} day(s)` : `${Math.abs(daysLeft)} day(s) overdue`}.</p><p>Amount Payable: <b>₹${rem.toLocaleString("en-IN")}</b> • Due Date: <b>${t.targetDate.toISOString().slice(0, 10)}</b>.</p>`;
+        customHtml = `<p>Dear ${recName},</p><p>Your scheduled EMI <strong>${ins.label}</strong> for <strong>${ins.engagement.service.name}</strong> (${ins.engagement.engagementCode}) is ${daysLeft === 0 ? "due today" : daysLeft > 0 ? `due in ${daysLeft} day(s)` : `${Math.abs(daysLeft)} day(s) overdue`}.</p><p>Amount Payable: <b>₹${remStr}</b> • Due Date: <b>${dueStr}</b>.</p>`;
+        const waPhone = ins.engagement.client.whatsappPhone || ins.engagement.client.phone;
+        if (waPhone) {
+          await dispatchMultiChannelMessage(db, {
+            branchId: ins.engagement.branchId,
+            subBranchId: ins.engagement.subBranchId,
+            toEmail: null,
+            toPhone: waPhone,
+            recipientName: recName,
+            subject: customSubject,
+            htmlBody: customHtml,
+            textBody: `EMI Reminder (${ins.engagement.engagementCode} - ${ins.label}): Rs.${remStr} due on ${dueStr}.`,
+            templateCode: "INVOICE_OVERDUE_REMINDER",
+            entityType: "PaymentInstallment",
+            entityId: ins.id,
+            templateName: "saampark_payment_reminder",
+            templateParams: [recName, `${ins.engagement.engagementCode} (${ins.label})`, remStr, dueStr, "https://crm.saamparktechnology.com/invoices"],
+          });
+        }
       }
     } else if (t.reminderType === "DOMAIN_SERVER_RENEWAL" && t.entityType === "ServiceEngagement") {
       const eng = await db.serviceEngagement.findUnique({

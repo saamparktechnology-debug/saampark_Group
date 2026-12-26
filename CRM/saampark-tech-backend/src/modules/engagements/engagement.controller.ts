@@ -10,6 +10,7 @@ import { getFinancialYear, parseFinancialYearRange } from "../../shared/date";
 import { assertBranchAccess, buildBranchScopeWhere } from "../../shared/middleware/branchScope";
 import { syncEngagementReminders } from "../../core/reminders/reminder.service";
 import { serializeDeliverableProofs } from "./engagement.service";
+import { dispatchMultiChannelMessage } from "../../shared/comms";
 
 export const listAll = asyncHandler(async (req, res) => {
   const p = parsePagination(req, { defaultLimit: 15, defaultSortBy: "createdAt" });
@@ -733,7 +734,13 @@ export const createCyclesVerifyCommission = asyncHandler(async (req, res) => {
     include: {
       deliverables: true,
       commissionVerification: true,
-      engagement: { include: { commissionAllocations: { where: { isActive: true } } } },
+      engagement: {
+        include: {
+          commissionAllocations: { where: { isActive: true } },
+          client: { select: { companyName: true, primaryContact: true, email: true, phone: true, whatsappPhone: true } },
+          service: { select: { name: true } },
+        },
+      },
     },
   });
   if (!cycle) throw new AppError(404, "Service cycle not found");
@@ -796,6 +803,27 @@ export const createCyclesVerifyCommission = asyncHandler(async (req, res) => {
     }
     return entries;
   });
+
+  const recName = eng.client.primaryContact || eng.client.companyName;
+  if (eng.client.email || eng.client.whatsappPhone || eng.client.phone) {
+    const delSummary = `${cycle.deliverables.length}/${cycle.deliverables.length} Deliverables Completed`;
+    void dispatchMultiChannelMessage(req.tenantDb, {
+      branchId: eng.branchId,
+      subBranchId: eng.subBranchId,
+      toEmail: eng.client.email,
+      toPhone: eng.client.whatsappPhone || eng.client.phone,
+      recipientName: recName,
+      subject: `Monthly Report Ready: ${eng.service.name} — Cycle ${cycle.cycleNumber} (${eng.engagementCode})`,
+      htmlBody: `<p>Dear <strong>${recName}</strong>,</p><p>Cycle <strong>#${cycle.cycleNumber}</strong> for <strong>${eng.service.name}</strong> (<code>${eng.engagementCode}</code>) is 100% completed and verified (${delSummary}).</p><div style="text-align:center;margin-top:16px;"><a href="https://crm.saamparktechnology.com/engagements" style="display:inline-block;background:#0891b2;color:#ffffff;text-decoration:none;padding:10px 22px;border-radius:10px;font-weight:800;font-size:13px;">View Report &amp; Proofs →</a></div>`,
+      textBody: `Cycle #${cycle.cycleNumber} for ${eng.service.name} (${eng.engagementCode}) is 100% completed (${delSummary}). View at https://crm.saamparktechnology.com/engagements`,
+      templateCode: "DIGITAL_MARKETING_REPORT",
+      entityType: "ServiceEngagement",
+      entityId: eng.id,
+      sentByUserId: req.user!.sub,
+      templateName: "saampark_dm_monthly_report",
+      templateParams: [recName, eng.service.name, `Cycle #${cycle.cycleNumber}`, delSummary, "https://crm.saamparktechnology.com/engagements"],
+    });
+  }
 
   return sendSuccess(res, createdEarnings, "Cycle verified (100% tasks completed) and commissions marked ELIGIBLE");
 });

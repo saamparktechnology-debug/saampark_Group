@@ -79,8 +79,8 @@ function wrapSaamparkTenantEmailHtml(params: {
 
   const isBirthday = code.includes("BIRTHDAY") || subLower.includes("birthday");
   const isReceipt = code.includes("RECEIPT") || subLower.includes("payment receipt") || subLower.includes("payment received");
-  const isRenewal = code.includes("RENEWAL") || code.includes("DOMAIN") || code.includes("HOSTING") || code.includes("SSL") || code.includes("AMC") || subLower.includes("renewal") || subLower.includes("expir");
-  const isReminder = !isRenewal && (code.includes("REMINDER") || subLower.includes("due reminder") || subLower.includes("overdue"));
+  const isRenewal = !code.includes("STOPPED") && (code.includes("RENEWAL") || code.includes("DOMAIN") || code.includes("HOSTING") || code.includes("SSL") || code.includes("AMC") || subLower.includes("renewal") || subLower.includes("expir"));
+  const isReminder = !isRenewal && (code.includes("REMINDER") || code.includes("STOPPED") || subLower.includes("due reminder") || subLower.includes("overdue") || subLower.includes("service stopped"));
   const isInvoice = !isReceipt && (code.includes("INVOICE") || subLower.includes("invoice"));
   const isProposal = code.includes("PROPOSAL") || code.includes("QUOTATION") || subLower.includes("proposal") || subLower.includes("quotation");
   const isDigitalMarketing = code.includes("DIGITAL_MARKETING") || code.includes("CAMPAIGN") || code.includes("SEO") || code.includes("SMM") || code.includes("DELIVERABLE") || code.includes("ENGAGEMENT") || code.includes("MARKETING") || subLower.includes("digital marketing") || subLower.includes("campaign") || subLower.includes("performance report");
