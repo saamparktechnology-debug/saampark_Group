@@ -10,7 +10,7 @@ import {
   ListChecks, Plus, Receipt, UserMinus, UserPlus,
 } from "lucide-react";
 import { toast } from "sonner";
-import { apiClient } from "@/common/utility/apiClient";
+import { apiClient, resolveUploadUrl } from "@/common/utility/apiClient";
 import { DataTable } from "@/common/components/DataTable";
 import { KpiCard } from "@/common/components/KpiCard";
 import { RowActions } from "@/common/components/RowActions";
@@ -142,23 +142,72 @@ export function ProjectsIndex() {
       {
         id: "team",
         header: "Assigned Squad",
-        cell: ({ row }) =>
-          row.original.assignments.length === 0 ? (
-            <Badge tone="amber">Unassigned</Badge>
-          ) : (
-            <div className="flex flex-wrap gap-1 max-w-[210px]">
-              {row.original.assignments.map((a) => (
-                <span key={a.id} className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm bg-blue-50 text-blue-700 border border-blue-200 text-[10.5px] font-semibold">
-                  {a.user?.fullName || a.team?.name}
-                  {perm.canEdit && (
-                    <button type="button" onClick={() => { setUnassignId(a.id); setUnassignReason(""); }} className="text-rose-500 hover:text-rose-700 cursor-pointer" title="Unassign with reason">
-                      <UserMinus size={10} />
-                    </button>
-                  )}
-                </span>
-              ))}
+        cell: ({ row }) => {
+          const seen = new Set<string>();
+          const uniqueAssignments = row.original.assignments.filter((a) => {
+            const key = a.user?.id ? `U:${a.user.id}` : a.team?.id ? `T:${a.team.id}` : a.id;
+            if (seen.has(key)) return false;
+            seen.add(key);
+            return true;
+          });
+          if (uniqueAssignments.length === 0) {
+            return <Badge tone="amber">Unassigned</Badge>;
+          }
+          return (
+            <div className="flex items-center -space-x-2 hover:space-x-1 transition-all duration-150">
+              {uniqueAssignments.map((a) => {
+                const name = a.user?.fullName || a.team?.name || "Member";
+                const role =
+                  a.user?.roleName ||
+                  a.user?.employeeProfile?.designation?.title ||
+                  a.user?.employeeProfile?.department?.name ||
+                  a.roleInProj ||
+                  (a.user?.isSuperAdmin ? "Super Admin" : "Team Member");
+                const rawPhoto = a.user?.avatarUrl || a.user?.employeeProfile?.documents?.[0]?.fileUrl || null;
+                const photoUrl = rawPhoto ? resolveUploadUrl(rawPhoto) : "";
+                const initials = name
+                  .split(/\s+/)
+                  .filter(Boolean)
+                  .slice(0, 2)
+                  .map((p) => p[0]?.toUpperCase() || "")
+                  .join("") || "?";
+
+                return (
+                  <div key={a.id} className="relative group/avatar">
+                    <div
+                      title={`${name} — ${role}`}
+                      className="w-8 h-8 rounded-full ring-2 ring-white dark:ring-slate-900 bg-gradient-to-br from-blue-600 to-indigo-600 text-white text-[11px] font-bold flex items-center justify-center overflow-hidden shadow-sm cursor-pointer transition-transform group-hover/avatar:scale-110 group-hover/avatar:z-20"
+                    >
+                      {photoUrl ? (
+                        <img src={photoUrl} alt={name} className="w-full h-full object-cover" />
+                      ) : (
+                        <span>{initials}</span>
+                      )}
+                    </div>
+                    {perm.canEdit && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setUnassignId(a.id);
+                          setUnassignReason("");
+                        }}
+                        title={`Unassign ${name}`}
+                        className="hidden group-hover/avatar:flex absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-600 text-white items-center justify-center text-[9px] font-bold shadow z-30 cursor-pointer hover:bg-rose-700"
+                      >
+                        ×
+                      </button>
+                    )}
+                    <div className="pointer-events-none opacity-0 group-hover/avatar:opacity-100 transition-opacity duration-150 absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 z-40 whitespace-nowrap rounded-md bg-slate-900 text-white px-2.5 py-1.5 text-[11px] shadow-lg border border-slate-700">
+                      <div className="font-bold leading-tight">{name}</div>
+                      <div className="text-[10px] text-sky-300 font-semibold leading-tight mt-0.5">{role}</div>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
-          ),
+          );
+        },
       },
       {
         accessorKey: "progressPercent",

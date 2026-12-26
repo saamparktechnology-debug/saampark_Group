@@ -67,7 +67,28 @@ export const listAll = asyncHandler(async (req, res) => {
       where,
       include: {
         client: { select: { id: true, companyName: true } },
-        assignments: { where: { isActive: true }, include: { user: { select: { id: true, fullName: true, avatarUrl: true } }, team: { select: { id: true, name: true } } } },
+        assignments: {
+          where: { isActive: true },
+          include: {
+            user: {
+              select: {
+                id: true,
+                masterUserId: true,
+                fullName: true,
+                avatarUrl: true,
+                isSuperAdmin: true,
+                employeeProfile: {
+                  select: {
+                    department: { select: { name: true } },
+                    designation: { select: { title: true } },
+                    documents: { where: { docType: "PASSPORT_PHOTO" }, select: { fileUrl: true }, take: 1 },
+                  },
+                },
+              },
+            },
+            team: { select: { id: true, name: true } },
+          },
+        },
         milestones: { orderBy: { sortOrder: "asc" } },
         ...(isAdmin ? { commissionAllocations: { include: { user: { select: { id: true, fullName: true } } } } } : {}),
       },
@@ -81,6 +102,19 @@ export const listAll = asyncHandler(async (req, res) => {
     req.tenantDb.project.count({ where: { ...baseWhere, status: { not: ProjectStatus.COMPLETED }, deadlineDate: { lt: nowDt } } }),
     req.tenantDb.project.aggregate({ where: baseWhere, _avg: { progressPercent: true } }),
   ]);
+
+  const groupRoleMap = await fetchGroupCompanyRolesMap(req.tenantInfo?.id);
+  for (const r of rows) {
+    for (const a of r.assignments) {
+      if (a.user) {
+        const g = groupRoleMap.get(a.user.masterUserId);
+        if (g) {
+          if (!a.user.avatarUrl && g.avatarUrl) a.user.avatarUrl = g.avatarUrl;
+          (a.user as typeof a.user & { roleName?: string | null }).roleName = g.roleName;
+        }
+      }
+    }
+  }
 
   const activeCount = Math.max(0, totalAll - completedCount);
   const avgProgress = Math.round(Number(avgAgg._avg.progressPercent || 0));
