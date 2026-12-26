@@ -835,7 +835,7 @@ export function IdCardStudioModal({
               </span>
             </div>
 
-            <div className="flex flex-col items-center gap-4">
+            <div className="flex flex-col items-center gap-4 w-full overflow-x-auto pb-1">
               <IdCardFrontVisual data={previewRenderData} compact />
               <IdCardBackVisual data={previewRenderData} compact />
             </div>

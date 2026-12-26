@@ -147,7 +147,7 @@ export function Topbar() {
     <>
       <header
         style={{ left: isMobile ? 0 : isSidebarCollapsed ? 64 : 256 }}
-        className="fixed top-0 right-0 h-16 z-30 border-b border-slate-200/90 dark:border-slate-800 bg-white/95 dark:bg-[#121826]/95 backdrop-blur-md shadow-[0_2px_12px_-4px_rgba(15,23,42,0.05)] px-3 sm:px-4 flex items-center justify-between gap-3 transition-[left] duration-200"
+        className="fixed top-0 right-0 h-16 z-30 border-b border-slate-200/90 dark:border-slate-800 bg-white/95 dark:bg-[#121826]/95 backdrop-blur-md shadow-[0_2px_12px_-4px_rgba(15,23,42,0.05)] px-2.5 sm:px-4 flex items-center justify-between gap-1.5 sm:gap-3 transition-[left] duration-200"
       >
         <div className="flex items-center gap-2 min-w-0 flex-1">
           <Button
@@ -194,7 +194,7 @@ export function Topbar() {
                 value={activeBranchId ?? ""}
                 onChange={(e) => handleBranchChange(e.target.value)}
                 disabled={restricted && branches.length <= 1}
-                className={`inputField h-8 pl-7 pr-6 w-32 sm:w-40 text-xs font-semibold bg-white dark:bg-slate-900 truncate ${
+                className={`inputField h-8 pl-7 pr-5 w-[112px] sm:w-40 text-xs font-semibold bg-white dark:bg-slate-900 truncate ${
                   subBranches.length > 0 ? "sm:rounded-r-none sm:border-r-0" : ""
                 }`}
                 title={restricted ? "Scoped to your assigned branch(es)" : "Switch Active Branch"}
@@ -291,7 +291,7 @@ export function Topbar() {
               toast.success("Module refreshed");
             }}
             title="Reload current screen & fetch latest data"
-            className="h-8 px-2 xl:px-2.5"
+            className="hidden sm:inline-flex h-8 px-2 xl:px-2.5"
           >
             <RefreshCw size={13} className={isFetchingAny ? "animate-spin text-primary" : "text-primary"} />
             <span className="hidden xl:inline">Reload</span>
@@ -319,7 +319,7 @@ export function Topbar() {
             </Button>
 
             {notifOpen && (
-              <div className="absolute right-0 top-full mt-2 w-72 bg-surface border border-border rounded-sm shadow-xl z-50 p-3 space-y-2.5 text-xs">
+              <div className="absolute right-0 top-full mt-2 w-[calc(100vw-1.5rem)] max-w-72 sm:w-72 bg-surface border border-border rounded-sm shadow-xl z-50 p-3 space-y-2.5 text-xs">
                 <p className="font-extrabold text-foreground border-b border-border pb-1.5">Live Workspace Alerts</p>
                 <Link href="/approvals" onClick={() => setNotifOpen(false)} className="flex items-center justify-between p-2 rounded-sm hover:bg-surface-hover border border-border/60">
                   <span className="inline-flex items-center gap-1.5 font-semibold"><ShieldCheck size={13} className="text-rose-600" /> Pending Approvals</span>

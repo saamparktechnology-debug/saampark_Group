@@ -83,7 +83,7 @@ export function DialogDescription({
 export function DialogFooter({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn("px-4 py-2.5 border-t border-border bg-muted/60 flex items-center justify-end gap-2 shrink-0", className)}
+      className={cn("px-4 py-2.5 border-t border-border bg-muted/60 flex flex-wrap items-center justify-end gap-2 shrink-0", className)}
       {...props}
     />
   );

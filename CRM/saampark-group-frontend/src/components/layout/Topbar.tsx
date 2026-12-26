@@ -35,19 +35,19 @@ export function Topbar() {
   return (
     <header
       style={{ left: isMobile ? 0 : isSidebarCollapsed ? 64 : 256 }}
-      className="fixed top-0 right-0 h-16 z-30 border-b border-slate-200/90 dark:border-slate-800 bg-white/95 dark:bg-[#121826]/95 backdrop-blur-md shadow-[0_2px_12px_-4px_rgba(15,23,42,0.05)] px-4 flex items-center justify-between gap-3 transition-[left] duration-200"
+      className="fixed top-0 right-0 h-16 z-30 border-b border-slate-200/90 dark:border-slate-800 bg-white/95 dark:bg-[#121826]/95 backdrop-blur-md shadow-[0_2px_12px_-4px_rgba(15,23,42,0.05)] px-2.5 sm:px-4 flex items-center justify-between gap-2 sm:gap-3 transition-[left] duration-200"
     >
-      <div className="flex items-center gap-2.5 min-w-0">
-        <Button variant="ghost" size="icon" onClick={() => (isMobile ? setMobileDrawerOpen(true) : toggleSidebar())}>
+      <div className="flex items-center gap-2 min-w-0 flex-1">
+        <Button variant="ghost" size="icon" className="shrink-0" onClick={() => (isMobile ? setMobileDrawerOpen(true) : toggleSidebar())}>
           <Menu size={18} />
         </Button>
-        <div className="flex items-center gap-2.5 px-3 py-1.5 rounded-sm border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-2xs">
+        <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-sm border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-2xs min-w-0 max-w-full">
           <div className="w-6 h-6 rounded-sm bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center shrink-0">
             <Shield size={13} />
           </div>
-          <div className="leading-tight">
+          <div className="leading-tight min-w-0">
             <p className="text-[11px] font-extrabold text-foreground truncate">SAAMPARK GROUP CONTROL PLANE</p>
-            <p className="text-[10px] text-muted-foreground truncate">Central Auth • Companies • Dynamic Roles • SSO</p>
+            <p className="hidden sm:block text-[10px] text-muted-foreground truncate">Central Auth • Companies • Dynamic Roles • SSO</p>
           </div>
         </div>
       </div>
@@ -74,8 +74,8 @@ export function Topbar() {
             </div>
           </div>
         )}
-        <Button variant="secondary" size="sm" onClick={handleLogout}>
-          <LogOut size={14} /> Logout
+        <Button variant="secondary" size="sm" onClick={handleLogout} className="h-8 px-2 sm:px-3">
+          <LogOut size={14} /> <span className="hidden sm:inline">Logout</span>
         </Button>
       </div>
     </header>

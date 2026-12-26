@@ -416,7 +416,7 @@ export function IdCardPrintModal({
         <DocumentPreviewSkeleton />
       ) : (
         <div
-          className={`flex items-center justify-center gap-6 py-2 ${
+          className={`flex items-center justify-center gap-6 py-2 w-full overflow-x-auto ${
             renderData.cardOrientation === "HORIZONTAL" ? "flex-col" : "flex-col md:flex-row"
           }`}
         >
