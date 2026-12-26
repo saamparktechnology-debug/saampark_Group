@@ -273,7 +273,10 @@ function buildIdCardPrintHtml(card: IdCardDetail): string {
   .photo-fb { width: 100%; height: 100%; background: linear-gradient(135deg,#4338ca,#0284c7,#059669); color: #fff; font-weight: 900; font-size: 13pt; display: flex; align-items: center; justify-content: center; }
   .f-name { position: absolute; left: 4%; right: 4%; top: 51.2%; height: 4%; text-align: center; font-size: 8pt; font-weight: 900; color: #0B1B36; text-transform: uppercase; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .f-pill { position: absolute; left: 50%; transform: translateX(-50%); top: 55.2%; width: 51.8%; height: 3.9%; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 800; font-size: 5.3pt; text-transform: uppercase; letter-spacing: 0.05em; border-radius: 999px; background: ${isDefaultNavy ? "transparent" : escapeHtml(t.accent)}; }
-  .f-grid { position: absolute; left: 44.5%; top: 61.0%; width: 50%; height: 10.0%; display: flex; flex-direction: column; justify-content: space-between; font-size: 5.8pt; font-weight: 700; color: #0B1B36; }
+  .f-grid { position: absolute; left: 11%; right: 8%; top: 60.0%; height: 11.8%; display: flex; flex-direction: column; justify-content: center; gap: 0.9mm; font-size: 5.2pt; font-weight: 700; color: #0B1B36; }
+  .f-row { display: flex; align-items: center; gap: 1.5mm; line-height: 1; }
+  .f-ico { width: 3.2mm; height: 3.2mm; border-radius: 0.7mm; background: ${isDefaultNavy ? "#0B1B36" : escapeHtml(t.accent)}; color: #fff; font-size: 4pt; font-weight: 900; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .f-lbl { width: 14mm; flex-shrink: 0; }
   .f-meta { position: absolute; left: 14%; right: 14%; top: ${t.showQrCode ? "84.6%" : "74.5%"}; background: #fff; border-radius: 1.5mm; padding: 0.4mm 1mm; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.8mm; font-size: 4.3pt; font-weight: 800; }
   .f-chip { background: #f1f5f9; border: 0.4px solid #cbd5e1; padding: 0.3mm 1.2mm; border-radius: 0.8mm; }
   .f-qr { position: absolute; left: 50%; transform: translateX(-50%); top: 72.6%; width: 18.5%; height: 12.3%; background: #fff; padding: 0.5mm; border-radius: 1mm; }
@@ -303,9 +306,10 @@ function buildIdCardPrintHtml(card: IdCardDetail): string {
       <div class="f-name">${escapeHtml(card.employee.user.fullName)}</div>
       <div class="f-pill">${escapeHtml(dept || card.designationLabel)}</div>
       <div class="f-grid">
-        <div>${escapeHtml(card.employee.employeeCode)}</div>
-        <div>${escapeHtml(phone)}</div>
-        <div style="text-transform:uppercase;font-weight:800;">${escapeHtml(card.designationLabel)}</div>
+        <div class="f-row"><span class="f-ico">ID</span><span class="f-lbl">ID No</span><span>:</span><b style="margin-left:1mm;">${escapeHtml(card.employee.employeeCode)}</b></div>
+        <div class="f-row"><span class="f-ico">PH</span><span class="f-lbl">Phone</span><span>:</span><span style="margin-left:1mm;">${escapeHtml(phone)}</span></div>
+        <div class="f-row"><span class="f-ico">DG</span><span class="f-lbl">Designation</span><span>:</span><b style="margin-left:1mm;text-transform:uppercase;">${escapeHtml(card.designationLabel)}</b></div>
+        ${blood ? `<div class="f-row"><span class="f-ico" style="background:#dc2626;">BG</span><span class="f-lbl">Blood Grp</span><span>:</span><b style="margin-left:1mm;color:#dc2626;">${escapeHtml(blood)}</b></div>` : ""}
       </div>
       ${t.showQrCode ? `<div class="f-qr"><img src="${card.qrDataUrl}" /></div>` : ""}
     </div>
