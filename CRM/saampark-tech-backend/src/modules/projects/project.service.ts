@@ -387,7 +387,6 @@ export async function getUnifiedTasksFeed(
         assignments: {
           where: { isActive: true },
           include: { user: { select: { id: true, fullName: true, avatarUrl: true } } },
-          take: 1,
         },
       },
       orderBy: [{ deadlineDate: "asc" }],
@@ -416,7 +415,6 @@ export async function getUnifiedTasksFeed(
             assignments: {
               where: { isActive: true },
               include: { user: { select: { id: true, fullName: true, avatarUrl: true } } },
-              take: 1,
             },
           },
         },
@@ -591,7 +589,7 @@ export async function getUnifiedTasksFeed(
       isLocked: false,
       progressLabel: null,
       href: `/projects/${ms.project.id}`,
-      assignee: ms.project.assignments[0]?.user ?? null,
+      assignee: (targetUserId ? ms.project.assignments.find((a) => a.user?.id === targetUserId)?.user : null) ?? ms.project.assignments[0]?.user ?? null,
       canQuickComplete: true,
     });
   }
