@@ -326,15 +326,10 @@ function buildIdCardPrintHtml(card: IdCardDetail): string {
         <div class="b-val-row"><div class="b-dot" style="background:#059669;">★</div><div><b>Our Values —</b><br/>Integrity | Innovation | Growth | Customer Success</div></div>
       </div>
       <div class="b-guide">
-        <div style="background:#f8fafc;border:0.5px solid #e4e4e7;border-radius:1.5mm;padding:1.2mm 1.8mm;margin-bottom:1.2mm;display:grid;grid-template-columns:1fr 1fr;gap:0.6mm 2mm;font-size:4.4pt;">
-          <div><span style="color:#71717a;">ID No:</span> <b>${escapeHtml(card.employee.employeeCode)}</b></div>
-          <div><span style="color:#71717a;">Ph:</span> <b>${escapeHtml(phone)}</b></div>
-          <div><span style="color:#71717a;">Desig:</span> <b>${escapeHtml(card.designationLabel)}</b></div>
-          ${dept ? `<div><span style="color:#71717a;">Dept:</span> <b>${escapeHtml(dept)}</b></div>` : ""}
-          ${blood ? `<div><span style="color:#71717a;">Blood:</span> <b style="color:#be123c;">${escapeHtml(blood)}</b></div>` : ""}
-          ${valid ? `<div><span style="color:#71717a;">Expiry:</span> <b>${escapeHtml(valid)}</b></div>` : ""}
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:2mm;">
+          <div class="b-tab">Employee Guidelines</div>
+          ${valid ? `<span style="font-size:4.4pt;font-weight:800;color:#0B1B36;background:#f1f5f9;border:0.4px solid #d4d4d8;padding:0.3mm 1.5mm;border-radius:1mm;">Valid Until: ${escapeHtml(valid)}</span>` : ""}
         </div>
-        <div class="b-tab">Employee Guidelines</div>
         <div class="b-box">
           <div>✓ Carry this ID card at all times within office premises.</div>
           <div>✓ This ID card is non-transferable.</div>

@@ -443,20 +443,19 @@ export function IdCardBackVisual({
       </div>
 
       <div className="px-4 shrink-0">
-        <div className="bg-slate-50 border border-zinc-200 rounded-lg px-2 py-1.5 mb-1.5 grid grid-cols-2 gap-x-2 gap-y-0.5 text-[5.8px]">
-          <div className="truncate"><span className="text-zinc-500">ID No:</span> <strong className="text-[#0B1B36]">{data.employeeCode}</strong></div>
-          <div className="truncate"><span className="text-zinc-500">Ph:</span> <strong className="text-[#0B1B36]">{data.phone || "—"}</strong></div>
-          <div className="truncate"><span className="text-zinc-500">Desig:</span> <strong className="text-[#0B1B36] uppercase">{data.designationLabel || "—"}</strong></div>
-          {dept && <div className="truncate"><span className="text-zinc-500">Dept:</span> <strong className="text-[#0B1B36] uppercase">{dept}</strong></div>}
-          {blood && <div className="truncate"><span className="text-zinc-500">Blood:</span> <strong className="text-rose-600">{blood}</strong></div>}
-          {valid && <div className="truncate"><span className="text-zinc-500">Expiry:</span> <strong className="text-[#0B1B36]">{valid}</strong></div>}
-        </div>
-        <div
-          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-t-md text-white text-[6.5px] font-black uppercase tracking-wider"
-          style={{ backgroundColor: accent }}
-        >
-          <FileText size={8} />
-          <span>Employee Guidelines</span>
+        <div className="flex items-center justify-between gap-2">
+          <div
+            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-t-md text-white text-[6.5px] font-black uppercase tracking-wider"
+            style={{ backgroundColor: accent }}
+          >
+            <FileText size={8} />
+            <span>Employee Guidelines</span>
+          </div>
+          {valid && (
+            <span className="text-[6px] font-extrabold text-[#0B1B36] bg-slate-100 border border-zinc-200 px-1.5 py-0.5 rounded">
+              Valid Until: {valid}
+            </span>
+          )}
         </div>
         <div className="bg-[#F3F7FA] border border-zinc-200 rounded-b-xl rounded-tr-xl p-2 space-y-0.5 text-[6px] text-zinc-700 font-medium">
           {[
