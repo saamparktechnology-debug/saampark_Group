@@ -227,9 +227,9 @@ export function InvoiceDocumentView({
     <div className="bg-white text-slate-900 border border-slate-200 rounded-sm shadow-sm overflow-hidden text-[11.5px] leading-snug">
       <div className="p-4 sm:p-6 space-y-3.5">
         {/* 1. TOP HEADER: LOGO | BRAND & LEGAL | INVOICE BADGE */}
-        <div className="grid grid-cols-1 md:grid-cols-[110px_1fr_215px] gap-4 items-center">
+        <div className="grid grid-cols-1 md:grid-cols-[142px_1fr_215px] gap-4 items-center">
           {/* Logo */}
-          <div className="w-[104px] h-[104px] rounded-sm border border-slate-200 bg-white flex items-center justify-center p-2 shadow-2xs mx-auto md:mx-0">
+          <div className="w-[122px] h-[122px] rounded-sm border border-slate-200 bg-white flex items-center justify-center p-2 shadow-2xs mx-auto md:ml-4 md:mr-0">
             <img
               src={bp?.invoiceLogoUrl ? resolveUploadUrl(bp.invoiceLogoUrl) : "/saampark-logo.png"}
               alt={bp?.billingEntityName || "Logo"}
@@ -996,7 +996,7 @@ export function buildInvoicePrintHtml(
   .red { color: #dc2626; }
 
   .hdr { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-  .logo-box { width: 88px; height: 88px; border: 1px solid #e2e8f0; border-radius: 10px; display: flex; align-items: center; justify-content: center; padding: 6px; flex-shrink: 0; }
+  .logo-box { width: 108px; height: 108px; margin-left: 14px; border: 1px solid #e2e8f0; border-radius: 10px; display: flex; align-items: center; justify-content: center; padding: 6px; flex-shrink: 0; }
   .logo-box img { max-width: 100%; max-height: 100%; object-fit: contain; }
   .brand-mid { flex: 1; text-align: center; }
   .brand-title { font-size: 24px; font-weight: 900; letter-spacing: 0.2em; color: #0f172a; line-height: 1.05; display: inline-flex; align-items: flex-start; gap: 3px; }

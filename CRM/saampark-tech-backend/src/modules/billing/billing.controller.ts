@@ -1390,13 +1390,18 @@ export const createInvoices = asyncHandler(async (req, res) => {
   let dispatched = false;
   if (b.sendImmediately) {
     const dueStr = created.showDueDate ? ` (Due: ${created.dueDate.toISOString().slice(0, 10).split("-").reverse().join("/")})` : "";
+    const dueFormatted = created.dueDate.toISOString().slice(0, 10).split("-").reverse().join("/");
+    const recName = client.primaryContact || client.companyName;
+    const grandFmt = Number(created.grandTotal).toLocaleString("en-IN");
     await dispatchMultiChannelMessage(req.tenantDb, {
       branchId: created.branchId, subBranchId: created.subBranchId, purpose: EmailPurpose.BILLING_INVOICE,
-      toEmail: client.email, toPhone: client.whatsappPhone || client.phone, recipientName: client.primaryContact || client.companyName,
-      subject: `Invoice ${created.invoiceNo} — ₹${Number(created.grandTotal).toLocaleString("en-IN")}`,
-      htmlBody: `<p>Dear ${client.primaryContact || client.companyName},</p><p>Please find your invoice <b>${created.invoiceNo}</b> for <b>₹${Number(created.grandTotal).toLocaleString("en-IN")}</b>${dueStr}.</p><p><a href="${verifyUrl}">View &amp; Download Verified Invoice</a></p>`,
-      textBody: `Invoice ${created.invoiceNo} issued for ₹${Number(created.grandTotal).toLocaleString("en-IN")}${dueStr}. View online: ${verifyUrl}`,
+      toEmail: client.email, toPhone: client.whatsappPhone || client.phone, recipientName: recName,
+      subject: `Invoice ${created.invoiceNo} — ₹${grandFmt}`,
+      htmlBody: `<p>Dear ${recName},</p><p>Please find your invoice <b>${created.invoiceNo}</b> for <b>₹${grandFmt}</b>${dueStr}.</p><p><a href="${verifyUrl}">View &amp; Download Verified Invoice</a></p>`,
+      textBody: `Invoice ${created.invoiceNo} issued for Rs.${grandFmt}${dueStr}. View online: ${verifyUrl}`,
       templateCode: "INVOICE_DISPATCH", entityType: "Invoice", entityId: created.id, sentByUserId: req.user!.sub,
+      templateName: "saampark_invoice_ready",
+      templateParams: [recName, created.invoiceNo, grandFmt, dueFormatted, verifyUrl],
     });
     dispatched = true;
   }
