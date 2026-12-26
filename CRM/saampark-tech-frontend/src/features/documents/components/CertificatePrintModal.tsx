@@ -39,7 +39,8 @@ interface CertificateDetail {
 }
 
 function buildCertificatePrintHtml(cert: CertificateDetail, issuedFormatted: string, validFormatted: string | null): string {
-  const logoSrc = cert.issuerBrand.logoUrl ? resolveUploadUrl(cert.issuerBrand.logoUrl) : "";
+  const origin = typeof window !== "undefined" ? window.location.origin : "";
+  const logoSrc = cert.issuerBrand.logoUrl ? resolveUploadUrl(cert.issuerBrand.logoUrl) : `${origin}/saampark-logo.png`;
   const stampSrc = cert.issuerBrand.companyStampUrl ? resolveUploadUrl(cert.issuerBrand.companyStampUrl) : "";
   const sigSrc = cert.issuerBrand.signatureImageUrl ? resolveUploadUrl(cert.issuerBrand.signatureImageUrl) : "";
   const branchLine = [cert.branch?.name, cert.branch?.city, cert.branch?.state].filter(Boolean).join(" • ");
@@ -467,20 +468,11 @@ export function CertificatePrintModal({ id, onClose }: { id: string | null; onCl
 
               <div className="relative z-10 flex flex-wrap items-center justify-between gap-4 border-b border-[#e5d5ad] pb-4">
                 <div className="flex items-center gap-3">
-                  {cert.issuerBrand.logoUrl ? (
-                    <img
-                      src={resolveUploadUrl(cert.issuerBrand.logoUrl)}
-                      alt={cert.issuerBrand.companyName}
-                      className="h-12 max-w-[140px] object-contain"
-                    />
-                  ) : (
-                    <div
-                      style={{ backgroundColor: cert.issuerBrand.accentColorHex || "#0f2347" }}
-                      className="w-12 h-12 rounded-sm text-white flex items-center justify-center shadow-sm"
-                    >
-                      <Award size={26} />
-                    </div>
-                  )}
+                  <img
+                    src={cert.issuerBrand.logoUrl ? resolveUploadUrl(cert.issuerBrand.logoUrl) : "/saampark-logo.png"}
+                    alt={cert.issuerBrand.companyName}
+                    className="h-12 max-w-[140px] object-contain"
+                  />
                   <div>
                     <p className="text-sm sm:text-base font-black uppercase tracking-wider text-[#0f2347]">
                       {cert.issuerBrand.companyName}

@@ -107,7 +107,7 @@ export function wrapSaamparkEmailHtml(params: {
   logoSrc?: string;
 }) {
   const co = params.companyName || "Saampark Technology & Research Private Limited";
-  const support = params.supportEmail || "info@saamparktechnology.com";
+  const support = "support@saampark.com";
   const logoSrc = params.logoSrc || "https://crm.saamparktechnology.com/saampark-logo.png";
   const subLower = params.subject.toLowerCase();
 
@@ -253,7 +253,7 @@ export function wrapSaamparkEmailHtml(params: {
           <tr>
             <td style="background:#0f172a;padding:16px 28px;text-align:center;font-size:11.5px;color:#94a3b8;">
               <div style="color:#e2e8f0;font-weight:700;">${co}${params.branchLabel ? ` • ${params.branchLabel}` : ""}</div>
-              <div style="margin-top:4px;">Support: <a href="mailto:${support}" style="color:#60a5fa;text-decoration:none;">${support}</a> • <a href="https://crm.saamparktechnology.com" style="color:#60a5fa;text-decoration:none;">crm.saamparktechnology.com</a></div>
+              <div style="margin-top:4px;">Support: <a href="mailto:${support}" style="color:#60a5fa;text-decoration:none;">${support}</a> • <a href="https://saamparktechnology.com" style="color:#60a5fa;text-decoration:none;">saamparktechnology.com</a></div>
             </td>
           </tr>
         </table>

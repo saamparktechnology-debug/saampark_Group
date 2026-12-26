@@ -468,8 +468,8 @@ export async function dispatchTenantEmail(
           branchLabel,
           subject: input.subject,
           bodyHtml: input.html,
-          supportEmail: settings?.primaryEmail || cfg.fromEmail,
-          websiteUrl: settings?.website,
+          supportEmail: "support@saampark.com",
+          websiteUrl: "https://saamparktechnology.com",
           templateCode: input.templateCode,
           logoSrc: imgSrc,
         });
