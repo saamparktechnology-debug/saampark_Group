@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { Copy, ExternalLink, Printer, Send } from "lucide-react";
+import { Copy, Edit3, ExternalLink, Printer, Send } from "lucide-react";
 import { toast } from "sonner";
 import { AppPopup } from "@/common/components/AppPopup";
 import { DocumentPreviewSkeleton } from "@/common/components/Skeleton";
@@ -12,7 +12,15 @@ import { buildInvoicePrintHtml, InvoiceDocumentView } from "@/features/invoices/
 import type { InvoiceRecord } from "@/features/invoices/schemas/invoice.schema";
 import { useQuotationById, useSendQuotationEmail } from "../hooks/useQuotations";
 
-export function QuotationPreviewModal({ id, onClose }: { id: string | null; onClose: () => void }) {
+export function QuotationPreviewModal({
+  id,
+  onClose,
+  onEdit,
+}: {
+  id: string | null;
+  onClose: () => void;
+  onEdit?: (id: string) => void;
+}) {
   const { data: q, isLoading } = useQuotationById(id);
   const sendMut = useSendQuotationEmail();
 
@@ -36,13 +44,13 @@ export function QuotationPreviewModal({ id, onClose }: { id: string | null; onCl
       subBranch?: InvoiceRecord["subBranch"];
       client?: InvoiceRecord["client"];
       lead?: { id: string; businessName: string; phone?: string | null; email?: string | null; address?: string | null; city?: string | null; state?: string | null; pincode?: string | null; gstin?: string | null } | null;
-      createdAt?: string; subtotal?: number | string; discountAmount?: number | string; taxTotal?: number | string; termsNotes?: string | null;
+      createdAt?: string; subtotal?: number | string; discountAmount?: number | string; taxAmount?: number | string; taxTotal?: number | string; termsNotes?: string | null;
       items: Array<{ id: string; description: string; durationCycles: number; unitPrice: number | string; gstRate?: number | string; lineTotal: number | string; service?: { id: string; name: string; hsnSacCode?: string | null; category?: { name: string } | null } | null }>;
     };
     const isGst = q.billingType === "GST";
     const baseTheme = resolveBillingThemeConfig(isGst, isGst ? raw.billingProfile?.gstThemeConfigJson : raw.billingProfile?.nonGstThemeConfigJson);
     const quoteTheme = { ...baseTheme, documentTitle: q.docType === "ESTIMATE" ? "ESTIMATE" : "QUOTATION", schemeLabel: q.docType === "ESTIMATE" ? "Project Estimate" : isGst ? "GST Proposal" : "Commercial Proposal", showSplitSchedule: false, showReceiptsTable: false };
-    const taxTotal = Number(raw.taxTotal || 0);
+    const taxTotal = Number(raw.taxAmount ?? raw.taxTotal ?? 0);
     const party = raw.client ? raw.client : raw.lead ? { id: raw.lead.id, companyName: raw.lead.businessName, phone: raw.lead.phone, email: raw.lead.email, billingAddress: raw.lead.address, city: raw.lead.city, state: raw.lead.state, pincode: raw.lead.pincode, gstin: raw.lead.gstin } : null;
 
     const record: InvoiceRecord = {
@@ -75,6 +83,9 @@ export function QuotationPreviewModal({ id, onClose }: { id: string | null; onCl
       footer={
         q && adapted ? (
           <>
+            {onEdit && (
+              <Button variant="secondary" size="sm" onClick={() => onEdit(q.id)}><Edit3 size={13} /> Edit / Revise</Button>
+            )}
             <Button variant="secondary" size="sm" onClick={copyActionLink}><Copy size={13} /> Copy Client Link</Button>
             <Button variant="secondary" size="sm" onClick={() => window.open(`/proposals/${encodeURIComponent(q.publicActionToken)}`, "_blank", "noopener,noreferrer")}><ExternalLink size={13} /> Open Client Page</Button>
             <Button variant="secondary" size="sm" onClick={handleSend} isLoading={sendMut.isPending}><Send size={13} /> Email Proposal</Button>
