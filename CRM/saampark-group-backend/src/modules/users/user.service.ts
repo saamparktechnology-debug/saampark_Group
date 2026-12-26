@@ -229,18 +229,28 @@ export async function createCompanyUserInternal(input: {
     description: `Provisioned company-scoped user ${user.email} for ${company.code} as ${role.name} (GroupPanel=${Boolean(input.canAccessGroupPanel)})`,
   });
 
-  const portalUrl = "https://crm.saamparktechnology.com";
+  const portalUrl = "https://crm.saamparktechnology.com/login";
   void sendGroupEmail({
     to: user.email,
     subject: `Welcome to ${company.name} — Your CRM Account Credentials`,
-    html: `<p>Hello <strong>${user.fullName}</strong>,</p>
-      <p>Your CRM account under <strong>${company.name}</strong> has been created with the role <strong>${role.name}</strong>.</p>
-      <table role="presentation" style="width:100%;border-collapse:collapse;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;margin:14px 0;">
-        <tr><td style="padding:10px 14px;font-size:13px;"><b>Login Portal:</b> <a href="${portalUrl}" style="color:#1d4ed8;">${portalUrl}</a></td></tr>
-        <tr><td style="padding:10px 14px;font-size:13px;border-top:1px solid #e2e8f0;"><b>Email:</b> ${user.email}</td></tr>
-        <tr><td style="padding:10px 14px;font-size:13px;border-top:1px solid #e2e8f0;"><b>Password:</b> <code style="background:#e2e8f0;padding:2px 6px;border-radius:4px;">${input.password}</code></td></tr>
-      </table>
-      <p style="font-size:12.5px;color:#475569;">Please sign in and update your password after your first login.</p>`,
+    html: `<p style="margin-top:0;">Hello <strong>${user.fullName}</strong>, welcome aboard! Your workspace account under <strong>${company.name}</strong> is ready.</p>
+      <div style="background:#f8fafc;border:1px solid #cbd5e1;border-left:5px solid #1d4ed8;border-radius:12px;padding:16px 18px;margin:16px 0;box-shadow:0 8px 20px rgba(15,23,42,0.06);">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="font-size:13px;">
+          <tr><td style="padding:5px 0;color:#64748b;width:34%;font-weight:700;">Assigned Role</td><td style="padding:5px 0;font-weight:800;color:#1d4ed8;">${role.name}</td></tr>
+          <tr><td style="padding:5px 0;color:#64748b;font-weight:700;">Login Portal</td><td style="padding:5px 0;"><a href="${portalUrl}" style="color:#1d4ed8;font-weight:700;text-decoration:none;">crm.saamparktechnology.com/login</a></td></tr>
+          <tr><td style="padding:5px 0;color:#64748b;font-weight:700;">Email ID</td><td style="padding:5px 0;font-weight:700;color:#0f2347;">${user.email}</td></tr>
+          <tr><td style="padding:5px 0;color:#64748b;font-weight:700;">Temp Password</td><td style="padding:5px 0;"><span style="display:inline-block;background:#0f2347;color:#ffffff;padding:3px 10px;border-radius:6px;font-family:monospace;font-weight:700;">${input.password}</span></td></tr>
+        </table>
+      </div>
+      <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:12px 16px;font-size:12.5px;color:#1e3a8a;margin-bottom:18px;">
+        <div style="font-weight:800;margin-bottom:4px;">Quick Start Checklist:</div>
+        <div>1. Sign in using the portal button below.</div>
+        <div>2. Complete your Profile &amp; KYC verification in the top-right menu.</div>
+        <div>3. Update your temporary password for security.</div>
+      </div>
+      <div style="text-align:center;">
+        <a href="${portalUrl}" style="display:inline-block;background:#2563eb;color:#ffffff;text-decoration:none;padding:12px 26px;border-radius:10px;font-weight:800;font-size:13.5px;border-bottom:4px solid #1e40af;box-shadow:0 8px 18px rgba(37,99,235,0.28);">Launch CRM Workspace →</a>
+      </div>`,
     text: `Welcome to ${company.name}, ${user.fullName}! Role: ${role.name} | Portal: ${portalUrl} | Email: ${user.email} | Password: ${input.password}`,
   });
 
@@ -350,16 +360,23 @@ export async function createUser(
   void sendGroupEmail({
     to: user.email,
     subject: `Welcome to Saampark CRM — Your Account Credentials`,
-    html: `<div style="font-family:sans-serif;padding:16px;border:1px solid #e2e8f0;border-radius:8px;max-width:540px;">
-      <h2 style="color:#0f2347;">Welcome to Saampark CRM, ${user.fullName}!</h2>
-      <p>Your account has been created. You can log in directly using the credentials below:</p>
-      <ul>
-        <li><b>Login URL:</b> <a href="${portalUrl}">${portalUrl}</a></li>
-        <li><b>Email:</b> ${user.email}</li>
-        <li><b>Password:</b> ${input.password}</li>
-      </ul>
-      <p>Please keep these credentials safe and update your password after logging in.</p>
-    </div>`,
+    html: `<p style="margin-top:0;">Hello <strong>${user.fullName}</strong>, welcome aboard! Your Saampark CRM workspace account is ready.</p>
+      <div style="background:#f8fafc;border:1px solid #cbd5e1;border-left:5px solid #1d4ed8;border-radius:12px;padding:16px 18px;margin:16px 0;box-shadow:0 8px 20px rgba(15,23,42,0.06);">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="font-size:13px;">
+          <tr><td style="padding:5px 0;color:#64748b;width:34%;font-weight:700;">Login URL</td><td style="padding:5px 0;"><a href="${portalUrl}" style="color:#1d4ed8;font-weight:700;text-decoration:none;">${portalUrl.replace(/^https?:\/\//, "")}</a></td></tr>
+          <tr><td style="padding:5px 0;color:#64748b;font-weight:700;">Email ID</td><td style="padding:5px 0;font-weight:700;color:#0f2347;">${user.email}</td></tr>
+          <tr><td style="padding:5px 0;color:#64748b;font-weight:700;">Temp Password</td><td style="padding:5px 0;"><span style="display:inline-block;background:#0f2347;color:#ffffff;padding:3px 10px;border-radius:6px;font-family:monospace;font-weight:700;">${input.password}</span></td></tr>
+        </table>
+      </div>
+      <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:12px 16px;font-size:12.5px;color:#1e3a8a;margin-bottom:18px;">
+        <div style="font-weight:800;margin-bottom:4px;">Quick Start Checklist:</div>
+        <div>1. Sign in using the button below.</div>
+        <div>2. Complete your Profile &amp; KYC verification.</div>
+        <div>3. Change your temporary password after first login.</div>
+      </div>
+      <div style="text-align:center;">
+        <a href="${portalUrl}" style="display:inline-block;background:#2563eb;color:#ffffff;text-decoration:none;padding:12px 26px;border-radius:10px;font-weight:800;font-size:13.5px;border-bottom:4px solid #1e40af;box-shadow:0 8px 18px rgba(37,99,235,0.28);">Launch CRM Workspace →</a>
+      </div>`,
     text: `Welcome to Saampark CRM, ${user.fullName}! Login URL: ${portalUrl} | Email: ${user.email} | Password: ${input.password}`,
   });
 

@@ -79,7 +79,8 @@ function wrapSaamparkTenantEmailHtml(params: {
 
   const isBirthday = code.includes("BIRTHDAY") || subLower.includes("birthday");
   const isReminder = code.includes("REMINDER") || subLower.includes("due reminder") || subLower.includes("overdue");
-  const isInvoice = code.includes("INVOICE") || code.includes("RECEIPT") || subLower.includes("invoice");
+  const isReceipt = code.includes("RECEIPT") || subLower.includes("payment receipt") || subLower.includes("payment received");
+  const isInvoice = !isReceipt && (code.includes("INVOICE") || subLower.includes("invoice"));
   const isProposal = code.includes("PROPOSAL") || code.includes("QUOTATION") || subLower.includes("proposal");
   const isOtp = code.includes("OTP") || subLower.includes("otp");
   const isWelcome = code.includes("WELCOME") || subLower.includes("welcome");
@@ -93,6 +94,53 @@ function wrapSaamparkTenantEmailHtml(params: {
   const branchPillDark = params.branchLabel
     ? `<div style="margin-top:6px;display:inline-block;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,0.16);border:1px solid rgba(255,255,255,0.3);color:#f0f9ff;font-size:10.5px;font-weight:700;">Branch: ${params.branchLabel}</div>`
     : "";
+
+  if (isReceipt) {
+    // Layout R: Confirmed Payment Receipt (Emerald-Green 3D Verified Receipt Card)
+    return `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /></head>
+<body style="margin:0;padding:0;background:#ecfdf5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0f172a;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:linear-gradient(180deg,#d1fae5 0%,#f0fdf4 100%);padding:30px 12px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:610px;background:#ffffff;border-radius:20px;overflow:hidden;border:1px solid #a7f3d0;border-bottom:5px solid #059669;box-shadow:0 22px 48px rgba(5,150,105,0.16);">
+          <tr>
+            <td style="background:linear-gradient(135deg,#064e3b 0%,#047857 55%,#10b981 100%);padding:24px 28px;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                <tr>
+                  <td valign="middle" style="width:52px;"><img src="${logoSrc}" alt="Saampark" style="height:44px;width:auto;display:block;" /></td>
+                  <td valign="middle" style="padding-left:12px;">
+                    <div style="font-size:10px;font-weight:800;letter-spacing:0.16em;text-transform:uppercase;color:#a7f3d0;">✓ Payment Confirmed</div>
+                    <div style="color:#ffffff;font-size:14px;font-weight:800;text-transform:uppercase;margin-top:2px;">${params.companyName}</div>
+                    ${branchPillDark}
+                  </td>
+                  <td align="right" valign="middle">
+                    <span style="display:inline-block;background:#ffffff;color:#047857;padding:6px 12px;border-radius:999px;font-size:10px;font-weight:900;letter-spacing:0.08em;text-transform:uppercase;box-shadow:0 4px 10px rgba(0,0,0,0.18);">Receipt</span>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:26px 28px 22px;font-size:14px;line-height:1.65;color:#1e293b;">
+              <div style="font-size:18px;font-weight:800;color:#064e3b;margin-bottom:14px;">${params.subject}</div>
+              ${params.bodyHtml}
+            </td>
+          </tr>
+          <tr>
+            <td style="background:#f0fdf4;border-top:1px solid #d1fae5;padding:15px 28px;text-align:center;font-size:11.5px;color:#047857;">
+              <div style="font-weight:700;">${params.companyName}${params.branchLabel ? ` • ${params.branchLabel}` : ""}</div>
+              <div style="margin-top:4px;">Accounts Support: <a href="mailto:${params.supportEmail}" style="color:#047857;text-decoration:none;font-weight:700;">${params.supportEmail}</a> • <a href="${site}" style="color:#047857;text-decoration:none;font-weight:700;">${site.replace(/^https?:\/\//i, "")}</a></div>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+  }
 
   if (isInvoice) {
     // Layout A: Accounting Statement (White top bar, transparent logo left, 3D Teal Stamp right)

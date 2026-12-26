@@ -276,6 +276,18 @@ export const sendQuotations = asyncHandler(async (req, res) => {
     proposalUrl: proposalLink,
   });
 
+  const qItemRows = q.items
+    .map(
+      (it, idx) =>
+        `<tr>
+          <td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;color:#64748b;">${idx + 1}</td>
+          <td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;font-weight:600;color:#0f172a;">${it.description}</td>
+          <td align="center" style="padding:8px 10px;border-bottom:1px solid #e2e8f0;color:#475569;">${it.durationCycles ?? 1}x ${it.billingCycle || ""}</td>
+          <td align="right" style="padding:8px 10px;border-bottom:1px solid #e2e8f0;font-weight:700;color:#1e1b4b;">₹${Number(it.lineTotal).toLocaleString("en-IN")}</td>
+        </tr>`
+    )
+    .join("");
+
   const mail = await dispatchTenantEmail(req.tenantDb, {
     branchId: q.branchId,
     subBranchId: q.subBranchId,
@@ -284,12 +296,19 @@ export const sendQuotations = asyncHandler(async (req, res) => {
     recipientName: q.client?.primaryContact || q.lead?.primaryContact,
     subject: `Proposal ${q.quotationNo} — ₹${Number(q.grandTotal).toLocaleString("en-IN")}`,
     html: `<p style="margin-top:0;">Dear <strong>${q.client?.primaryContact || q.lead?.primaryContact || "Client"}</strong>,</p>
-      <p>Please review your customized proposal <strong>${q.quotationNo}</strong> (PDF attached):</p>
+      <p>Thank you for your interest. Please review your customized proposal <strong>${q.quotationNo}</strong> (Executive A4 PDF attached):</p>
       <div style="margin:16px 0;padding:18px 20px;background:linear-gradient(135deg,#eef2ff 0%,#f5f3ff 100%);border:1px solid #c7d2fe;border-bottom:4px solid #6d28d9;border-radius:14px;text-align:center;box-shadow:0 10px 24px rgba(109,40,217,0.10);">
-        <div style="font-size:11px;color:#5b21b6;font-weight:800;letter-spacing:0.12em;text-transform:uppercase;">Quoted Investment</div>
+        <div style="font-size:11px;color:#5b21b6;font-weight:800;letter-spacing:0.12em;text-transform:uppercase;">Quoted Investment (${q.billingType})</div>
         <div style="font-size:28px;font-weight:900;color:#1e1b4b;margin-top:4px;">₹${Number(q.grandTotal).toLocaleString("en-IN")}</div>
-        <div style="font-size:12px;color:#4338ca;margin-top:4px;">Valid until ${String(q.validUntil).slice(0, 10)}</div>
+        <div style="font-size:12px;color:#4338ca;margin-top:4px;">Proposal No: <b>${q.quotationNo}</b> • Valid Until: <b>${String(q.validUntil).slice(0, 10)}</b></div>
       </div>
+      ${qItemRows ? `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;font-size:12.5px;margin-bottom:14px;border:1px solid #e2e8f0;border-radius:8px;overflow:hidden;"><tr style="background:#312e81;color:#ffffff;"><th align="left" style="padding:8px 10px;">#</th><th align="left" style="padding:8px 10px;">Service / Scope</th><th align="center" style="padding:8px 10px;">Cycle</th><th align="right" style="padding:8px 10px;">Total</th></tr>${qItemRows}</table>` : ""}
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 14px;font-size:12.5px;margin-bottom:16px;">
+        <tr><td style="padding:3px 0;color:#64748b;">Subtotal</td><td align="right" style="font-weight:700;">₹${Number(q.subtotal).toLocaleString("en-IN")}</td></tr>
+        ${Number(q.discountAmount || 0) > 0 ? `<tr><td style="padding:3px 0;color:#059669;">Discount</td><td align="right" style="font-weight:700;color:#059669;">- ₹${Number(q.discountAmount).toLocaleString("en-IN")}</td></tr>` : ""}
+        ${Number(q.taxAmount || 0) > 0 ? `<tr><td style="padding:3px 0;color:#64748b;">GST / Tax</td><td align="right" style="font-weight:700;">₹${Number(q.taxAmount).toLocaleString("en-IN")}</td></tr>` : ""}
+      </table>
+      ${q.termsNotes ? `<p style="font-size:12px;color:#475569;background:#f8fafc;padding:10px 12px;border-left:3px solid #6d28d9;border-radius:6px;"><b>Terms:</b> ${q.termsNotes}</p>` : ""}
       <div style="text-align:center;margin-top:18px;">
         <a href="${proposalLink}" style="display:inline-block;background:#6d28d9;color:#ffffff;text-decoration:none;padding:12px 26px;border-radius:10px;font-weight:800;font-size:13.5px;border-bottom:4px solid #4c1d95;box-shadow:0 8px 18px rgba(109,40,217,0.28);">View, Accept or Request Revision →</a>
       </div>`,
