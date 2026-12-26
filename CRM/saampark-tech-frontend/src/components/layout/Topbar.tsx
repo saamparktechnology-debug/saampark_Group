@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useIsFetching, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTheme } from "next-themes";
-import { Bell, Building2, CalendarRange, ChevronDown, ExternalLink, GitBranch, Lock, LogOut, Menu, RefreshCw, Search, Settings, ShieldCheck, UserCircle2 } from "lucide-react";
+import { Bell, Building2, CalendarRange, ChevronDown, ExternalLink, GitBranch, Lock, LogOut, Menu, Palette, RefreshCw, Search, Settings, ShieldCheck, UserCircle2 } from "lucide-react";
 import { toast } from "sonner";
 import { apiClient } from "@/common/utility/apiClient";
 import { useIsMobile } from "@/common/hooks/useIsMobile";
@@ -395,24 +395,24 @@ export function Topbar() {
             </button>
 
             {profileOpen && (
-              <div className="absolute right-0 top-full mt-2 w-60 bg-surface border border-border rounded-xl shadow-2xl z-50 overflow-hidden text-xs">
-                <div className="px-3.5 py-2.5 bg-muted/50 border-b border-border">
+              <div className="absolute right-0 top-full mt-2 w-60 bg-surface border border-border rounded-2xl shadow-2xl z-50 overflow-hidden text-xs">
+                <div className="px-3.5 py-2.5 bg-muted/50 border-b border-border space-y-0.5">
                   <p className="font-extrabold text-foreground truncate">{user?.fullName}</p>
                   <p className="text-[11px] text-muted-foreground truncate">{user?.email}</p>
                   {activeRole?.name && (
-                    <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[10px] font-bold">
+                    <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-primary/15 text-primary text-[10px] font-bold">
                       {activeRole.name}
                     </span>
                   )}
                 </div>
 
-                <div className="p-1.5 space-y-0.5">
+                <div className="p-2 space-y-1">
                   <Link
                     href={user?.linkedClientId ? `/clients/${user.linkedClientId}` : "/my-profile"}
                     onClick={() => setProfileOpen(false)}
-                    className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg hover:bg-surface-hover font-semibold text-foreground"
+                    className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg hover:bg-surface-hover font-semibold text-foreground transition-colors"
                   >
-                    <UserCircle2 size={15} className="text-blue-600" />
+                    <UserCircle2 size={15} className="text-blue-500 shrink-0" />
                     <span>My Profile &amp; KYC</span>
                   </Link>
 
@@ -420,9 +420,9 @@ export function Topbar() {
                     <Link
                       href="/kyc-verification"
                       onClick={() => setProfileOpen(false)}
-                      className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg hover:bg-surface-hover font-semibold text-foreground"
+                      className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg hover:bg-surface-hover font-semibold text-foreground transition-colors"
                     >
-                      <ShieldCheck size={15} className="text-emerald-600" />
+                      <ShieldCheck size={15} className="text-emerald-500 shrink-0" />
                       <span>Team KYC Verification</span>
                     </Link>
                   )}
@@ -431,33 +431,36 @@ export function Topbar() {
                     <Link
                       href="/settings"
                       onClick={() => setProfileOpen(false)}
-                      className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg hover:bg-surface-hover font-semibold text-foreground"
+                      className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg hover:bg-surface-hover font-semibold text-foreground transition-colors"
                     >
-                      <Settings size={15} className="text-slate-500" />
+                      <Settings size={15} className="text-slate-400 shrink-0" />
                       <span>Company Settings</span>
                     </Link>
                   )}
 
                   {mounted && (
-                    <div className="flex items-center justify-between px-2.5 py-2 rounded-lg">
-                      <span className="font-semibold text-foreground">Appearance</span>
+                    <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-muted/40 border border-border/60">
+                      <span className="flex items-center gap-2.5 font-semibold text-foreground">
+                        <Palette size={15} className="text-indigo-400 shrink-0" />
+                        <span>Appearance</span>
+                      </span>
                       <button
                         type="button"
                         role="switch"
                         aria-checked={resolvedTheme === "dark"}
                         aria-label="Toggle theme"
                         onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
-                        className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition-colors duration-300 cursor-pointer ${
+                        className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition-all duration-300 cursor-pointer ${
                           resolvedTheme === "dark"
-                            ? "bg-slate-800 border border-slate-700 shadow-[inset_0_2px_4px_rgba(0,0,0,0.65)]"
-                            : "bg-slate-200/90 border border-slate-300/80 shadow-[inset_0_2px_4px_rgba(15,23,42,0.16)]"
+                            ? "bg-slate-950 border border-slate-500/70 shadow-[inset_0_2px_6px_rgba(0,0,0,0.9)]"
+                            : "bg-slate-200 border border-slate-300 shadow-[inset_0_2px_4px_rgba(15,23,42,0.18)]"
                         }`}
                       >
                         <span
                           className={`inline-block h-4.5 w-4.5 rounded-full transition-transform duration-300 ${
                             resolvedTheme === "dark"
-                              ? "translate-x-5 bg-gradient-to-br from-slate-500 to-slate-700 shadow-[0_2px_5px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.2)]"
-                              : "translate-x-0 bg-gradient-to-br from-white to-slate-100 shadow-[0_2px_5px_rgba(15,23,42,0.22),inset_0_1px_0_rgba(255,255,255,1)]"
+                              ? "translate-x-5 bg-gradient-to-br from-indigo-400 to-blue-600 shadow-[0_0_10px_rgba(99,102,241,0.7),inset_0_1px_0_rgba(255,255,255,0.45)]"
+                              : "translate-x-0 bg-gradient-to-br from-white to-slate-100 shadow-[0_2px_6px_rgba(15,23,42,0.28),inset_0_1px_0_rgba(255,255,255,1)]"
                           }`}
                         />
                       </button>
@@ -465,16 +468,16 @@ export function Topbar() {
                   )}
                 </div>
 
-                <div className="p-1.5 border-t border-border bg-muted/30">
+                <div className="p-2 border-t border-border bg-muted/30">
                   <button
                     type="button"
                     onClick={() => {
                       setProfileOpen(false);
                       void handleLogout();
                     }}
-                    className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 font-bold cursor-pointer"
+                    className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-rose-500/12 hover:bg-rose-500/22 border border-rose-500/30 text-rose-600 dark:text-rose-400 font-bold shadow-xs transition-all cursor-pointer"
                   >
-                    <LogOut size={15} />
+                    <LogOut size={14} />
                     <span>Logout</span>
                   </button>
                 </div>
