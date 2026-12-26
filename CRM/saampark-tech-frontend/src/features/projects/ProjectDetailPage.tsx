@@ -91,7 +91,7 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
   const { data: users = [] } = useQuery({
     queryKey: ["rbac-users"],
     enabled: isAdmin,
-    queryFn: async () => (await apiClient.get<Array<{ id: string; fullName: string; email: string }>>("/api/rbac/users", { all: "true" })).data,
+    queryFn: async () => (await apiClient.get<Array<{ id: string; fullName: string; email: string; isSuperAdmin?: boolean; employeeProfile?: { department?: { name: string } | null; designation?: { name: string } | null } | null }>>("/api/rbac/users", { all: "true" })).data,
   });
   const { data: teams = [] } = useQuery({
     queryKey: ["rbac-teams"],
@@ -149,7 +149,32 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
   const totalDue = invoices.reduce((s, i) => s + Number(i.balanceDue), 0);
   const canMarkCompleted = project.status !== "COMPLETED" && (milestones.length === 0 || pendingMilestones === 0);
 
-  const userOptions = users.map((u) => ({ value: u.id, label: u.fullName, subtitle: u.email }));
+  const deptBadgeClass = (dept?: string | null) => {
+    const d = (dept || "").toLowerCase();
+    if (/dev|tech|eng|software|web|app|it/.test(d)) return "bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800";
+    if (/market|seo|smm|ads|social|growth/.test(d)) return "bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-950/60 dark:text-purple-300 dark:border-purple-800";
+    if (/sales|bd|business/.test(d)) return "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800";
+    if (/design|creative|video|ui|ux|media/.test(d)) return "bg-pink-50 text-pink-700 border-pink-200 dark:bg-pink-950/60 dark:text-pink-300 dark:border-pink-800";
+    if (/account|finance|bill/.test(d)) return "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800";
+    if (/hr|human|admin|oper/.test(d)) return "bg-teal-50 text-teal-700 border-teal-200 dark:bg-teal-950/60 dark:text-teal-300 dark:border-teal-800";
+    if (/legal|compliance/.test(d)) return "bg-cyan-50 text-cyan-700 border-cyan-200 dark:bg-cyan-950/60 dark:text-cyan-300 dark:border-cyan-800";
+    if (/super\s*admin/.test(d)) return "bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-950/60 dark:text-sky-300 dark:border-sky-800";
+    return "bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700";
+  };
+
+  const userOptions = users.map((u) => {
+    const deptLabel =
+      u.employeeProfile?.department?.name ||
+      u.employeeProfile?.designation?.name ||
+      (u.isSuperAdmin ? "Super Admin" : undefined);
+    return {
+      value: u.id,
+      label: u.fullName,
+      subtitle: u.email,
+      badge: deptLabel,
+      badgeClassName: deptBadgeClass(deptLabel),
+    };
+  });
   const teamOptions = teams.map((t) => ({ value: t.id, label: t.name }));
 
   const handleAddMilestone = async (e: FormEvent) => {

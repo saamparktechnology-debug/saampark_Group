@@ -10,6 +10,7 @@ export interface SearchableOption {
   label: string;
   subtitle?: string;
   badge?: string;
+  badgeClassName?: string;
   searchKeywords?: string;
 }
 
@@ -217,7 +218,12 @@ export function SearchableSelect({
                         <div className="flex items-center gap-1.5">
                           <span className="truncate">{opt.label}</span>
                           {opt.badge && (
-                            <span className="px-1.5 py-0.5 rounded-sm bg-muted border border-border text-[10px] font-semibold text-muted-foreground shrink-0">
+                            <span
+                              className={cn(
+                                "px-1.5 py-0.5 rounded-sm border text-[10px] font-semibold shrink-0",
+                                opt.badgeClassName || "bg-muted border-border text-muted-foreground"
+                              )}
+                            >
                               {opt.badge}
                             </span>
                           )}

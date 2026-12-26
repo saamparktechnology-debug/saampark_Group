@@ -81,7 +81,7 @@ export const listUsers = asyncHandler(async (req, res) => {
       where,
       include: {
         branchAccess: { include: { branch: { select: { id: true, branchCode: true, name: true } }, subBranch: { select: { id: true, subBranchCode: true, name: true } } }, orderBy: [{ isDefault: "desc" }] },
-        employeeProfile: { select: { id: true, employeeCode: true, employeeCategory: true, workMode: true, branchId: true, subBranchId: true, dateOfBirth: true, kycStatus: true, kycRejectionReason: true, panNumber: true, aadhaarMasked: true, bankName: true, bankBranchName: true, bankAccountHolderName: true, bankIfsc: true, employmentType: true, departmentId: true, designationId: true, shiftId: true, dateOfJoining: true, documents: { select: { id: true, docType: true, title: true, fileUrl: true, verificationStatus: true } } } },
+        employeeProfile: { select: { id: true, employeeCode: true, employeeCategory: true, workMode: true, branchId: true, subBranchId: true, dateOfBirth: true, kycStatus: true, kycRejectionReason: true, panNumber: true, aadhaarMasked: true, bankName: true, bankBranchName: true, bankAccountHolderName: true, bankIfsc: true, employmentType: true, departmentId: true, designationId: true, department: { select: { name: true } }, designation: { select: { name: true } }, shiftId: true, dateOfJoining: true, documents: { select: { id: true, docType: true, title: true, fileUrl: true, verificationStatus: true } } } },
         partnerProfile: { select: { id: true, partnerCode: true } },
         _count: { select: { permissionOverrides: true } },
       },
