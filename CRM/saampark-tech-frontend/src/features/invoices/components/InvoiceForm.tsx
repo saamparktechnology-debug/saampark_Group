@@ -237,7 +237,7 @@ export function InvoiceForm({
     return uniq.map((c) => ({ value: c, label: c }));
   }, [postOffices, instantClient.city, instantClient.district]);
 
-  const { control, register, handleSubmit, reset, watch, setValue } = useForm<InvoiceFormValues>({
+  const { control, register, handleSubmit, reset, watch, setValue, getValues } = useForm<InvoiceFormValues>({
     resolver: zodResolver(invoiceSchema),
     defaultValues: makeInvoiceDefaults(),
   });
@@ -251,6 +251,28 @@ export function InvoiceForm({
 
   const sourceType = watch("sourceType");
   const billingType = watch("billingType");
+  const primaryCategoryId = watch("primaryCategoryId");
+
+  const resolvedCategoryHsn = useMemo(() => {
+    const cat = categories.find((c) => c.id === primaryCategoryId);
+    if (!cat) return "998314";
+    const slugOrName = `${cat.slug} ${cat.name}`.toLowerCase();
+    if (/digital\s*marketing|seo|smm|ads|social\s*media/.test(slugOrName)) return "998365";
+    if (/domain|cloud|hosting|server/.test(slugOrName) && !/maintenance/.test(slugOrName)) return "998315";
+    if (/maintenance/.test(slugOrName)) return "998316";
+    if (/legal|compliance|tax|gst|itr|trademark|roc/.test(slugOrName)) return "998211";
+    return "998314";
+  }, [categories, primaryCategoryId]);
+
+  useEffect(() => {
+    if (!visible || !primaryCategoryId || billingType !== "GST") return;
+    const currentItems = getValues("items") || [];
+    currentItems.forEach((it, idx) => {
+      if (!it.serviceId) {
+        setValue(`items.${idx}.hsnSacCode`, resolvedCategoryHsn, { shouldDirty: true });
+      }
+    });
+  }, [visible, primaryCategoryId, billingType, resolvedCategoryHsn, setValue, getValues]);
   const profileId = watch("billingProfileId");
   const clientId = watch("clientId");
   const projectId = watch("projectId") || "";
@@ -1234,7 +1256,7 @@ export function InvoiceForm({
             <Button
               size="sm"
               variant="secondary"
-              onClick={() => append({ ...emptyInvoiceItem, gstRate: billingType === "NON_GST" ? 0 : 18 })}
+              onClick={() => append({ ...emptyInvoiceItem, hsnSacCode: billingType === "NON_GST" ? "" : resolvedCategoryHsn, gstRate: billingType === "NON_GST" ? 0 : 18 })}
             >
               <Plus size={13} /> Add Line
             </Button>
