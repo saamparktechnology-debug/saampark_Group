@@ -111,9 +111,19 @@ export const create = asyncHandler(async (req, res) => {
   return sendSuccess(res, project, "Project created", 201);
 });
 
-// Assign User or Team
+// Assign User or Team (prevent duplicate active assignments)
 export const assign = asyncHandler(async (req, res) => {
   if (!req.body.userId && !req.body.teamId) throw new AppError(400, "Provide userId or teamId");
+  const existingActive = await req.tenantDb.projectAssignment.findFirst({
+    where: {
+      projectId: req.params.id,
+      isActive: true,
+      ...(req.body.userId ? { userId: req.body.userId } : { teamId: req.body.teamId }),
+    },
+  });
+  if (existingActive) {
+    throw new AppError(400, req.body.userId ? "This staff member is already assigned to this project" : "This team is already assigned to this project", "ALREADY_ASSIGNED");
+  }
   const assignment = await req.tenantDb.projectAssignment.create({
     data: {
       projectId: req.params.id,
@@ -893,7 +903,22 @@ export const getById = asyncHandler(async (req, res) => {
       milestones: { orderBy: { sortOrder: "asc" } },
       assignments: {
         include: {
-          user: { select: { id: true, fullName: true, email: true, avatarUrl: true } },
+          user: {
+            select: {
+              id: true,
+              fullName: true,
+              email: true,
+              avatarUrl: true,
+              isSuperAdmin: true,
+              employeeProfile: {
+                select: {
+                  department: { select: { name: true } },
+                  designation: { select: { title: true } },
+                  documents: { where: { docType: "PASSPORT_PHOTO" }, select: { fileUrl: true }, take: 1 },
+                },
+              },
+            },
+          },
           team: { select: { id: true, name: true } },
           unassignedBy: { select: { id: true, fullName: true, avatarUrl: true } },
         },

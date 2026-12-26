@@ -11,6 +11,7 @@ export interface SearchableOption {
   subtitle?: string;
   badge?: string;
   badgeClassName?: string;
+  avatarUrl?: string | null;
   searchKeywords?: string;
 }
 
@@ -214,23 +215,34 @@ export function SearchableSelect({
                           : "hover:bg-surface-hover text-foreground"
                       )}
                     >
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-1.5">
-                          <span className="truncate">{opt.label}</span>
-                          {opt.badge && (
-                            <span
-                              className={cn(
-                                "px-1.5 py-0.5 rounded-sm border text-[10px] font-semibold shrink-0",
-                                opt.badgeClassName || "bg-muted border-border text-muted-foreground"
-                              )}
-                            >
-                              {opt.badge}
+                      <div className="min-w-0 flex-1 flex items-center gap-2">
+                        {opt.avatarUrl !== undefined && (
+                          opt.avatarUrl ? (
+                            <img src={opt.avatarUrl} alt={opt.label} className="w-6 h-6 rounded-full object-cover border border-border shrink-0" />
+                          ) : (
+                            <span className="w-6 h-6 rounded-full bg-primary/15 text-primary text-[10px] font-bold flex items-center justify-center shrink-0">
+                              {opt.label.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase() || "").join("") || "?"}
                             </span>
+                          )
+                        )}
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-1.5">
+                            <span className="truncate">{opt.label}</span>
+                            {opt.badge && (
+                              <span
+                                className={cn(
+                                  "px-1.5 py-0.5 rounded-sm border text-[10px] font-semibold shrink-0",
+                                  opt.badgeClassName || "bg-muted border-border text-muted-foreground"
+                                )}
+                              >
+                                {opt.badge}
+                              </span>
+                            )}
+                          </div>
+                          {opt.subtitle && (
+                            <p className="text-[10.5px] text-muted-foreground truncate">{opt.subtitle}</p>
                           )}
                         </div>
-                        {opt.subtitle && (
-                          <p className="text-[10.5px] text-muted-foreground truncate">{opt.subtitle}</p>
-                        )}
                       </div>
                       {active && <Check size={13} className="text-primary shrink-0" />}
                     </button>

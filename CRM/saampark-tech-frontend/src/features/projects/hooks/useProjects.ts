@@ -21,7 +21,18 @@ export interface ProjectAssignmentItem {
   assignedAt: string;
   unassignedAt: string | null;
   unassignedReason: string | null;
-  user?: { id: string; fullName: string; email?: string; avatarUrl?: string | null } | null;
+  user?: {
+    id: string;
+    fullName: string;
+    email?: string;
+    avatarUrl?: string | null;
+    isSuperAdmin?: boolean;
+    employeeProfile?: {
+      department?: { name: string } | null;
+      designation?: { title: string } | null;
+      documents?: Array<{ fileUrl: string }>;
+    } | null;
+  } | null;
   team?: { id: string; name: string } | null;
   unassignedBy?: { id: string; fullName: string } | null;
 }

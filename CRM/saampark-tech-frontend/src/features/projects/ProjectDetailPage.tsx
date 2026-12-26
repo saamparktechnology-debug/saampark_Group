@@ -21,7 +21,7 @@ import {
   Users,
 } from "lucide-react";
 import { toast } from "sonner";
-import { apiClient } from "@/common/utility/apiClient";
+import { apiClient, resolveUploadUrl } from "@/common/utility/apiClient";
 import { KpiCard } from "@/common/components/KpiCard";
 import { DetailPageSkeleton } from "@/common/components/Skeleton";
 import { SearchableSelect } from "@/common/components/SearchableSelect";
@@ -91,7 +91,7 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
   const { data: users = [] } = useQuery({
     queryKey: ["rbac-users"],
     enabled: isAdmin,
-    queryFn: async () => (await apiClient.get<Array<{ id: string; fullName: string; email: string; isSuperAdmin?: boolean; employeeProfile?: { department?: { name: string } | null; designation?: { title: string } | null } | null }>>("/api/rbac/users", { all: "true" })).data,
+    queryFn: async () => (await apiClient.get<Array<{ id: string; fullName: string; email: string; avatarUrl?: string | null; isSuperAdmin?: boolean; employeeProfile?: { department?: { name: string } | null; designation?: { title: string } | null; documents?: Array<{ docType: string; fileUrl: string }> } | null }>>("/api/rbac/users", { all: "true" })).data,
   });
   const { data: teams = [] } = useQuery({
     queryKey: ["rbac-teams"],
@@ -139,7 +139,16 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
   const milestones = project.milestones ?? [];
   const doneMilestones = milestones.filter((m) => m.isCompleted).length;
   const pendingMilestones = milestones.length - doneMilestones;
-  const activeAssignments = project.assignments.filter((a) => a.isActive);
+  const rawActiveAssignments = project.assignments.filter((a) => a.isActive);
+  const seenAssignKeys = new Set<string>();
+  const activeAssignments = rawActiveAssignments.filter((a) => {
+    const key = a.user?.id ? `U:${a.user.id}` : a.team?.id ? `T:${a.team.id}` : a.id;
+    if (seenAssignKeys.has(key)) return false;
+    seenAssignKeys.add(key);
+    return true;
+  });
+  const assignedUserIds = new Set(activeAssignments.map((a) => a.user?.id).filter(Boolean) as string[]);
+  const assignedTeamIds = new Set(activeAssignments.map((a) => a.team?.id).filter(Boolean) as string[]);
   const pastAssignments = project.assignments.filter((a) => !a.isActive);
   const tasks = project.tasks ?? [];
   const invoices = project.invoices ?? [];
@@ -163,19 +172,25 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
   };
 
   const userOptions = users.map((u) => {
+    const dept = u.employeeProfile?.department?.name;
+    const desig = u.employeeProfile?.designation?.title;
     const deptLabel =
-      u.employeeProfile?.department?.name ||
-      u.employeeProfile?.designation?.title ||
-      (u.isSuperAdmin ? "Super Admin" : undefined);
+      dept && desig && dept.toLowerCase() !== desig.toLowerCase()
+        ? `${dept} • ${desig}`
+        : dept || desig || (u.isSuperAdmin ? "Super Admin" : undefined);
+    const photo = u.avatarUrl || u.employeeProfile?.documents?.find((d) => d.docType === "PASSPORT_PHOTO")?.fileUrl || null;
     return {
       value: u.id,
       label: u.fullName,
       subtitle: u.email,
       badge: deptLabel,
-      badgeClassName: deptBadgeClass(deptLabel),
+      badgeClassName: deptBadgeClass(dept || desig || (u.isSuperAdmin ? "Super Admin" : undefined)),
+      avatarUrl: photo ? resolveUploadUrl(photo) : null,
     };
   });
+  const assignableUserOptions = userOptions.filter((u) => !assignedUserIds.has(u.value));
   const teamOptions = teams.map((t) => ({ value: t.id, label: t.name }));
+  const assignableTeamOptions = teamOptions.filter((t) => !assignedTeamIds.has(t.value));
 
   const handleAddMilestone = async (e: FormEvent) => {
     e.preventDefault();
@@ -621,8 +636,8 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
             <h3 className="text-sm font-extrabold text-foreground">Assigned Team ({activeAssignments.length})</h3>
             {isAdmin && (
               <div className="space-y-2 p-2.5 rounded-sm bg-muted/30 border border-border">
-                <SearchableSelect options={userOptions} value={assignUserId} onChange={setAssignUserId} placeholder="Assign Staff Member..." />
-                <SearchableSelect options={teamOptions} value={assignTeamId} onChange={setAssignTeamId} placeholder="Or Assign Team Pod..." />
+                <SearchableSelect options={assignableUserOptions} value={assignUserId} onChange={setAssignUserId} placeholder="Assign Staff Member..." />
+                <SearchableSelect options={assignableTeamOptions} value={assignTeamId} onChange={setAssignTeamId} placeholder="Or Assign Team Pod..." />
                 <div className="flex gap-2">
                   <Input value={assignRole} onChange={(e) => setAssignRole(e.target.value)} placeholder="Role (e.g. Frontend Dev)" />
                   <Button size="sm" onClick={handleAssign} isLoading={assignMut.isPending}><UserPlus size={12} /> Assign</Button>
@@ -634,13 +649,28 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
               {activeAssignments.length === 0 ? (
                 <p className="text-xs text-amber-600 font-semibold">Unassigned — tickets will broadcast to fallback roles.</p>
               ) : (
-                activeAssignments.map((a) => (
-                  <div key={a.id} className="p-2 rounded-sm border border-border flex items-center justify-between gap-2 text-xs">
-                    <div className="min-w-0">
-                      {a.user ? <UserAvatar name={a.user.fullName} avatarUrl={a.user.avatarUrl} size="sm" /> : <p className="font-bold">Team: {a.team?.name}</p>}
-                      <p className="text-[10.5px] text-muted-foreground">{a.roleInProj || "Member"} • Assigned {new Date(a.assignedAt).toLocaleDateString("en-IN")}</p>
-                    </div>
-                    {isAdmin && (
+                activeAssignments.map((a) => {
+                  const uDept = a.user?.employeeProfile?.department?.name;
+                  const uDesig = a.user?.employeeProfile?.designation?.title;
+                  const uBadge =
+                    uDept && uDesig && uDept.toLowerCase() !== uDesig.toLowerCase()
+                      ? `${uDept} • ${uDesig}`
+                      : uDept || uDesig || (a.user?.isSuperAdmin ? "Super Admin" : null);
+                  const uPhoto = a.user?.avatarUrl || a.user?.employeeProfile?.documents?.[0]?.fileUrl || null;
+                  return (
+                    <div key={a.id} className="p-2 rounded-sm border border-border flex items-center justify-between gap-2 text-xs">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          {a.user ? <UserAvatar name={a.user.fullName} avatarUrl={uPhoto} size="sm" /> : <p className="font-bold">Team: {a.team?.name}</p>}
+                          {uBadge && (
+                            <span className={`px-1.5 py-0.5 rounded-sm border text-[10px] font-semibold ${deptBadgeClass(uDept || uDesig || (a.user?.isSuperAdmin ? "Super Admin" : undefined))}`}>
+                              {uBadge}
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-[10.5px] text-muted-foreground mt-0.5">{a.roleInProj || "Member"} • Assigned {new Date(a.assignedAt).toLocaleDateString("en-IN")}</p>
+                      </div>
+                      {isAdmin && (
                       <Button
                         size="sm"
                         variant="ghost"
@@ -651,7 +681,8 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
                       </Button>
                     )}
                   </div>
-                ))
+                  );
+                })
               )}
             </div>
 
