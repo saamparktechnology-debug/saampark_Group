@@ -879,33 +879,42 @@ export function buildInvoicePrintHtml(
   if (!theme.showGstin && theme.showMsme && bp?.msmeUdyamNo) regRow1.push({ label: "MSME", value: bp.msmeUdyamNo });
   const showMsmeSecondRow = theme.showGstin && Boolean(bp?.gstin) && theme.showMsme && Boolean(bp?.msmeUdyamNo);
 
-  const itemsHtml = invoice.items
-    .map((it, idx) => {
-      const rowTax = isGst
-        ? Number(it.cgstAmount || 0) + Number(it.sgstAmount || 0) + Number(it.igstAmount || 0)
-        : 0;
-      const hsnSub = !theme.showHsnColumn && isGst && it.hsnSacCode
-        ? `<div class="muted-mono">HSN/SAC: ${escapeHtml(it.hsnSacCode)}</div>`
-        : "";
-      const taxCell = theme.showTaxColumn
-        ? `<td class="right mono">${
-            isGst
-              ? `<div><b>${Number(it.gstRate)}%</b></div><div class="muted-sm">(${formatInr(rowTax)})</div>`
-              : `<span class="muted">₹0.00</span>`
-          }</td>`
-        : "";
-      return `<tr>
-        <td class="center mono muted">${idx + 1}</td>
-        <td><div class="bold">${escapeHtml(it.description)}</div>${hsnSub}</td>
-        ${isGst && theme.showHsnColumn ? `<td class="mono">${escapeHtml(it.hsnSacCode || "—")}</td>` : ""}
-        <td class="center mono">${it.quantity}</td>
-        <td class="center muted">${escapeHtml(resolveItemUnit(it))}</td>
-        <td class="right mono bold">${formatInr(it.unitRate)}</td>
-        ${taxCell}
-        <td class="right mono bold">${formatInr(it.totalAmount)}</td>
-      </tr>`;
-    })
-    .join("");
+  const ITEMS_PER_PAGE = 3;
+  const itemPages: Array<typeof invoice.items> = [];
+  for (let i = 0; i < invoice.items.length; i += ITEMS_PER_PAGE) {
+    itemPages.push(invoice.items.slice(i, i + ITEMS_PER_PAGE));
+  }
+  if (itemPages.length === 0) itemPages.push([]);
+  const totalPages = itemPages.length;
+
+  const renderItemsRows = (rows: typeof invoice.items, startIdx: number) =>
+    rows
+      .map((it, idx) => {
+        const rowTax = isGst
+          ? Number(it.cgstAmount || 0) + Number(it.sgstAmount || 0) + Number(it.igstAmount || 0)
+          : 0;
+        const hsnSub = !theme.showHsnColumn && isGst && it.hsnSacCode
+          ? `<div class="muted-mono">HSN/SAC: ${escapeHtml(it.hsnSacCode)}</div>`
+          : "";
+        const taxCell = theme.showTaxColumn
+          ? `<td class="right mono">${
+              isGst
+                ? `<div><b>${Number(it.gstRate)}%</b></div><div class="muted-sm">(${formatInr(rowTax)})</div>`
+                : `<span class="muted">₹0.00</span>`
+            }</td>`
+          : "";
+        return `<tr>
+          <td class="center mono muted">${startIdx + idx + 1}</td>
+          <td><div class="bold">${escapeHtml(it.description)}</div>${hsnSub}</td>
+          ${isGst && theme.showHsnColumn ? `<td class="mono">${escapeHtml(it.hsnSacCode || "—")}</td>` : ""}
+          <td class="center mono">${it.quantity}</td>
+          <td class="center muted">${escapeHtml(resolveItemUnit(it))}</td>
+          <td class="right mono bold">${formatInr(it.unitRate)}</td>
+          ${taxCell}
+          <td class="right mono bold">${formatInr(it.totalAmount)}</td>
+        </tr>`;
+      })
+      .join("");
 
   const splitHtml =
     theme.showSplitSchedule && m.splitScheduleRows.length > 0
@@ -980,11 +989,12 @@ export function buildInvoicePrintHtml(
 <meta charset="utf-8" />
 <title>${escapeHtml(theme.documentTitle)} - ${escapeHtml(invoice.invoiceNo)}</title>
 <style>
-  @page { size: A4 portrait; margin: 8mm; }
+  @page { size: A4 portrait; margin: 5mm 7mm; }
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: #0f172a; background: #fff; font-size: 10.5px; line-height: 1.38; }
-  .page { width: 100%; display: flex; flex-direction: column; min-height: 277mm; justify-content: space-between; }
-  .content { display: flex; flex-direction: column; gap: 10px; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: #0f172a; background: #fff; font-size: 9.8px; line-height: 1.3; }
+  .page { width: 100%; display: flex; flex-direction: column; height: 283mm; max-height: 283mm; overflow: hidden; justify-content: space-between; }
+  .page-break { page-break-after: always; break-after: page; }
+  .content { display: flex; flex-direction: column; gap: 5.5px; }
   .mono { font-family: inherit; font-variant-numeric: tabular-nums; font-feature-settings: "zero" 0, "tnum" 1; }
   .bold { font-weight: 700; }
   .right { text-align: right; }
@@ -995,8 +1005,8 @@ export function buildInvoicePrintHtml(
   .green { color: #047857; }
   .red { color: #dc2626; }
 
-  .hdr { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-  .logo-box { width: 108px; height: 108px; margin-left: 14px; border: 1px solid #e2e8f0; border-radius: 10px; display: flex; align-items: center; justify-content: center; padding: 6px; flex-shrink: 0; }
+  .hdr { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .logo-box { width: 96px; height: 96px; margin-left: 14px; border: 1px solid #e2e8f0; border-radius: 10px; display: flex; align-items: center; justify-content: center; padding: 5px; flex-shrink: 0; }
   .logo-box img { max-width: 100%; max-height: 100%; object-fit: contain; }
   .brand-mid { flex: 1; text-align: center; }
   .brand-title { font-size: 24px; font-weight: 900; letter-spacing: 0.2em; color: #0f172a; line-height: 1.05; display: inline-flex; align-items: flex-start; gap: 3px; }
@@ -1006,85 +1016,90 @@ export function buildInvoicePrintHtml(
   .reg-line { font-size: 9.5px; color: #475569; margin-top: 3px; }
   .reg-line b { color: #0f172a; }
 
-  .inv-pill { width: 195px; background: ${escapeHtml(theme.primaryHex)}; color: #fff; border-radius: 10px; padding: 10px 12px; flex-shrink: 0; }
-  .inv-pill-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
-  .inv-pill-title { font-size: 10px; font-weight: 900; letter-spacing: 0.06em; text-transform: uppercase; }
-  .status-badge { background: #fff; color: ${escapeHtml(m.statusPill.color)}; font-size: 8.5px; font-weight: 900; padding: 2px 7px; border-radius: 99px; }
-  .inv-no-lbl { font-size: 8px; opacity: 0.85; text-transform: uppercase; }
-  .inv-no { font-size: 12px; font-weight: 900; margin-bottom: 6px; }
-  .inv-dates { border-top: 1px solid rgba(255,255,255,0.22); padding-top: 5px; font-size: 9px; display: grid; grid-template-columns: 44px 1fr; gap: 2px; }
+  .inv-pill { width: 192px; background: ${escapeHtml(theme.primaryHex)}; color: #fff; border-radius: 10px; padding: 7px 10px; flex-shrink: 0; }
+  .inv-pill-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+  .inv-pill-title { font-size: 9.5px; font-weight: 900; letter-spacing: 0.06em; text-transform: uppercase; }
+  .status-badge { background: #fff; color: ${escapeHtml(m.statusPill.color)}; font-size: 8px; font-weight: 900; padding: 1.5px 6px; border-radius: 99px; }
+  .inv-no-lbl { font-size: 7.5px; opacity: 0.85; text-transform: uppercase; }
+  .inv-no { font-size: 11.5px; font-weight: 900; margin-bottom: 4px; }
+  .inv-dates { border-top: 1px solid rgba(255,255,255,0.22); padding-top: 4px; font-size: 8.5px; display: grid; grid-template-columns: 42px 1fr; gap: 1.5px; }
 
-  .contact-bar { border-top: 1px solid #e2e8f0; border-bottom: 1px solid #e2e8f0; padding: 5px 8px; text-align: center; font-size: 9.5px; color: #334155; }
-  .contact-row2 { display: flex; justify-content: center; flex-wrap: wrap; gap: 14px; margin-top: 2px; }
+  .contact-bar { border-top: 1px solid #e2e8f0; border-bottom: 1px solid #e2e8f0; padding: 3.5px 8px; text-align: center; font-size: 9px; color: #334155; }
+  .contact-row2 { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; margin-top: 1px; }
 
-  .branch-strip { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 6px 10px; display: flex; justify-content: space-between; align-items: center; font-size: 9.5px; }
-  .branch-left { display: flex; align-items: center; gap: 8px; }
-  .branch-mini-logo { width: 24px; height: 24px; object-fit: contain; background: #fff; border: 1px solid #bfdbfe; border-radius: 4px; padding: 2px; }
-  .branch-code { background: #dbeafe; color: #1e40af; padding: 1px 5px; border-radius: 4px; font-weight: 800; font-size: 8.5px; }
-  .branch-loc { background: #fff; border: 1px solid #bfdbfe; color: #1e40af; padding: 2px 8px; border-radius: 99px; font-weight: 700; font-size: 9px; }
+  .branch-strip { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 7px; padding: 4px 9px; display: flex; justify-content: space-between; align-items: center; font-size: 9px; }
+  .branch-left { display: flex; align-items: center; gap: 7px; }
+  .branch-mini-logo { width: 22px; height: 22px; object-fit: contain; background: #fff; border: 1px solid #bfdbfe; border-radius: 4px; padding: 1.5px; }
+  .branch-code { background: #dbeafe; color: #1e40af; padding: 1px 5px; border-radius: 4px; font-weight: 800; font-size: 8px; }
+  .branch-loc { background: #fff; border: 1px solid #bfdbfe; color: #1e40af; padding: 1.5px 7px; border-radius: 99px; font-weight: 700; font-size: 8.5px; }
 
-  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .tint-card { background: ${escapeHtml(theme.softBgHex)}; border: 1px solid ${escapeHtml(theme.borderTintHex)}; border-radius: 10px; padding: 10px 12px; }
-  .card-lbl { font-size: 9px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.06em; color: ${escapeHtml(theme.primaryHex)}; margin-bottom: 4px; }
-  .card-title { font-size: 13px; font-weight: 900; color: #0f172a; margin-bottom: 3px; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .tint-card { background: ${escapeHtml(theme.softBgHex)}; border: 1px solid ${escapeHtml(theme.borderTintHex)}; border-radius: 8px; padding: 7px 10px; }
+  .card-lbl { font-size: 8.5px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.06em; color: ${escapeHtml(theme.primaryHex)}; margin-bottom: 2px; }
+  .card-title { font-size: 12px; font-weight: 900; color: #0f172a; margin-bottom: 2px; }
   .cat-flex { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-  .verify-qr-box { background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 6px; text-align: center; flex-shrink: 0; }
-  .verify-qr-box img { width: 68px; height: 68px; display: block; }
-  .qr-cap { font-size: 7.5px; font-weight: 900; color: #475569; letter-spacing: 0.06em; margin-top: 3px; text-align: center; }
+  .verify-qr-box { background: #fff; border: 1px solid #cbd5e1; border-radius: 7px; padding: 4px; text-align: center; flex-shrink: 0; }
+  .verify-qr-box img { width: 58px; height: 58px; display: block; }
+  .qr-cap { font-size: 7px; font-weight: 900; color: #475569; letter-spacing: 0.05em; margin-top: 2px; text-align: center; }
 
-  .items-wrap { border: 1px solid ${escapeHtml(theme.borderTintHex)}; border-radius: 10px; overflow: hidden; }
+  .items-wrap { border: 1px solid ${escapeHtml(theme.borderTintHex)}; border-radius: 8px; overflow: hidden; }
   table { width: 100%; border-collapse: collapse; }
-  .items-wrap thead th { background: ${escapeHtml(theme.primaryHex)}; color: #fff; font-size: 9px; text-transform: uppercase; padding: 8px 8px; font-weight: 800; }
-  .items-wrap tbody td { padding: 8px 8px; border-bottom: 1px solid #e2e8f0; vertical-align: middle; }
-  .items-wrap tfoot td { background: ${escapeHtml(theme.softBgHex)}; color: ${escapeHtml(theme.primaryHex)}; font-weight: 900; padding: 7px 8px; font-size: 9.5px; }
+  .items-wrap thead th { background: ${escapeHtml(theme.primaryHex)}; color: #fff; font-size: 8.5px; text-transform: uppercase; padding: 5.5px 7px; font-weight: 800; }
+  .items-wrap tbody td { padding: 5px 7px; border-bottom: 1px solid #e2e8f0; vertical-align: middle; font-size: 9.5px; }
+  .items-wrap tfoot td { background: ${escapeHtml(theme.softBgHex)}; color: ${escapeHtml(theme.primaryHex)}; font-weight: 900; padding: 5px 7px; font-size: 9px; }
 
-  .box-table { border: 1px solid ${escapeHtml(theme.borderTintHex)}; border-radius: 8px; overflow: hidden; }
-  .box-head { background: ${escapeHtml(theme.softBgHex)}; color: ${escapeHtml(theme.primaryHex)}; font-size: 9px; font-weight: 900; padding: 5px 10px; border-bottom: 1px solid ${escapeHtml(theme.borderTintHex)}; }
-  .box-table td, .box-table th { padding: 5px 8px; font-size: 9.5px; border-bottom: 1px solid #f1f5f9; }
-  .sub-th { background: #f8fafc; color: #475569; font-size: 9px; text-align: left; }
+  .box-table { border: 1px solid ${escapeHtml(theme.borderTintHex)}; border-radius: 7px; overflow: hidden; }
+  .box-head { background: ${escapeHtml(theme.softBgHex)}; color: ${escapeHtml(theme.primaryHex)}; font-size: 8.5px; font-weight: 900; padding: 3.5px 8px; border-bottom: 1px solid ${escapeHtml(theme.borderTintHex)}; }
+  .box-table td, .box-table th { padding: 3.5px 7px; font-size: 8.8px; border-bottom: 1px solid #f1f5f9; }
+  .sub-th { background: #f8fafc; color: #475569; font-size: 8.5px; text-align: left; }
 
-  .lower-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: stretch; }
-  .left-stack { display: flex; flex-direction: column; gap: 8px; }
-  .words-text { font-size: 11px; font-weight: 800; font-style: italic; color: #0f172a; }
-  .pay-hdr { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid ${escapeHtml(theme.borderTintHex)}; padding-bottom: 5px; margin-bottom: 8px; }
-  .settle-pill { background: #dcfce7; border: 1px solid #86efac; color: #166534; font-size: 8.5px; font-weight: 800; padding: 1px 6px; border-radius: 4px; }
-  .pay-flex { display: flex; align-items: center; gap: 10px; }
-  .qr-box { background: #fff; border: 1px solid #cbd5e1; border-radius: 6px; padding: 5px; text-align: center; flex-shrink: 0; }
-  .pay-qr { width: 78px; height: 78px; display: block; object-fit: contain; }
-  .pay-qr-lg { width: 96px; height: 96px; display: block; object-fit: contain; }
-  .qr-center { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 6px 0; }
-  .bank-rows { flex: 1; font-size: 9.5px; }
-  .kv { display: flex; justify-content: space-between; gap: 6px; margin-bottom: 3px; }
+  .lower-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: stretch; }
+  .left-stack { display: flex; flex-direction: column; gap: 6px; }
+  .words-text { font-size: 10px; font-weight: 800; font-style: italic; color: #0f172a; }
+  .pay-hdr { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid ${escapeHtml(theme.borderTintHex)}; padding-bottom: 4px; margin-bottom: 5px; }
+  .settle-pill { background: #dcfce7; border: 1px solid #86efac; color: #166534; font-size: 8px; font-weight: 800; padding: 1px 5px; border-radius: 4px; }
+  .pay-flex { display: flex; align-items: center; gap: 8px; }
+  .qr-box { background: #fff; border: 1px solid #cbd5e1; border-radius: 6px; padding: 4px; text-align: center; flex-shrink: 0; }
+  .pay-qr { width: 64px; height: 64px; display: block; object-fit: contain; }
+  .pay-qr-lg { width: 78px; height: 78px; display: block; object-fit: contain; }
+  .qr-center { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 3px 0; }
+  .bank-rows { flex: 1; font-size: 9px; }
+  .kv { display: flex; justify-content: space-between; gap: 6px; margin-bottom: 2px; }
   .kv span { color: #64748b; }
-  .upi-pill { background: #eef2ff; border: 1px solid #c7d2fe; color: #3730a3 !important; font-variant-numeric: tabular-nums; font-feature-settings: "zero" 0, "tnum" 1; font-weight: 800; padding: 1px 6px; border-radius: 4px; font-size: 9px; }
-  .accepted-bar { border-top: 1px solid ${escapeHtml(theme.borderTintHex)}; margin-top: 8px; padding-top: 6px; display: flex; justify-content: space-between; align-items: center; font-size: 8.5px; }
-  .method-chip { display: inline-block; background: #fff; border: 1px solid #cbd5e1; padding: 1px 5px; border-radius: 3px; font-weight: 800; color: #334155; margin-left: 3px; }
+  .upi-pill { background: #eef2ff; border: 1px solid #c7d2fe; color: #3730a3 !important; font-variant-numeric: tabular-nums; font-feature-settings: "zero" 0, "tnum" 1; font-weight: 800; padding: 1px 5px; border-radius: 4px; font-size: 8.5px; }
+  .accepted-bar { border-top: 1px solid ${escapeHtml(theme.borderTintHex)}; margin-top: 5px; padding-top: 4px; display: flex; justify-content: space-between; align-items: center; font-size: 8px; }
+  .method-chip { display: inline-block; background: #fff; border: 1px solid #cbd5e1; padding: 1px 4px; border-radius: 3px; font-weight: 800; color: #334155; margin-left: 3px; }
 
-  .summary-card { border: 1px solid #e2e8f0; border-radius: 10px; padding: 11px 13px; background: #f8fafc; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; }
-  .sum-row { display: flex; justify-content: space-between; margin-bottom: 4px; font-size: 10px; }
-  .sum-base { font-weight: 800; border-top: 1px solid #e2e8f0; padding-top: 4px; }
-  .grand-pill { background: ${escapeHtml(theme.primaryHex)}; color: #fff; border-radius: 99px; padding: 8px 14px; display: flex; justify-content: space-between; align-items: center; }
-  .grand-lbl { font-size: 9.5px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.04em; }
-  .grand-val { font-size: 15px; font-weight: 900; }
+  .summary-card { border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px 11px; background: #f8fafc; display: flex; flex-direction: column; justify-content: space-between; gap: 5px; }
+  .sum-row { display: flex; justify-content: space-between; margin-bottom: 2.5px; font-size: 9.5px; }
+  .sum-base { font-weight: 800; border-top: 1px solid #e2e8f0; padding-top: 3px; }
+  .grand-pill { background: ${escapeHtml(theme.primaryHex)}; color: #fff; border-radius: 99px; padding: 6px 12px; display: flex; justify-content: space-between; align-items: center; }
+  .grand-lbl { font-size: 9px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.04em; }
+  .grand-val { font-size: 13.5px; font-weight: 900; }
 
-  .terms-box { border: 1px solid #e2e8f0; border-radius: 10px; padding: 9px 12px; background: #f8fafc; font-size: 9.5px; color: #475569; }
-  .terms-box h4 { font-size: 9.5px; font-weight: 900; color: #0f172a; text-transform: uppercase; margin-bottom: 4px; }
+  .terms-box { border: 1px solid #e2e8f0; border-radius: 8px; padding: 6px 10px; background: #f8fafc; font-size: 8.8px; color: #475569; line-height: 1.28; }
+  .terms-box h4 { font-size: 8.8px; font-weight: 900; color: #0f172a; text-transform: uppercase; margin-bottom: 2px; }
 
-  .sig-grid { display: grid; grid-template-columns: 1fr 110px 1fr; align-items: end; gap: 12px; padding-top: 14px; border-top: 1px solid #e2e8f0; }
+  .sig-grid { display: grid; grid-template-columns: 1fr 90px 1fr; align-items: end; gap: 10px; padding-top: 6px; border-top: 1px solid #e2e8f0; }
   .sig-col { text-align: center; }
-  .sig-line { border-top: 1px solid #64748b; padding-top: 4px; max-width: 185px; margin: 0 auto; }
-  .sig-lbl { font-size: 9px; font-weight: 900; text-transform: uppercase; color: #0f172a; }
-  .sig-sub { font-size: 8.5px; color: #64748b; }
-  .stamp-img { width: 72px; height: 72px; object-fit: contain; margin: 0 auto; display: block; }
-  .sig-img { max-height: 36px; max-width: 145px; object-fit: contain; margin: 4px auto; display: block; }
-  .auth-note { font-size: 8px; font-weight: 900; color: #047857; margin-bottom: 3px; }
+  .sig-line { border-top: 1px solid #64748b; padding-top: 3px; max-width: 175px; margin: 0 auto; }
+  .sig-lbl { font-size: 8.5px; font-weight: 900; text-transform: uppercase; color: #0f172a; }
+  .sig-sub { font-size: 8px; color: #64748b; }
+  .stamp-img { width: 56px; height: 56px; object-fit: contain; margin: 0 auto; display: block; }
+  .sig-img { max-height: 28px; max-width: 130px; object-fit: contain; margin: 2px auto; display: block; }
+  .auth-note { font-size: 7.5px; font-weight: 900; color: #047857; margin-bottom: 2px; }
 
-  .footer-bar { background: ${escapeHtml(theme.primaryHex)}; color: #fff; border-radius: 8px; padding: 7px 12px; display: flex; justify-content: space-between; align-items: center; font-size: 9px; font-weight: 700; margin-top: 10px; }
+  .footer-bar { background: ${escapeHtml(theme.primaryHex)}; color: #fff; border-radius: 7px; padding: 5px 10px; display: flex; justify-content: space-between; align-items: center; font-size: 8.5px; font-weight: 700; margin-top: 4px; }
   .page-tag { background: rgba(255,255,255,0.18); padding: 1px 6px; border-radius: 4px; }
 </style>
 </head>
 <body>
-<div class="page">
+${itemPages
+  .map((pageItems, pageIdx) => {
+    const startIdx = pageIdx * ITEMS_PER_PAGE;
+    const pageItemsHtml = renderItemsRows(pageItems, startIdx);
+    const pageBreakCls = pageIdx < totalPages - 1 ? " page-break" : "";
+    return `<div class="page${pageBreakCls}">
   <div class="content">
     <div class="hdr">
       <div class="logo-box">${logoSrc ? `<img src="${escapeHtml(logoSrc)}" alt="Logo" />` : `<b style="color:${escapeHtml(theme.primaryHex)};font-size:16px;">${escapeHtml((m.heading.main || "CO").slice(0, 3))}</b>`}</div>
@@ -1184,7 +1199,7 @@ export function buildInvoicePrintHtml(
             <th class="right" style="width:92px;">Amount (INR)</th>
           </tr>
         </thead>
-        <tbody>${itemsHtml}</tbody>
+        <tbody>${pageItemsHtml}</tbody>
         <tfoot>
           <tr>
             <td colspan="${isGst && theme.showHsnColumn ? 3 : 2}">SUBTOTAL SERVICES &amp; BASE AMOUNT</td>
@@ -1300,11 +1315,13 @@ export function buildInvoicePrintHtml(
       ? `<div class="footer-bar">
           <span>${escapeHtml(m.fullProfileAddress || bp?.billingEntityName || "")}</span>
           ${bp?.websiteUrl ? `<span>${escapeHtml(bp.websiteUrl.split("/")[0].trim())}</span>` : ""}
-          <span>${bp?.supportPhone ? `Help-Line No.: ${escapeHtml(bp.supportPhone)} &nbsp;&nbsp;` : ""}<span class="page-tag">Page 1 of 1</span></span>
+          <span>${bp?.supportPhone ? `Help-Line No.: ${escapeHtml(bp.supportPhone)} &nbsp;&nbsp;` : ""}<span class="page-tag">Page ${pageIdx + 1} of ${totalPages}</span></span>
         </div>`
       : ""
   }
-</div>
+</div>`;
+  })
+  .join("\n")}
 </body>
 </html>`;
 }
