@@ -208,12 +208,27 @@ export function ClientForm({
             {errors.companyName && <p className="text-[11px] text-danger mt-0.5">{errors.companyName.message}</p>}
           </div>
           <div>
-            <Label required>Primary Contact</Label>
+            <Label>Contact Person (Optional)</Label>
             <Input {...register("primaryContact")} disabled={isReadOnly} placeholder="Subhankar Roy" />
           </div>
           <div>
             <Label>Contact Designation</Label>
-            <Input {...register("designation")} disabled={isReadOnly} placeholder="Managing Director / Manager" />
+            <FormSearchableSelect
+              name="designation"
+              control={control}
+              isDisabled={isReadOnly}
+              placeholder="Select designation..."
+              options={[
+                { value: "Proprietor", label: "Proprietor" },
+                { value: "Founder", label: "Founder" },
+                { value: "Managing Director", label: "Managing Director" },
+                { value: "CEO", label: "CEO" },
+                { value: "Director", label: "Director" },
+                { value: "Manager", label: "Manager" },
+                { value: "Partner", label: "Partner" },
+                { value: "Other", label: "Other" },
+              ]}
+            />
           </div>
           <div>
             <Label>Proprietor / Owner Name</Label>

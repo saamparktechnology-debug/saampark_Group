@@ -1,11 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery } from "@tanstack/react-query";
-import { Plus, Save, Send, Sparkles, SplitSquareHorizontal, Trash2 } from "lucide-react";
+import { Loader2, MapPin, Plus, Save, Search, Send, Sparkles, SplitSquareHorizontal, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { INDIAN_STATE_OPTIONS, findStateByName, parseGstinMeta } from "@/common/constants/indianStates";
+import { usePincodeLookup } from "@/common/hooks/usePincodeLookup";
+import { useGstinLookup } from "@/common/hooks/useGstinLookup";
 import { apiClient } from "@/common/utility/apiClient";
 import { AppPopup } from "@/common/components/AppPopup";
 import { LoadOverlay } from "@/common/components/LoadOverlay";
@@ -114,7 +117,111 @@ export function InvoiceForm({
   const [instantMode, setInstantMode] = useState(false);
   const [showAssigneeBox, setShowAssigneeBox] = useState(false);
   const submitSendRef = useRef<boolean>(false);
-  const [instantClient, setInstantClient] = useState({ companyName: "", primaryContact: "", phone: "", email: "", dateOfBirth: "", gstin: "", city: "", state: "West Bengal", stateCode: "19" });
+  const [instantClient, setInstantClient] = useState({
+    companyName: "",
+    primaryContact: "",
+    designation: "",
+    phone: "",
+    email: "",
+    dateOfBirth: "",
+    gstin: "",
+    pincode: "",
+    postOffice: "",
+    policeStation: "",
+    city: "",
+    district: "",
+    state: "West Bengal",
+    stateCode: "19",
+    billingAddress: "",
+  });
+  const { lookup: lookupPincode, loading: pinLoading, postOffices, policeStations } = usePincodeLookup();
+  const { lookup: lookupGstin, loading: gstLoading } = useGstinLookup();
+
+  const applyInstantGstin = useCallback(
+    async (rawGstin: string, showHint = false) => {
+      const upper = rawGstin.trim().toUpperCase();
+      if (upper.length !== 15) return;
+      const res = await lookupGstin(upper);
+      if (res) {
+        setInstantClient((p) => ({
+          ...p,
+          gstin: upper,
+          companyName: res.tradeName || res.legalName || p.companyName,
+          primaryContact: p.primaryContact || res.proprietorName || "",
+          billingAddress: res.address || p.billingAddress,
+          pincode: res.pincode || p.pincode,
+          city: res.city || p.city,
+          district: res.district || p.district,
+          state: res.state || p.state,
+          stateCode: res.stateCode || p.stateCode,
+        }));
+        toast.success(
+          res.source.startsWith("LIVE_")
+            ? `GSTIN Verified (${res.gstStatus || "Active"}) — Auto-filled ${res.tradeName || res.legalName}!`
+            : `GSTIN ${res.checksumValid ? "Valid" : "Parsed"}: ${res.state || res.stateCode} (${res.constitutionOfBusiness})`
+        );
+        if (showHint && res.liveLookupHint) toast.info(res.liveLookupHint);
+        return;
+      }
+      const meta = parseGstinMeta(upper);
+      if (meta.stateName && meta.stateCode) {
+        setInstantClient((p) => ({ ...p, state: meta.stateName!, stateCode: meta.stateCode! }));
+      }
+    },
+    [lookupGstin]
+  );
+
+  useEffect(() => {
+    if (!instantMode) return;
+    const upper = instantClient.gstin.trim().toUpperCase();
+    if (upper.length === 15) {
+      const t = setTimeout(() => { void applyInstantGstin(upper, false); }, 300);
+      return () => clearTimeout(t);
+    }
+  }, [instantClient.gstin, instantMode, applyInstantGstin]);
+
+  const applyInstantPincode = useCallback(
+    async (pin: string, showToast = false) => {
+      const res = await lookupPincode(pin);
+      if (!res) return;
+      const firstPs = res.policeStation || (res.postOffices[0]?.block && res.postOffices[0].block !== "NA" ? res.postOffices[0].block : res.city);
+      setInstantClient((p) => ({
+        ...p,
+        city: res.city || p.city,
+        district: res.district || p.district,
+        state: res.state || p.state,
+        stateCode: res.stateCode || p.stateCode,
+        postOffice: res.postOffices[0]?.name || p.postOffice,
+        policeStation: firstPs || p.policeStation,
+      }));
+      if (showToast) toast.success(`Address populated for ${res.pincode} (${res.district}, ${res.state})`);
+    },
+    [lookupPincode]
+  );
+
+  useEffect(() => {
+    if (!instantMode) return;
+    const digits = instantClient.pincode.replace(/\D/g, "");
+    if (digits.length === 6) {
+      const t = setTimeout(() => { void applyInstantPincode(digits, false); }, 250);
+      return () => clearTimeout(t);
+    }
+  }, [instantClient.pincode, instantMode, applyInstantPincode]);
+
+  const instantPoOptions = useMemo(
+    () =>
+      postOffices.map((po) => ({
+        value: po.name,
+        label: po.name,
+        badge: po.branchType,
+        subtitle: `PS/Block: ${po.policeStation || (po.block !== "NA" ? po.block : po.district)} • ${po.district}`,
+      })),
+    [postOffices]
+  );
+  const instantPsOptions = useMemo(() => {
+    const uniq = Array.from(new Set([...policeStations, ...(instantClient.policeStation ? [instantClient.policeStation] : [])])).filter(Boolean);
+    return uniq.map((ps) => ({ value: ps, label: ps, badge: "Block / PS" }));
+  }, [policeStations, instantClient.policeStation]);
 
   const { control, register, handleSubmit, reset, watch, setValue } = useForm<InvoiceFormValues>({
     resolver: zodResolver(invoiceSchema),
@@ -545,7 +652,7 @@ export function InvoiceForm({
 
   const onSubmit = async (values: InvoiceFormValues) => {
     if (!instantMode && !values.clientId) { toast.error("Select an existing client or switch on Instant New Client."); return; }
-    if (instantMode && (instantClient.companyName.trim().length < 2 || instantClient.primaryContact.trim().length < 1 || instantClient.phone.trim().length < 6)) { toast.error("Enter Company/Client Name, Contact Person & Phone for Instant Billing."); return; }
+    if (instantMode && (instantClient.companyName.trim().length < 2 || instantClient.phone.trim().length < 6)) { toast.error("Enter Company/Client Name & Phone for Instant Billing."); return; }
     if (!values.primaryCategoryId) { toast.error("Please select an Invoice Category before issuing the invoice."); return; }
     if (summary.grand <= 0) {
       toast.error("Invoice Grand Total must be greater than ₹0 — verify line item rates.");
@@ -622,7 +729,23 @@ export function InvoiceForm({
         showDueDate: normalized.showDueDate || normalized.paymentSplits.length > 0,
         sendImmediately: submitSendRef.current,
         clientId: instantMode ? "" : normalized.clientId,
-        instantClient: instantMode ? { companyName: instantClient.companyName.trim(), primaryContact: instantClient.primaryContact.trim(), phone: instantClient.phone.trim(), email: instantClient.email.trim() || null, dateOfBirth: instantClient.dateOfBirth || null, gstin: instantClient.gstin.trim() || null, city: instantClient.city.trim() || null, state: instantClient.state.trim() || null, stateCode: instantClient.stateCode.trim() || null } : null,
+        instantClient: instantMode ? {
+          companyName: instantClient.companyName.trim(),
+          primaryContact: instantClient.primaryContact.trim(),
+          designation: instantClient.designation.trim() || null,
+          phone: instantClient.phone.trim(),
+          email: instantClient.email.trim() || null,
+          dateOfBirth: instantClient.dateOfBirth || null,
+          gstin: normalized.billingType === "NON_GST" ? null : (instantClient.gstin.trim() || null),
+          pincode: instantClient.pincode.trim() || null,
+          postOffice: instantClient.postOffice.trim() || null,
+          policeStation: instantClient.policeStation.trim() || null,
+          district: instantClient.district.trim() || null,
+          city: instantClient.city.trim() || null,
+          state: instantClient.state.trim() || null,
+          stateCode: instantClient.stateCode.trim() || null,
+          billingAddress: instantClient.billingAddress.trim() || null,
+        } : null,
       });
       const extras: string[] = [];
       if (inv.instantCreatedClient) extras.push(`Client ${inv.instantCreatedClient.clientCode} created + portal emailed`);
@@ -771,13 +894,127 @@ export function InvoiceForm({
             <p className="font-extrabold text-primary">Instant Client Details (Creates Client + DOB + Activates Portal + Sends Greetings, Password &amp; Bill)</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
               <div><Label required>Company / Client Name</Label><Input value={instantClient.companyName} onChange={(e) => setInstantClient((p) => ({ ...p, companyName: e.target.value }))} placeholder="Shree Ganesh Traders" /></div>
-              <div><Label required>Contact Person</Label><Input value={instantClient.primaryContact} onChange={(e) => setInstantClient((p) => ({ ...p, primaryContact: e.target.value }))} placeholder="Subhajit Roy" /></div>
+              <div><Label>Contact Person (Optional)</Label><Input value={instantClient.primaryContact} onChange={(e) => setInstantClient((p) => ({ ...p, primaryContact: e.target.value }))} placeholder="Subhajit Roy" /></div>
+              <div>
+                <Label>Contact Designation</Label>
+                <SearchableSelect
+                  value={instantClient.designation}
+                  onChange={(val) => setInstantClient((p) => ({ ...p, designation: val }))}
+                  placeholder="Select designation..."
+                  options={[
+                    { value: "Proprietor", label: "Proprietor" },
+                    { value: "Founder", label: "Founder" },
+                    { value: "Managing Director", label: "Managing Director" },
+                    { value: "CEO", label: "CEO" },
+                    { value: "Director", label: "Director" },
+                    { value: "Manager", label: "Manager" },
+                    { value: "Partner", label: "Partner" },
+                    { value: "Other", label: "Other" },
+                  ]}
+                />
+              </div>
               <div><Label required>Phone / WhatsApp</Label><Input value={instantClient.phone} onChange={(e) => setInstantClient((p) => ({ ...p, phone: e.target.value }))} placeholder="+919830012345" /></div>
               <div><Label>Email (For Portal &amp; Bill)</Label><Input type="email" value={instantClient.email} onChange={(e) => setInstantClient((p) => ({ ...p, email: e.target.value }))} placeholder="client@company.com" /></div>
               <div><Label>Date of Birth (DOB)</Label><Input type="date" value={instantClient.dateOfBirth} onChange={(e) => setInstantClient((p) => ({ ...p, dateOfBirth: e.target.value }))} /></div>
-              <div><Label>GSTIN (Optional)</Label><Input value={instantClient.gstin} onChange={(e) => setInstantClient((p) => ({ ...p, gstin: e.target.value.toUpperCase() }))} placeholder="19ABCDE1234F1Z5" /></div>
-              <div><Label>City</Label><Input value={instantClient.city} onChange={(e) => setInstantClient((p) => ({ ...p, city: e.target.value }))} placeholder="Kolkata" /></div>
-              <div><Label>State</Label><Input value={instantClient.state} onChange={(e) => setInstantClient((p) => ({ ...p, state: e.target.value }))} placeholder="West Bengal" /></div>
+              {billingType === "GST" && (
+                <div>
+                  <Label>GSTIN (Auto-Fill)</Label>
+                  <div className="flex gap-1.5">
+                    <Input
+                      value={instantClient.gstin}
+                      onChange={(e) => setInstantClient((p) => ({ ...p, gstin: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 15) }))}
+                      placeholder="19ABCDE1234F1Z5"
+                      maxLength={15}
+                      leftIcon={gstLoading ? <Loader2 size={13} className="animate-spin text-primary" /> : undefined}
+                    />
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="icon"
+                      title="Fetch GSTIN Details"
+                      disabled={gstLoading || instantClient.gstin.trim().length !== 15}
+                      onClick={() => void applyInstantGstin(instantClient.gstin, true)}
+                    >
+                      <Search size={13} />
+                    </Button>
+                  </div>
+                </div>
+              )}
+              <div>
+                <Label>Pincode (Auto-Fill)</Label>
+                <div className="flex gap-1.5">
+                  <Input
+                    value={instantClient.pincode}
+                    onChange={(e) => setInstantClient((p) => ({ ...p, pincode: e.target.value.replace(/\D/g, "").slice(0, 6) }))}
+                    maxLength={6}
+                    placeholder="e.g. 700001"
+                    leftIcon={pinLoading ? <Loader2 size={13} className="animate-spin text-primary" /> : <MapPin size={13} />}
+                  />
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="icon"
+                    title="Lookup via India Post API"
+                    disabled={pinLoading || instantClient.pincode.replace(/\D/g, "").length !== 6}
+                    onClick={() => void applyInstantPincode(instantClient.pincode, true)}
+                  >
+                    <Search size={13} />
+                  </Button>
+                </div>
+              </div>
+              <div>
+                <Label>Post Office</Label>
+                {instantPoOptions.length > 0 ? (
+                  <SearchableSelect
+                    options={instantPoOptions}
+                    value={instantClient.postOffice}
+                    onChange={(val) => {
+                      const matched = postOffices.find((po) => po.name === val);
+                      const ps = matched?.policeStation || (matched?.block && matched.block !== "NA" ? matched.block : matched?.district);
+                      setInstantClient((p) => ({
+                        ...p,
+                        postOffice: val,
+                        policeStation: ps || p.policeStation,
+                        city: matched?.block && matched.block !== "NA" ? matched.block : p.city,
+                      }));
+                    }}
+                    placeholder="Select Post Office..."
+                    searchPlaceholder="Search post office..."
+                  />
+                ) : (
+                  <Input value={instantClient.postOffice} onChange={(e) => setInstantClient((p) => ({ ...p, postOffice: e.target.value }))} placeholder="Auto-filled from pincode" />
+                )}
+              </div>
+              <div>
+                <Label>Police Station / Block</Label>
+                {instantPsOptions.length > 0 ? (
+                  <SearchableSelect
+                    options={instantPsOptions}
+                    value={instantClient.policeStation}
+                    onChange={(val) => setInstantClient((p) => ({ ...p, policeStation: val }))}
+                    placeholder="Select PS / Block..."
+                    searchPlaceholder="Search PS / Block..."
+                  />
+                ) : (
+                  <Input value={instantClient.policeStation} onChange={(e) => setInstantClient((p) => ({ ...p, policeStation: e.target.value }))} placeholder="Auto-filled from pincode" />
+                )}
+              </div>
+              <div><Label>City / Town</Label><Input value={instantClient.city} onChange={(e) => setInstantClient((p) => ({ ...p, city: e.target.value }))} placeholder="Kolkata" /></div>
+              <div>
+                <Label>State</Label>
+                <SearchableSelect
+                  options={INDIAN_STATE_OPTIONS}
+                  value={instantClient.state}
+                  onChange={(val) => {
+                    const matched = findStateByName(val);
+                    setInstantClient((p) => ({ ...p, state: val, stateCode: matched?.code || p.stateCode }));
+                  }}
+                  placeholder="Select State..."
+                  searchPlaceholder="Search state..."
+                  isClearable={false}
+                />
+              </div>
+              <div className="sm:col-span-2"><Label>Street / Full Address</Label><Input value={instantClient.billingAddress} onChange={(e) => setInstantClient((p) => ({ ...p, billingAddress: e.target.value }))} placeholder="Building / Road / Landmark" /></div>
             </div>
           </div>
         )}

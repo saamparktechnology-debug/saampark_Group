@@ -6,7 +6,7 @@ export const clientSchema = z.object({
   entityType: z.enum(["ORGANIZATION", "INDIVIDUAL"]),
   clientGroup: z.string().optional(),
   companyName: z.string().min(2, "Client / Company name is required"),
-  primaryContact: z.string().min(1, "Primary contact is required"),
+  primaryContact: z.string().optional().default(""),
   designation: z.string().optional(),
   proprietorName: z.string().optional(),
   dateOfBirth: z.string().optional(),
