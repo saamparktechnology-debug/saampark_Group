@@ -11,6 +11,7 @@ import { addCycles, getFinancialYear, parseFinancialYearRange } from "../../shar
 import { dispatchMultiChannelMessage } from "../../shared/comms";
 import { buildVerifyUrl, generateQrDataUrl, registerPublicQrDocument } from "../../shared/qr";
 import { dispatchTenantEmail } from "../../shared/mailer";
+import { generateInvoicePdfBuffer } from "../../shared/pdfGenerator";
 import { toPublicUploadUrl } from "../../shared/middleware/upload";
 import { softDeleteEntity } from "../../core/audit-files/recycleBin.service";
 import { syncEngagementReminders, syncInvoiceReminders } from "../../core/reminders/reminder.service";
@@ -647,7 +648,10 @@ export const settleInvoices = asyncHandler(async (req, res) => {
 });
 
 export const sendInvoices = asyncHandler(async (req, res) => {
-  const inv = await req.tenantDb.invoice.findUnique({ where: { id: req.params.id }, include: { client: true } });
+  const inv = await req.tenantDb.invoice.findUnique({
+    where: { id: req.params.id },
+    include: { client: true, items: true, branch: true },
+  });
   if (!inv || inv.deletedAt) throw new AppError(404, "Invoice not found");
   await assertBranchAccess(req, inv.branchId, inv.subBranchId);
 
@@ -656,13 +660,49 @@ export const sendInvoices = asyncHandler(async (req, res) => {
 
   const docTypeKey = inv.billingType === BillingTaxType.GST ? "GST_INVOICE" : "NON_GST_INVOICE";
   const verifyUrl = await buildVerifyUrl(req.tenantDb, docTypeKey, inv.invoiceNo, inv.publicVerifyToken);
+  const settings = await req.tenantDb.companyGeneralSetting.findFirst().catch(() => null);
 
   const splits = Array.isArray(inv.paymentScheduleJson)
     ? (inv.paymentScheduleJson as Array<{ installmentNo: number; label: string; dueDate: string; amount: number; status: string }>)
     : [];
   const splitHtml = splits.length > 1
-    ? `<p><b>Payment Schedule (${splits.length} Milestones):</b></p><ul>${splits.map((s) => `<li>${s.label}: ₹${Number(s.amount).toLocaleString("en-IN")} (Due ${s.dueDate}) — ${s.status}</li>`).join("")}</ul>`
+    ? `<p style="margin-top:12px;"><b>Payment Schedule (${splits.length} Milestones):</b></p><ul>${splits.map((s) => `<li>${s.label}: ₹${Number(s.amount).toLocaleString("en-IN")} (Due ${s.dueDate}) — ${s.status}</li>`).join("")}</ul>`
     : "";
+
+  const itemRowsHtml = inv.items
+    .map(
+      (it) =>
+        `<tr><td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;">${it.description}</td><td align="right" style="padding:8px 10px;border-bottom:1px solid #e2e8f0;font-weight:700;">₹${Number(it.totalAmount).toLocaleString("en-IN")}</td></tr>`
+    )
+    .join("");
+
+  const pdfBuffer = await generateInvoicePdfBuffer({
+    companyName: settings?.companyName || "Saampark Technology & Research Private Limited",
+    companyAddress: settings?.headOfficeAddress,
+    branchName: inv.branch?.name,
+    branchCode: inv.branch?.branchCode,
+    invoiceNo: inv.invoiceNo,
+    billingType: inv.billingType,
+    status: inv.status,
+    invoiceDate: inv.invoiceDate,
+    dueDate: inv.dueDate,
+    clientName: inv.client.companyName,
+    clientContact: inv.client.primaryContact,
+    clientEmail: inv.client.email,
+    clientPhone: inv.client.phone,
+    clientAddress: inv.client.addressLine,
+    clientGstin: inv.client.gstin,
+    items: inv.items,
+    subtotal: inv.subtotal,
+    discountAmount: inv.discountAmount,
+    cgstAmount: inv.cgstAmount,
+    sgstAmount: inv.sgstAmount,
+    igstAmount: inv.igstAmount,
+    grandTotal: inv.grandTotal,
+    amountPaid: inv.amountPaid,
+    balanceDue: inv.balanceDue,
+    verifyUrl,
+  });
 
   const mail = await dispatchTenantEmail(req.tenantDb, {
     branchId: inv.branchId,
@@ -671,14 +711,50 @@ export const sendInvoices = asyncHandler(async (req, res) => {
     to: toEmail,
     recipientName: inv.client.primaryContact || inv.client.companyName,
     subject: `${inv.billingType === "GST" ? "Tax Invoice" : "Invoice"} ${inv.invoiceNo} — ₹${Number(inv.grandTotal).toLocaleString("en-IN")} (${inv.status})`,
-    html: `<p>Dear ${inv.client.primaryContact || inv.client.companyName},</p>${req.body.customMessage ? `<p>${req.body.customMessage}</p>` : ""}<p>Please find your invoice summary for <strong>${inv.invoiceNo}</strong>:</p><ul><li><b>Grand Total:</b> ₹${Number(inv.grandTotal).toLocaleString("en-IN")}</li><li><b>Amount Paid:</b> ₹${Number(inv.amountPaid).toLocaleString("en-IN")}</li><li><b>Balance Due:</b> ₹${Number(inv.balanceDue).toLocaleString("en-IN")}</li><li><b>Due Date:</b> ${String(inv.dueDate).slice(0, 10)}</li></ul>${splitHtml}<p><a href="${verifyUrl}">Verify Invoice Authenticity Online</a></p>`,
+    html: `<p style="margin-top:0;">Dear <strong>${inv.client.primaryContact || inv.client.companyName}</strong>,</p>
+      ${req.body.customMessage ? `<p>${req.body.customMessage}</p>` : ""}
+      <p>Please find your official invoice summary for <strong>${inv.invoiceNo}</strong> (PDF attached):</p>
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:16px 0;">
+        <tr>
+          <td width="32%" style="padding-right:6px;">
+            <div style="background:#f8fafc;border:1px solid #cbd5e1;border-bottom:3px solid #64748b;border-radius:10px;padding:10px;text-align:center;">
+              <div style="font-size:10px;font-weight:700;color:#64748b;text-transform:uppercase;">Grand Total</div>
+              <div style="font-size:15px;font-weight:900;color:#0f2347;margin-top:3px;">₹${Number(inv.grandTotal).toLocaleString("en-IN")}</div>
+            </div>
+          </td>
+          <td width="32%" style="padding:0 3px;">
+            <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-bottom:3px solid #16a34a;border-radius:10px;padding:10px;text-align:center;">
+              <div style="font-size:10px;font-weight:700;color:#15803d;text-transform:uppercase;">Paid</div>
+              <div style="font-size:15px;font-weight:900;color:#166534;margin-top:3px;">₹${Number(inv.amountPaid).toLocaleString("en-IN")}</div>
+            </div>
+          </td>
+          <td width="32%" style="padding-left:6px;">
+            <div style="background:#fff1f2;border:1px solid #fecdd3;border-bottom:3px solid #e11d48;border-radius:10px;padding:10px;text-align:center;">
+              <div style="font-size:10px;font-weight:700;color:#be123c;text-transform:uppercase;">Balance Due</div>
+              <div style="font-size:15px;font-weight:900;color:#be123c;margin-top:3px;">₹${Number(inv.balanceDue).toLocaleString("en-IN")}</div>
+            </div>
+          </td>
+        </tr>
+      </table>
+      ${itemRowsHtml ? `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;font-size:12.5px;margin-bottom:16px;"><tr style="background:#0f766e;color:#ffffff;"><th align="left" style="padding:8px 10px;">Item / Service</th><th align="right" style="padding:8px 10px;">Amount</th></tr>${itemRowsHtml}</table>` : ""}
+      ${splitHtml}
+      <div style="text-align:center;margin-top:18px;">
+        <a href="${verifyUrl}" style="display:inline-block;background:#0f766e;color:#ffffff;text-decoration:none;padding:12px 24px;border-radius:10px;font-weight:800;font-size:13px;border-bottom:4px solid #115e59;box-shadow:0 8px 18px rgba(15,118,110,0.28);">Verify &amp; View Invoice Online →</a>
+      </div>`,
     templateCode: "INVOICE_SENT",
     entityType: "Invoice",
     entityId: inv.id,
     sentByUserId: req.user!.sub,
+    attachments: [
+      {
+        filename: `${inv.invoiceNo.replace(/[^a-zA-Z0-9_-]/g, "_")}.pdf`,
+        content: pdfBuffer,
+        contentType: "application/pdf",
+      },
+    ],
   });
 
-  return sendSuccess(res, { mail, sentTo: toEmail, verifyUrl }, `Invoice emailed to ${toEmail}`);
+  return sendSuccess(res, { mail, sentTo: toEmail, verifyUrl }, `Invoice emailed with PDF to ${toEmail}`);
 });
 
 export const createReceiptsReverse = asyncHandler(async (req, res) => {

@@ -4,60 +4,23 @@ import nodemailer from "nodemailer";
 import { EmailPurpose, PrismaClient, SmtpScopeLevel } from "@prisma/client";
 import { decryptSecret } from "./crypto";
 
-function resolvePublicAsset(relPath: string): string | null {
-  const candidates = [
-    path.resolve(process.cwd(), "../saampark-tech-frontend/public", relPath),
-    path.resolve("/var/www/Saampark-Group/CRM/saampark-tech-frontend/public", relPath),
-  ];
-  for (const p of candidates) {
-    if (fs.existsSync(p)) return p;
-  }
-  return null;
-}
-
-function resolveTenantEmailAssets(subject: string, templateCode?: string): {
-  logoSrc: string;
-  animSrc: string | null;
+function resolveTenantLogoAttachment(): {
+  imgSrc: string;
   attachments: Array<{ filename: string; path: string; cid: string }>;
 } {
-  const attachments: Array<{ filename: string; path: string; cid: string }> = [];
-  const logoPath = resolvePublicAsset("saampark-logo.png");
-  let logoSrc = "https://crm.saamparktechnology.com/saampark-logo.png";
-  if (logoPath) {
-    logoSrc = "cid:saampark-logo";
-    attachments.push({ filename: "saampark-logo.png", path: logoPath, cid: "saampark-logo" });
+  const candidates = [
+    path.resolve(process.cwd(), "../saampark-tech-frontend/public/saampark-logo.png"),
+    "/var/www/Saampark-Group/CRM/saampark-tech-frontend/public/saampark-logo.png",
+  ];
+  for (const p of candidates) {
+    if (fs.existsSync(p)) {
+      return {
+        imgSrc: "cid:saampark-logo",
+        attachments: [{ filename: "saampark-logo.png", path: p, cid: "saampark-logo" }],
+      };
+    }
   }
-
-  const code = (templateCode || "").toUpperCase();
-  const subLower = subject.toLowerCase();
-  let animFile = "email-anim/shimmer-blue.gif";
-  let animCid = "anim-shimmer-blue";
-
-  if (code.includes("BIRTHDAY") || subLower.includes("birthday")) {
-    animFile = "email-anim/birthday-confetti.gif";
-    animCid = "anim-birthday";
-  } else if (code.includes("REMINDER") || subLower.includes("due reminder") || subLower.includes("overdue")) {
-    animFile = "email-anim/pulse-alert.gif";
-    animCid = "anim-alert";
-  } else if (code.includes("INVOICE") || code.includes("RECEIPT") || subLower.includes("invoice")) {
-    animFile = "email-anim/shimmer-teal.gif";
-    animCid = "anim-shimmer-teal";
-  } else if (code.includes("PROPOSAL") || code.includes("QUOTATION") || subLower.includes("proposal")) {
-    animFile = "email-anim/shimmer-violet.gif";
-    animCid = "anim-shimmer-violet";
-  } else if (code.includes("OTP") || subLower.includes("otp")) {
-    animFile = "email-anim/pulse-shield.gif";
-    animCid = "anim-shield";
-  }
-
-  const animPath = resolvePublicAsset(animFile);
-  let animSrc: string | null = null;
-  if (animPath) {
-    animSrc = `cid:${animCid}`;
-    attachments.push({ filename: path.basename(animPath), path: animPath, cid: animCid });
-  }
-
-  return { logoSrc, animSrc, attachments };
+  return { imgSrc: "https://crm.saamparktechnology.com/saampark-logo.png", attachments: [] };
 }
 
 /**
@@ -108,7 +71,6 @@ function wrapSaamparkTenantEmailHtml(params: {
   websiteUrl?: string | null;
   templateCode?: string;
   logoSrc?: string;
-  animSrc?: string | null;
 }) {
   const site = params.websiteUrl || "https://crm.saamparktechnology.com";
   const logoSrc = params.logoSrc || "https://crm.saamparktechnology.com/saampark-logo.png";
@@ -160,7 +122,6 @@ function wrapSaamparkTenantEmailHtml(params: {
               </table>
             </td>
           </tr>
-          ${params.animSrc ? `<tr><td style="padding:0;line-height:0;font-size:0;"><img src="${params.animSrc}" alt="" width="630" height="6" style="width:100%;height:6px;display:block;" /></td></tr>` : ""}
           <tr>
             <td style="padding:24px 28px 22px;font-size:14px;line-height:1.65;color:#1e293b;">
               <div style="font-size:17px;font-weight:800;color:#0f2347;margin-bottom:14px;">${params.subject}</div>
@@ -207,7 +168,6 @@ function wrapSaamparkTenantEmailHtml(params: {
               </table>
             </td>
           </tr>
-          ${params.animSrc ? `<tr><td style="padding:0;line-height:0;font-size:0;"><img src="${params.animSrc}" alt="" width="620" height="6" style="width:100%;height:6px;display:block;" /></td></tr>` : ""}
           <tr>
             <td style="padding:26px 28px 24px;font-size:14px;line-height:1.65;color:#1e293b;">
               <div style="font-size:18px;font-weight:800;color:#1e1b4b;margin-bottom:14px;">${params.subject}</div>
@@ -249,7 +209,7 @@ function wrapSaamparkTenantEmailHtml(params: {
                     ${branchLineRose}
                   </td>
                   <td align="right" valign="middle">
-                    <span style="display:inline-block;background:#ffe4e6;color:#be123c;border:1px solid #fda4af;padding:5px 11px;border-radius:999px;font-size:10px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;">${params.animSrc ? `<img src="${params.animSrc}" alt="" style="width:12px;height:12px;vertical-align:middle;margin-right:5px;display:inline-block;" />` : ""}Action Required</span>
+                    <span style="display:inline-block;background:#ffe4e6;color:#be123c;border:1px solid #fda4af;padding:5px 11px;border-radius:999px;font-size:10px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;">Action Required</span>
                   </td>
                 </tr>
               </table>
@@ -284,9 +244,8 @@ function wrapSaamparkTenantEmailHtml(params: {
     <tr>
       <td align="center">
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:580px;background:#ffffff;border-radius:24px;overflow:hidden;border:2px solid #fbcfe8;box-shadow:0 24px 50px rgba(219,39,119,0.16);">
-          ${params.animSrc ? `<tr><td style="padding:0;line-height:0;font-size:0;"><img src="${params.animSrc}" alt="" width="580" height="38" style="width:100%;height:38px;display:block;" /></td></tr>` : ""}
           <tr>
-            <td style="background:linear-gradient(135deg,#831843 0%,#db2777 55%,#f59e0b 100%);padding:24px 28px 24px;text-align:center;">
+            <td style="background:linear-gradient(135deg,#831843 0%,#db2777 55%,#f59e0b 100%);padding:28px 28px 24px;text-align:center;">
               <img src="${logoSrc}" alt="Saampark" style="height:46px;width:auto;display:block;margin:0 auto 10px;" />
               <div style="color:#fef3c7;font-size:11px;font-weight:800;letter-spacing:0.18em;text-transform:uppercase;">Special Celebration</div>
               <div style="color:#ffffff;font-size:15px;font-weight:800;margin-top:4px;text-transform:uppercase;">${params.companyName}</div>
@@ -332,7 +291,6 @@ function wrapSaamparkTenantEmailHtml(params: {
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#ffffff;border-radius:20px;overflow:hidden;border:1px solid #cbd5e1;border-bottom:5px solid #d97706;box-shadow:0 20px 45px rgba(15,23,42,0.12);">
                 <tr>
                   <td style="background:linear-gradient(135deg,#0f172a 0%,#1e293b 100%);padding:20px 28px;text-align:center;">
-                    ${params.animSrc ? `<img src="${params.animSrc}" alt="OTP" style="width:48px;height:48px;display:block;margin:0 auto 8px;" />` : ""}
                     <span style="display:inline-block;padding:4px 12px;border-radius:999px;background:rgba(245,158,11,0.2);border:1px solid rgba(245,158,11,0.45);color:#fcd34d;font-size:10.5px;font-weight:800;letter-spacing:0.12em;text-transform:uppercase;">Verification Code</span>
                     <div style="margin-top:8px;color:#ffffff;font-size:17px;font-weight:800;">${params.subject}</div>
                   </td>
@@ -416,6 +374,7 @@ export async function dispatchTenantEmail(
     entityType?: string;
     entityId?: string;
     sentByUserId?: string | null;
+    attachments?: Array<{ filename: string; content: Buffer; contentType?: string }>;
   }
 ) {
   const cfg = await resolveBranchSmtp(db, {
@@ -453,7 +412,7 @@ export async function dispatchTenantEmail(
     ]);
     const fullCompanyName = settings?.companyName || cfg.fromName || "Saampark Technology & Research Private Limited";
     const branchLabel = branch ? `${branch.name}${branch.branchCode ? ` [${branch.branchCode}]` : ""}` : null;
-    const { logoSrc, animSrc, attachments } = resolveTenantEmailAssets(input.subject, input.templateCode);
+    const { imgSrc, attachments } = resolveTenantLogoAttachment();
     const finalHtml = input.html.trim().toLowerCase().startsWith("<!doctype")
       ? input.html
       : wrapSaamparkTenantEmailHtml({
@@ -464,8 +423,7 @@ export async function dispatchTenantEmail(
           supportEmail: settings?.primaryEmail || cfg.fromEmail,
           websiteUrl: settings?.website,
           templateCode: input.templateCode,
-          logoSrc,
-          animSrc,
+          logoSrc: imgSrc,
         });
 
     const transporter = nodemailer.createTransport({
@@ -481,7 +439,7 @@ export async function dispatchTenantEmail(
       subject: input.subject,
       html: finalHtml,
       text: input.text,
-      attachments,
+      attachments: [...attachments, ...(input.attachments ?? [])],
     });
     const log = await db.emailDispatchLog.create({
       data: {

@@ -7,6 +7,7 @@ import { applyHeaderDiscount, nextDocumentNumber, round2 } from "../../shared/fi
 import { getFinancialYear, parseFinancialYearRange } from "../../shared/date";
 import { buildVerifyUrl, generateQrDataUrl, registerPublicQrDocument } from "../../shared/qr";
 import { dispatchTenantEmail } from "../../shared/mailer";
+import { generateQuotationPdfBuffer } from "../../shared/pdfGenerator";
 import { assertBranchAccess, buildBranchScopeWhere } from "../../shared/middleware/branchScope";
 import { softDeleteEntity } from "../../core/audit-files/recycleBin.service";
 
@@ -236,15 +237,44 @@ export const createQuotations = asyncHandler(async (req, res) => {
   return sendSuccess(res, { ...created, verifyUrl, qrDataUrl }, `${header.docType} created`, 201);
 });
 
-// Send Proposal Email with Accept / Negotiate Action Link
+// Send Proposal Email with Accept / Negotiate Action Link + PDF
 export const sendQuotations = asyncHandler(async (req, res) => {
-  const q = await req.tenantDb.quotation.findUnique({ where: { id: req.params.id }, include: { client: true, lead: true } });
+  const q = await req.tenantDb.quotation.findUnique({
+    where: { id: req.params.id },
+    include: { client: true, lead: true, items: true, branch: true },
+  });
   if (!q) throw new AppError(404, "Quotation not found");
   const email = q.client?.email || q.lead?.email;
   if (!email) throw new AppError(400, "No recipient email on linked lead/client");
 
-  const actionBase = (await req.tenantDb.companyGeneralSetting.findFirst())?.publicVerifyBaseUrl?.replace(/\/public\/verify.*$/, "") || "http://localhost:3001";
+  const settings = await req.tenantDb.companyGeneralSetting.findFirst().catch(() => null);
+  const rawBase = settings?.publicVerifyBaseUrl?.replace(/\/public\/verify.*$/, "") || "";
+  const actionBase =
+    rawBase && !rawBase.includes("localhost") ? rawBase : "https://crm.saamparktechnology.com";
   const proposalLink = `${actionBase}/proposals/${q.publicActionToken}`;
+
+  const pdfBuffer = await generateQuotationPdfBuffer({
+    companyName: settings?.companyName || "Saampark Technology & Research Private Limited",
+    companyAddress: settings?.headOfficeAddress,
+    branchName: q.branch?.name,
+    branchCode: q.branch?.branchCode,
+    quotationNo: q.quotationNo,
+    docType: q.docType,
+    status: q.status,
+    createdAt: q.createdAt,
+    validUntil: q.validUntil,
+    clientName: q.client?.companyName || q.lead?.businessName || "Valued Client",
+    clientContact: q.client?.primaryContact || q.lead?.primaryContact,
+    clientEmail: email,
+    clientPhone: q.client?.phone || q.lead?.phone,
+    items: q.items,
+    subtotal: q.subtotal,
+    discountAmount: q.discountAmount,
+    taxAmount: q.taxAmount,
+    grandTotal: q.grandTotal,
+    termsNotes: q.termsNotes,
+    proposalUrl: proposalLink,
+  });
 
   const mail = await dispatchTenantEmail(req.tenantDb, {
     branchId: q.branchId,
@@ -252,12 +282,28 @@ export const sendQuotations = asyncHandler(async (req, res) => {
     purpose: EmailPurpose.SALES_QUOTATION,
     to: email,
     recipientName: q.client?.primaryContact || q.lead?.primaryContact,
-    subject: `Proposal ${q.quotationNo} (Total: ₹${Number(q.grandTotal).toFixed(2)})`,
-    html: `<p>Please review your proposal <strong>${q.quotationNo}</strong>.</p><p>Grand Total: <b>₹${Number(q.grandTotal).toFixed(2)}</b></p><p><a href="${proposalLink}">View, Accept or Request Revision</a></p>`,
+    subject: `Proposal ${q.quotationNo} — ₹${Number(q.grandTotal).toLocaleString("en-IN")}`,
+    html: `<p style="margin-top:0;">Dear <strong>${q.client?.primaryContact || q.lead?.primaryContact || "Client"}</strong>,</p>
+      <p>Please review your customized proposal <strong>${q.quotationNo}</strong> (PDF attached):</p>
+      <div style="margin:16px 0;padding:18px 20px;background:linear-gradient(135deg,#eef2ff 0%,#f5f3ff 100%);border:1px solid #c7d2fe;border-bottom:4px solid #6d28d9;border-radius:14px;text-align:center;box-shadow:0 10px 24px rgba(109,40,217,0.10);">
+        <div style="font-size:11px;color:#5b21b6;font-weight:800;letter-spacing:0.12em;text-transform:uppercase;">Quoted Investment</div>
+        <div style="font-size:28px;font-weight:900;color:#1e1b4b;margin-top:4px;">₹${Number(q.grandTotal).toLocaleString("en-IN")}</div>
+        <div style="font-size:12px;color:#4338ca;margin-top:4px;">Valid until ${String(q.validUntil).slice(0, 10)}</div>
+      </div>
+      <div style="text-align:center;margin-top:18px;">
+        <a href="${proposalLink}" style="display:inline-block;background:#6d28d9;color:#ffffff;text-decoration:none;padding:12px 26px;border-radius:10px;font-weight:800;font-size:13.5px;border-bottom:4px solid #4c1d95;box-shadow:0 8px 18px rgba(109,40,217,0.28);">View, Accept or Request Revision →</a>
+      </div>`,
     templateCode: "PROPOSAL_SENT",
     entityType: "Quotation",
     entityId: q.id,
     sentByUserId: req.user!.sub,
+    attachments: [
+      {
+        filename: `${q.quotationNo.replace(/[^a-zA-Z0-9_-]/g, "_")}.pdf`,
+        content: pdfBuffer,
+        contentType: "application/pdf",
+      },
+    ],
   });
 
   await req.tenantDb.quotation.update({ where: { id: q.id }, data: { status: QuotationStatus.SENT } });
@@ -267,7 +313,7 @@ export const sendQuotations = asyncHandler(async (req, res) => {
       data: { leadId: q.leadId, fromStatus: q.lead.status, toStatus: LeadStatus.PROPOSAL_SENT, changedById: req.user!.sub, remarks: `Sent ${q.quotationNo}` },
     });
   }
-  return sendSuccess(res, { mail, proposalLink }, "Proposal emailed");
+  return sendSuccess(res, { mail, proposalLink }, "Proposal emailed with PDF");
 });
 
 // Client Portal Accept / Comment on Quotation

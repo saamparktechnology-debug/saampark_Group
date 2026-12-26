@@ -5,49 +5,23 @@ import { prisma } from "../../config/prisma";
 import { AppError } from "../../shared/errors";
 import { decryptSecret, encryptSecret } from "../../shared/crypto";
 
-function resolvePublicAsset(relPath: string): string | null {
-  const candidates = [
-    path.resolve(process.cwd(), "../saampark-tech-frontend/public", relPath),
-    path.resolve("/var/www/Saampark-Group/CRM/saampark-tech-frontend/public", relPath),
-  ];
-  for (const p of candidates) {
-    if (fs.existsSync(p)) return p;
-  }
-  return null;
-}
-
-function resolveGroupEmailAssets(subject: string): {
-  logoSrc: string;
-  animSrc: string | null;
+function resolveSaamparkLogoAttachment(): {
+  imgSrc: string;
   attachments: Array<{ filename: string; path: string; cid: string }>;
 } {
-  const attachments: Array<{ filename: string; path: string; cid: string }> = [];
-  const logoPath = resolvePublicAsset("saampark-logo.png");
-  let logoSrc = "https://crm.saamparktechnology.com/saampark-logo.png";
-  if (logoPath) {
-    logoSrc = "cid:saampark-logo";
-    attachments.push({ filename: "saampark-logo.png", path: logoPath, cid: "saampark-logo" });
+  const candidates = [
+    path.resolve(process.cwd(), "../saampark-tech-frontend/public/saampark-logo.png"),
+    "/var/www/Saampark-Group/CRM/saampark-tech-frontend/public/saampark-logo.png",
+  ];
+  for (const p of candidates) {
+    if (fs.existsSync(p)) {
+      return {
+        imgSrc: "cid:saampark-logo",
+        attachments: [{ filename: "saampark-logo.png", path: p, cid: "saampark-logo" }],
+      };
+    }
   }
-
-  const subLower = subject.toLowerCase();
-  let animFile = "email-anim/shimmer-blue.gif";
-  let animCid = "anim-shimmer-blue";
-  if (subLower.includes("otp") || subLower.includes("verification")) {
-    animFile = "email-anim/pulse-shield.gif";
-    animCid = "anim-shield";
-  } else if (subLower.includes("password changed") || subLower.includes("password updated")) {
-    animFile = "email-anim/pulse-check.gif";
-    animCid = "anim-check";
-  }
-
-  const animPath = resolvePublicAsset(animFile);
-  let animSrc: string | null = null;
-  if (animPath) {
-    animSrc = `cid:${animCid}`;
-    attachments.push({ filename: path.basename(animPath), path: animPath, cid: animCid });
-  }
-
-  return { logoSrc, animSrc, attachments };
+  return { imgSrc: "https://crm.saamparktechnology.com/saampark-logo.png", attachments: [] };
 }
 
 export async function listConfigs() {
@@ -131,7 +105,6 @@ export function wrapSaamparkEmailHtml(params: {
   bodyHtml: string;
   supportEmail?: string;
   logoSrc?: string;
-  animSrc?: string | null;
 }) {
   const co = params.companyName || "Saampark Technology & Research Private Limited";
   const support = params.supportEmail || "info@saamparktechnology.com";
@@ -170,7 +143,6 @@ export function wrapSaamparkEmailHtml(params: {
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#ffffff;border-radius:20px;overflow:hidden;border:1px solid #cbd5e1;border-bottom:5px solid #d97706;box-shadow:0 20px 45px rgba(15,23,42,0.12),0 4px 12px rgba(15,23,42,0.06);">
                 <tr>
                   <td style="background:linear-gradient(135deg,#0f172a 0%,#1e293b 100%);padding:20px 28px;text-align:center;">
-                    ${params.animSrc ? `<img src="${params.animSrc}" alt="Security" style="width:48px;height:48px;display:block;margin:0 auto 8px;" />` : ""}
                     <span style="display:inline-block;padding:4px 12px;border-radius:999px;background:rgba(245,158,11,0.2);border:1px solid rgba(245,158,11,0.45);color:#fcd34d;font-size:10.5px;font-weight:800;letter-spacing:0.12em;text-transform:uppercase;">Security Verification</span>
                     <div style="margin-top:8px;color:#ffffff;font-size:18px;font-weight:800;">${params.subject}</div>
                   </td>
@@ -226,7 +198,7 @@ export function wrapSaamparkEmailHtml(params: {
           </tr>
           <tr>
             <td style="padding:28px 28px 24px;text-align:center;">
-              ${params.animSrc ? `<img src="${params.animSrc}" alt="Verified" style="width:56px;height:56px;display:block;margin:0 auto 10px;" />` : `<div style="display:inline-block;width:54px;height:54px;line-height:54px;border-radius:999px;background:linear-gradient(135deg,#10b981,#047857);color:#ffffff;font-size:26px;font-weight:900;box-shadow:0 8px 20px rgba(5,150,105,0.3);margin-bottom:14px;">✓</div>`}
+              <div style="display:inline-block;width:54px;height:54px;line-height:54px;border-radius:999px;background:linear-gradient(135deg,#10b981,#047857);color:#ffffff;font-size:26px;font-weight:900;box-shadow:0 8px 20px rgba(5,150,105,0.3);margin-bottom:14px;">✓</div>
               <div style="font-size:19px;font-weight:800;color:#064e3b;margin-bottom:12px;">${params.subject}</div>
               <div style="text-align:left;font-size:14px;line-height:1.65;color:#1e293b;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:18px 20px;">
                 ${params.bodyHtml}
@@ -272,7 +244,6 @@ export function wrapSaamparkEmailHtml(params: {
               </table>
             </td>
           </tr>
-          ${params.animSrc ? `<tr><td style="padding:0;line-height:0;font-size:0;"><img src="${params.animSrc}" alt="" width="610" height="6" style="width:100%;height:6px;display:block;" /></td></tr>` : ""}
           <tr>
             <td style="padding:26px 28px 24px;font-size:14px;line-height:1.65;color:#1e293b;">
               <div style="font-size:18px;font-weight:800;color:#0f2347;margin-bottom:14px;">${params.subject}</div>
@@ -362,7 +333,7 @@ export async function sendGroupEmail(params: {
       auth: { user: cfg.username, pass: decryptSecret(cfg.passwordEncrypted) },
     });
 
-    const { logoSrc, animSrc, attachments } = resolveGroupEmailAssets(params.subject);
+    const { imgSrc, attachments } = resolveSaamparkLogoAttachment();
     const finalHtml = params.html.trim().toLowerCase().startsWith("<!doctype")
       ? params.html
       : wrapSaamparkEmailHtml({
@@ -371,8 +342,7 @@ export async function sendGroupEmail(params: {
           subject: params.subject,
           bodyHtml: params.html,
           supportEmail: cfg.fromEmail,
-          logoSrc,
-          animSrc,
+          logoSrc: imgSrc,
         });
 
     await transporter.sendMail({
