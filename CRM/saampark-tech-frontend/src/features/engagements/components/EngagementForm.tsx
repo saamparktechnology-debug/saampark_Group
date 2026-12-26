@@ -88,7 +88,7 @@ export function EngagementForm({
       if (defaultTrack === "digital-marketing" && !serviceId && services.length > 0) {
         const dmSrv = services.find(
           (s) =>
-            (s.category?.slug || "").toLowerCase() === "digital-marketing" ||
+            (s.category?.name || "").toLowerCase().includes("digital marketing") ||
             /digital\s*marketing|social\s*media|smm|seo/i.test(s.name)
         );
         if (dmSrv) setServiceId(dmSrv.id);
