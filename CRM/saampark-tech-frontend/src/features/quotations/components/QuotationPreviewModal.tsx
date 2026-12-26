@@ -92,7 +92,7 @@ export function buildQuotationPrintHtml(q: QuotationPrintModel, theme: BillingMo
   const logoSrc = bp?.invoiceLogoUrl ? resolveUploadUrl(bp.invoiceLogoUrl) : originLogo;
   const stampSrc = bp?.companyStampUrl ? resolveUploadUrl(bp.companyStampUrl) : "";
   const sigSrc = bp?.signatureImageUrl ? resolveUploadUrl(bp.signatureImageUrl) : "";
-  const rawPayQr = isGst ? bp?.gstUpiQrUrl : bp?.nonGstUpiQrUrl;
+  const rawPayQr = (isGst ? bp?.gstPaymentQrUrl : bp?.nonGstPaymentQrUrl) || bp?.gstPaymentQrUrl || null;
   const payQrSrc = rawPayQr ? resolveUploadUrl(rawPayQr) : "";
   const bankName = (isGst ? bp?.gstBankName : bp?.nonGstBankName) || bp?.gstBankName || "";
   const accountHolder = (isGst ? bp?.gstAccountHolderName : bp?.nonGstAccountHolderName) || bp?.gstAccountHolderName || "";
