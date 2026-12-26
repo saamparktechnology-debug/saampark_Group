@@ -122,12 +122,12 @@ function SidebarInner() {
               <img src="/logo.png" alt={company?.code || "SAAMPARK"} className="w-full h-full object-contain drop-shadow-[0_2px_10px_rgba(59,130,246,0.45)]" />
             </div>
             {showLabels && (
-              <div className="min-w-0">
-                <p className="text-xs font-black tracking-wider text-white uppercase truncate">
-                  {company?.name || "SAAMPARK ERP"}
+              <div className="min-w-0 leading-tight">
+                <p className="text-sm font-black tracking-wider text-white uppercase truncate">
+                  SAAMPARK
                 </p>
-                <p className="text-[10px] font-semibold tracking-widest text-blue-300 uppercase truncate">
-                  {activeRole?.name || "Workspace"}
+                <p className="text-[10px] font-semibold tracking-tight text-sky-300/90 truncate">
+                  Technology &amp; Research Pvt Ltd
                 </p>
               </div>
             )}
@@ -334,39 +334,6 @@ function SidebarInner() {
             </Link>
           )}
         </nav>
-
-        {user && (
-          <div className="p-2.5 border-t border-slate-800/80 bg-slate-900/60 shrink-0">
-            <div className="flex items-center justify-between gap-2">
-              <Link
-                href={user.linkedClientId ? `/clients/${user.linkedClientId}` : "/my-profile"}
-                onClick={() => isMobile && setMobileDrawerOpen(false)}
-                className={cn(
-                  "flex items-center gap-2 min-w-0 flex-1 p-1 rounded-lg hover:bg-slate-800/70 transition-colors",
-                  !showLabels && "justify-center"
-                )}
-              >
-                <div className="relative shrink-0">
-                  <UserAvatar name={user.fullName} avatarUrl={user.avatarUrl} size="md" showName={false} />
-                  <span className="absolute bottom-0 right-0 w-2 h-2 rounded-full bg-emerald-500 border border-[#0A1128]" />
-                </div>
-                {showLabels && (
-                  <div className="min-w-0 flex-1">
-                    <p className="text-xs font-bold text-white truncate">{user.fullName}</p>
-                    <p className="text-[10px] text-emerald-400 font-medium truncate">
-                      {activeRole?.name || "Active"}
-                    </p>
-                  </div>
-                )}
-              </Link>
-              {showLabels && (
-                <Link href="/settings" className="p-1.5 rounded-sm text-slate-400 hover:text-white hover:bg-slate-800">
-                  <Settings size={14} />
-                </Link>
-              )}
-            </div>
-          </div>
-        )}
       </aside>
     </>
   );
