@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useIsFetching, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTheme } from "next-themes";
-import { Bell, Building2, CalendarRange, ExternalLink, GitBranch, Lock, LogOut, Menu, Moon, RefreshCw, Search, ShieldCheck, Sun } from "lucide-react";
+import { Bell, Building2, CalendarRange, ChevronDown, ExternalLink, GitBranch, Lock, LogOut, Menu, RefreshCw, Search, Settings, ShieldCheck, UserCircle2 } from "lucide-react";
 import { toast } from "sonner";
 import { apiClient } from "@/common/utility/apiClient";
 import { useIsMobile } from "@/common/hooks/useIsMobile";
@@ -42,26 +42,30 @@ export function Topbar() {
     setFinancialYear,
     isBranchRestricted,
     hasFullAccessToBranch,
+    canViewModule,
     clearSession,
   } = useTenantStore();
   const [mounted, setMounted] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [openingGroup, setOpeningGroup] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
   const notifRef = useRef<HTMLDivElement>(null);
+  const profileRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => setMounted(true), []);
 
   useKeyboardShortcuts({ [SHORTCUTS.SEARCH]: () => setSearchOpen((v) => !v) }, Boolean(token));
 
   useEffect(() => {
-    if (!notifOpen) return;
+    if (!notifOpen && !profileOpen) return;
     const onDoc = (e: MouseEvent) => {
-      if (notifRef.current && !notifRef.current.contains(e.target as Node)) setNotifOpen(false);
+      if (notifOpen && notifRef.current && !notifRef.current.contains(e.target as Node)) setNotifOpen(false);
+      if (profileOpen && profileRef.current && !profileRef.current.contains(e.target as Node)) setProfileOpen(false);
     };
     document.addEventListener("mousedown", onDoc);
     return () => document.removeEventListener("mousedown", onDoc);
-  }, [notifOpen]);
+  }, [notifOpen, profileOpen]);
 
   const { data: branches = [] } = useQuery({
     queryKey: ["topbar-branches"],
@@ -338,29 +342,105 @@ export function Topbar() {
           </div>
 
           {mounted && (
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8"
-              title="Switch Light / Dark Mode"
+            <button
+              type="button"
+              role="switch"
+              aria-checked={resolvedTheme === "dark"}
+              aria-label="Toggle theme"
               onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
+              className={`relative inline-flex h-7 w-13 shrink-0 items-center rounded-full p-1 transition-colors duration-300 cursor-pointer ${
+                resolvedTheme === "dark"
+                  ? "bg-slate-800 border border-slate-700 shadow-[inset_0_2px_5px_rgba(0,0,0,0.65)]"
+                  : "bg-slate-200/90 border border-slate-300/80 shadow-[inset_0_2px_4px_rgba(15,23,42,0.16)]"
+              }`}
             >
-              {resolvedTheme === "dark" ? <Sun size={16} className="text-amber-400" /> : <Moon size={16} />}
-            </Button>
+              <span
+                className={`inline-block h-5 w-5 rounded-full transition-transform duration-300 ${
+                  resolvedTheme === "dark"
+                    ? "translate-x-6 bg-gradient-to-br from-slate-500 to-slate-700 shadow-[0_2px_6px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.2)]"
+                    : "translate-x-0 bg-gradient-to-br from-white to-slate-100 shadow-[0_2px_6px_rgba(15,23,42,0.22),inset_0_1px_0_rgba(255,255,255,1)]"
+                }`}
+              />
+            </button>
           )}
 
-          <Link href={user?.linkedClientId ? `/clients/${user.linkedClientId}` : "/my-profile"} title="Open My Profile, KYC & Change Requests" className="hidden sm:flex items-center gap-2 pl-2 border-l border-border hover:opacity-85 transition-opacity">
-            <UserAvatar name={user?.fullName} avatarUrl={user?.avatarUrl} size="md" showName={false} />
-            <div className="hidden xl:block leading-tight max-w-[130px]">
-              <p className="text-xs font-bold text-foreground truncate">{user?.fullName}</p>
-              <p className="text-[10px] text-muted-foreground truncate">{activeRole?.name}</p>
-            </div>
-          </Link>
+          <div className="relative pl-1 sm:pl-2 border-l border-border" ref={profileRef}>
+            <button
+              type="button"
+              onClick={() => setProfileOpen((v) => !v)}
+              className="flex items-center gap-2 rounded-full sm:rounded-xl py-0.5 px-1 sm:pr-2 hover:bg-surface-hover transition-colors cursor-pointer"
+              aria-expanded={profileOpen}
+              aria-label="Open profile menu"
+            >
+              <UserAvatar name={user?.fullName} avatarUrl={user?.avatarUrl} size="md" showName={false} />
+              <div className="hidden xl:block text-left leading-tight max-w-[130px]">
+                <p className="text-xs font-bold text-foreground truncate">{user?.fullName}</p>
+                <p className="text-[10px] text-muted-foreground truncate">{activeRole?.name}</p>
+              </div>
+              <ChevronDown size={13} className={`hidden sm:block text-muted-foreground transition-transform ${profileOpen ? "rotate-180" : ""}`} />
+            </button>
 
-          <Button variant="secondary" size="sm" onClick={handleLogout} title="Logout" className="h-8 px-2 lg:px-2.5">
-            <LogOut size={13} />
-            <span className="hidden lg:inline">Logout</span>
-          </Button>
+            {profileOpen && (
+              <div className="absolute right-0 top-full mt-2 w-60 bg-surface border border-border rounded-xl shadow-2xl z-50 overflow-hidden text-xs">
+                <div className="px-3.5 py-2.5 bg-muted/50 border-b border-border">
+                  <p className="font-extrabold text-foreground truncate">{user?.fullName}</p>
+                  <p className="text-[11px] text-muted-foreground truncate">{user?.email}</p>
+                  {activeRole?.name && (
+                    <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[10px] font-bold">
+                      {activeRole.name}
+                    </span>
+                  )}
+                </div>
+
+                <div className="p-1.5 space-y-0.5">
+                  <Link
+                    href={user?.linkedClientId ? `/clients/${user.linkedClientId}` : "/my-profile"}
+                    onClick={() => setProfileOpen(false)}
+                    className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg hover:bg-surface-hover font-semibold text-foreground"
+                  >
+                    <UserCircle2 size={15} className="text-blue-600" />
+                    <span>My Profile &amp; KYC</span>
+                  </Link>
+
+                  {canViewModule("HR") && (
+                    <Link
+                      href="/kyc-verification"
+                      onClick={() => setProfileOpen(false)}
+                      className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg hover:bg-surface-hover font-semibold text-foreground"
+                    >
+                      <ShieldCheck size={15} className="text-emerald-600" />
+                      <span>Team KYC Verification</span>
+                    </Link>
+                  )}
+
+                  {canViewModule("SETTINGS") && (
+                    <Link
+                      href="/settings"
+                      onClick={() => setProfileOpen(false)}
+                      className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg hover:bg-surface-hover font-semibold text-foreground"
+                    >
+                      <Settings size={15} className="text-slate-500" />
+                      <span>Company Settings</span>
+                    </Link>
+                  )}
+                </div>
+
+                <div className="p-1.5 border-t border-border bg-muted/30">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProfileOpen(false);
+                      void handleLogout();
+                    }}
+                    className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 font-bold cursor-pointer"
+                  >
+                    <LogOut size={15} />
+                    <span>Logout</span>
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       </header>
 

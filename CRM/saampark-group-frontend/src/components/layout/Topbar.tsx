@@ -1,9 +1,10 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
-import { LogOut, Menu, Moon, Shield, Sun } from "lucide-react";
+import { ChevronDown, LogOut, Menu, Settings, Shield } from "lucide-react";
 import { toast } from "sonner";
 import { apiClient } from "@/common/utility/apiClient";
 import { useIsMobile } from "@/common/hooks/useIsMobile";
@@ -18,8 +19,19 @@ export function Topbar() {
   const { isSidebarCollapsed, toggleSidebar, setMobileDrawerOpen } = useUIStore();
   const { user, clearSession } = useAuthStore();
   const [mounted, setMounted] = React.useState(false);
+  const [profileOpen, setProfileOpen] = React.useState(false);
+  const profileRef = React.useRef<HTMLDivElement>(null);
 
   React.useEffect(() => setMounted(true), []);
+
+  React.useEffect(() => {
+    if (!profileOpen) return;
+    const onDoc = (e: MouseEvent) => {
+      if (profileRef.current && !profileRef.current.contains(e.target as Node)) setProfileOpen(false);
+    };
+    document.addEventListener("mousedown", onDoc);
+    return () => document.removeEventListener("mousedown", onDoc);
+  }, [profileOpen]);
 
   const handleLogout = async () => {
     try {
@@ -54,29 +66,70 @@ export function Topbar() {
 
       <div className="flex items-center gap-2 shrink-0">
         {mounted && (
-          <Button
-            variant="ghost"
-            size="icon"
-            title="Toggle Light / Dark Mode"
+          <button
+            type="button"
+            role="switch"
+            aria-checked={resolvedTheme === "dark"}
+            aria-label="Toggle theme"
             onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
+            className={`relative inline-flex h-7 w-13 shrink-0 items-center rounded-full p-1 transition-colors duration-300 cursor-pointer ${
+              resolvedTheme === "dark"
+                ? "bg-slate-800 border border-slate-700 shadow-[inset_0_2px_5px_rgba(0,0,0,0.65)]"
+                : "bg-slate-200/90 border border-slate-300/80 shadow-[inset_0_2px_4px_rgba(15,23,42,0.16)]"
+            }`}
           >
-            {resolvedTheme === "dark" ? <Sun size={16} className="text-amber-400" /> : <Moon size={16} />}
-          </Button>
+            <span
+              className={`inline-block h-5 w-5 rounded-full transition-transform duration-300 ${
+                resolvedTheme === "dark"
+                  ? "translate-x-6 bg-gradient-to-br from-slate-500 to-slate-700 shadow-[0_2px_6px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.2)]"
+                  : "translate-x-0 bg-gradient-to-br from-white to-slate-100 shadow-[0_2px_6px_rgba(15,23,42,0.22),inset_0_1px_0_rgba(255,255,255,1)]"
+              }`}
+            />
+          </button>
         )}
         {user && (
-          <div className="hidden sm:flex items-center gap-2 pl-2 border-l border-border">
-            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center font-bold text-xs shadow-sm">
-              {user.fullName.slice(0, 1).toUpperCase()}
-            </div>
-            <div className="leading-tight mr-1">
-              <p className="text-xs font-bold text-foreground">{user.fullName}</p>
-              <p className="text-[10px] text-muted-foreground">{user.isSuperAdmin ? "Super Administrator" : "Group User"}</p>
-            </div>
+          <div className="relative pl-2 border-l border-border" ref={profileRef}>
+            <button
+              type="button"
+              onClick={() => setProfileOpen((v) => !v)}
+              className="flex items-center gap-2 rounded-full sm:rounded-xl py-0.5 px-1 sm:pr-2 hover:bg-surface-hover transition-colors cursor-pointer"
+            >
+              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center font-bold text-xs shadow-sm">
+                {user.fullName.slice(0, 1).toUpperCase()}
+              </div>
+              <div className="hidden sm:block text-left leading-tight">
+                <p className="text-xs font-bold text-foreground">{user.fullName}</p>
+                <p className="text-[10px] text-muted-foreground">{user.isSuperAdmin ? "Super Administrator" : "Group User"}</p>
+              </div>
+              <ChevronDown size={13} className={`hidden sm:block text-muted-foreground transition-transform ${profileOpen ? "rotate-180" : ""}`} />
+            </button>
+            {profileOpen && (
+              <div className="absolute right-0 top-full mt-2 w-56 bg-surface border border-border rounded-xl shadow-2xl z-50 overflow-hidden text-xs">
+                <div className="px-3.5 py-2.5 bg-muted/50 border-b border-border">
+                  <p className="font-extrabold text-foreground truncate">{user.fullName}</p>
+                  <p className="text-[11px] text-muted-foreground truncate">{user.email}</p>
+                </div>
+                <div className="p-1.5 space-y-0.5">
+                  <Link href="/settings" onClick={() => setProfileOpen(false)} className="flex items-center gap-2 px-2.5 py-2 rounded-lg hover:bg-surface-hover font-semibold text-foreground">
+                    <Settings size={14} className="text-slate-500" />
+                    <span>Settings</span>
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProfileOpen(false);
+                      void handleLogout();
+                    }}
+                    className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 font-bold cursor-pointer"
+                  >
+                    <LogOut size={14} />
+                    <span>Logout</span>
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         )}
-        <Button variant="secondary" size="sm" onClick={handleLogout} className="h-8 px-2 sm:px-3">
-          <LogOut size={14} /> <span className="hidden sm:inline">Logout</span>
-        </Button>
       </div>
     </header>
   );

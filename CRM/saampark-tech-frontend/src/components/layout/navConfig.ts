@@ -22,7 +22,6 @@ export interface ErpNavItem {
 export const ERP_NAV_ITEMS: ErpNavItem[] = [
   { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard, moduleCode: "DASHBOARD" },
   { name: "Daily Tasks", href: "/tasks", icon: ListChecks, moduleCode: "TASKS" },
-  { name: "My Profile & KYC", href: "/my-profile", icon: UserCircle2, moduleCode: "SELF_PROFILE" },
   {
     name: "CRM",
     href: "/clients",
@@ -31,7 +30,6 @@ export const ERP_NAV_ITEMS: ErpNavItem[] = [
     subItems: [
       { name: "Leads Pipeline", href: "/leads", moduleCode: "LEADS" },
       { name: "Clients (360°)", href: "/clients", moduleCode: "CLIENTS" },
-      { name: "WhatsApp Inbox", href: "/whatsapp", moduleCode: "WHATSAPP" },
       { name: "Support Tickets", href: "/tickets", moduleCode: "SUPPORT" },
     ],
   },
