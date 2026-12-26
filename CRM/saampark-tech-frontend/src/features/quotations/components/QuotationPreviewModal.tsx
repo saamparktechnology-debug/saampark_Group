@@ -8,7 +8,7 @@ import { AppPopup } from "@/common/components/AppPopup";
 import { DocumentPreviewSkeleton } from "@/common/components/Skeleton";
 import { Button } from "@/common/components/ui/button";
 import { printHtmlDocument } from "@/common/utility/printHtml";
-import { resolveBillingThemeConfig, type BillingProfileFull, type BillingThemeConfig } from "@/features/invoices/constants/billingThemeDefaults";
+import { resolveBillingThemeConfig, type BillingProfileFull, type BillingModeThemeConfig } from "@/features/invoices/constants/billingThemeDefaults";
 import type { InvoiceRecord } from "@/features/invoices/schemas/invoice.schema";
 import { useQuotationById, useSendQuotationEmail } from "../hooks/useQuotations";
 import type { QuotationProposalMeta } from "../schemas/quotation.schema";
@@ -85,20 +85,25 @@ interface QuotationPrintModel {
   }>;
 }
 
-export function buildQuotationPrintHtml(q: QuotationPrintModel, theme: BillingThemeConfig): string {
+export function buildQuotationPrintHtml(q: QuotationPrintModel, theme: BillingModeThemeConfig): string {
   const isGst = q.billingType === "GST";
   const bp = q.billingProfile;
   const originLogo = typeof window !== "undefined" ? `${window.location.origin}/saampark-logo.png` : "/saampark-logo.png";
   const logoSrc = bp?.invoiceLogoUrl ? resolveUploadUrl(bp.invoiceLogoUrl) : originLogo;
   const stampSrc = bp?.companyStampUrl ? resolveUploadUrl(bp.companyStampUrl) : "";
   const sigSrc = bp?.signatureImageUrl ? resolveUploadUrl(bp.signatureImageUrl) : "";
-  const payQrSrc = bp?.upiQrImageUrl ? resolveUploadUrl(bp.upiQrImageUrl) : "";
-  const fullProfileAddr = [bp?.addressLine1, bp?.addressLine2, bp?.city, bp?.state, bp?.pincode].filter(Boolean).join(", ");
+  const rawPayQr = isGst ? bp?.gstUpiQrUrl : bp?.nonGstUpiQrUrl;
+  const payQrSrc = rawPayQr ? resolveUploadUrl(rawPayQr) : "";
+  const bankName = (isGst ? bp?.gstBankName : bp?.nonGstBankName) || bp?.gstBankName || "";
+  const accountHolder = (isGst ? bp?.gstAccountHolderName : bp?.nonGstAccountHolderName) || bp?.gstAccountHolderName || "";
+  const accountNumber = (isGst ? bp?.gstAccountNumber : bp?.nonGstAccountNumber) || bp?.gstAccountNumber || "";
+  const ifscCode = (isGst ? bp?.gstIfscCode : bp?.nonGstIfscCode) || bp?.gstIfscCode || "";
+  const upiId = (isGst ? bp?.gstUpiId : bp?.nonGstUpiId) || bp?.gstUpiId || "";
+  const fullProfileAddr = [bp?.addressLine, bp?.city, bp?.state, bp?.pincode].filter(Boolean).join(", ");
   const branchLoc = [q.branch?.city, q.branch?.state].filter(Boolean).join(", ");
 
-  const headingParts = (bp?.billingEntityName || "SAAMPARK TECHNOLOGY & RESEARCH PRIVATE LIMITED").split(/\n/);
-  const mainTitle = headingParts[0] || "SAAMPARK";
-  const subTitle = bp?.tagline || "TECHNOLOGY & RESEARCH PRIVATE LIMITED";
+  const mainTitle = bp?.brandTitle || bp?.billingEntityName || "SAAMPARK";
+  const subTitle = bp?.brandSubtitle || "TECHNOLOGY & RESEARCH PRIVATE LIMITED";
 
   const regRow: string[] = [];
   if (theme.showCin && bp?.cin) regRow.push(`CIN: <b>${escapeHtml(bp.cin)}</b>`);
@@ -332,11 +337,11 @@ export function buildQuotationPrintHtml(q: QuotationPrintModel, theme: BillingTh
               <div class="pay-flex">
                 ${payQrSrc ? `<div class="qr-box"><img src="${escapeHtml(payQrSrc)}" class="pay-qr" /><div class="qr-cap">UPI QR</div></div>` : ""}
                 <div class="bank-rows">
-                  ${bp?.bankName ? `<div class="kv"><span>Bank:</span><b>${escapeHtml(bp.bankName)}</b></div>` : ""}
-                  ${bp?.accountHolderName ? `<div class="kv"><span>A/C Name:</span><b>${escapeHtml(bp.accountHolderName)}</b></div>` : ""}
-                  ${bp?.accountNumber ? `<div class="kv"><span>A/C No:</span><b class="mono">${escapeHtml(bp.accountNumber)}</b></div>` : ""}
-                  ${bp?.ifscCode ? `<div class="kv"><span>IFSC:</span><b class="mono">${escapeHtml(bp.ifscCode)}</b></div>` : ""}
-                  ${bp?.upiId ? `<div class="kv"><span>UPI ID:</span><span class="upi-pill">${escapeHtml(bp.upiId)}</span></div>` : ""}
+                  ${bankName ? `<div class="kv"><span>Bank:</span><b>${escapeHtml(bankName)}</b></div>` : ""}
+                  ${accountHolder ? `<div class="kv"><span>A/C Name:</span><b>${escapeHtml(accountHolder)}</b></div>` : ""}
+                  ${accountNumber ? `<div class="kv"><span>A/C No:</span><b class="mono">${escapeHtml(accountNumber)}</b></div>` : ""}
+                  ${ifscCode ? `<div class="kv"><span>IFSC:</span><b class="mono">${escapeHtml(ifscCode)}</b></div>` : ""}
+                  ${upiId ? `<div class="kv"><span>UPI ID:</span><span class="upi-pill">${escapeHtml(upiId)}</span></div>` : ""}
                 </div>
               </div>
             </div>
