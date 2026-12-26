@@ -84,165 +84,271 @@ function wrapSaamparkTenantEmailHtml(params: {
   const isOtp = code.includes("OTP") || subLower.includes("otp");
   const isWelcome = code.includes("WELCOME") || subLower.includes("welcome");
 
-  const branchLine = params.branchLabel
-    ? `<div style="margin-top:4px;font-size:11px;font-weight:700;color:#0f766e;">Branch: ${params.branchLabel}</div>`
+  const branchLineTeal = params.branchLabel
+    ? `<div style="margin-top:3px;font-size:11px;font-weight:700;color:#0f766e;">Branch: ${params.branchLabel}</div>`
     : "";
-  const branchHeroPill = params.branchLabel
-    ? `<div style="margin-top:8px;display:inline-block;padding:4px 12px;border-radius:999px;background:rgba(255,255,255,0.16);border:1px solid rgba(255,255,255,0.28);color:#f0f9ff;font-size:11px;font-weight:700;">Branch: ${params.branchLabel}</div>`
+  const branchLineRose = params.branchLabel
+    ? `<div style="margin-top:3px;font-size:11px;font-weight:700;color:#be123c;">Branch: ${params.branchLabel}</div>`
     : "";
-
-  let outerBg = "#f1f5f9";
-  let cardBorder = "#e2e8f0";
-  let headerBlock = "";
+  const branchPillDark = params.branchLabel
+    ? `<div style="margin-top:6px;display:inline-block;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,0.16);border:1px solid rgba(255,255,255,0.3);color:#f0f9ff;font-size:10.5px;font-weight:700;">Branch: ${params.branchLabel}</div>`
+    : "";
 
   if (isInvoice) {
-    outerBg = "#f0fdfa";
-    cardBorder = "#99f6e4";
-    headerBlock = `
-      <tr>
-        <td style="border-top:6px solid #0f766e;background:#ffffff;padding:22px 28px 18px;border-bottom:1px solid #ccfbf1;">
-          <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
-            <tr>
-              <td valign="middle">
-                <img src="${logoSrc}" alt="Saampark" style="height:42px;max-width:130px;object-fit:contain;vertical-align:middle;" />
-                <div style="margin-top:6px;font-size:13px;font-weight:800;color:#0f2347;text-transform:uppercase;">${params.companyName}</div>
-                ${branchLine}
-              </td>
-              <td align="right" valign="top">
-                <div style="display:inline-block;background:#0f766e;color:#ffffff;padding:6px 14px;border-radius:8px;font-size:11px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;">Tax Invoice / Billing</div>
-              </td>
-            </tr>
-          </table>
-        </td>
-      </tr>`;
-  } else if (isProposal) {
-    outerBg = "#eef2ff";
-    cardBorder = "#c7d2fe";
-    headerBlock = `
-      <tr>
-        <td style="background:linear-gradient(135deg,#1e1b4b 0%,#4338ca 55%,#7c3aed 100%);padding:24px 28px;">
-          <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
-            <tr>
-              <td valign="middle">
-                <div style="display:inline-block;background:#ffffff;padding:5px 10px;border-radius:8px;margin-bottom:8px;">
-                  <img src="${logoSrc}" alt="Saampark" style="height:34px;max-width:120px;object-fit:contain;display:block;" />
-                </div>
-                <div style="color:#ffffff;font-size:14px;font-weight:800;text-transform:uppercase;">${params.companyName}</div>
-                ${branchHeroPill}
-              </td>
-              <td align="right" valign="top">
-                <span style="display:inline-block;background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.3);color:#ffffff;padding:5px 12px;border-radius:999px;font-size:10.5px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;">Business Proposal</span>
-              </td>
-            </tr>
-          </table>
-        </td>
-      </tr>`;
-  } else if (isReminder) {
-    outerBg = "#fff1f2";
-    cardBorder = "#fecdd3";
-    headerBlock = `
-      <tr>
-        <td style="background:linear-gradient(135deg,#881337 0%,#be123c 55%,#e11d48 100%);padding:22px 28px;">
-          <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
-            <tr>
-              <td valign="middle">
-                <div style="display:inline-block;background:#ffffff;padding:5px 10px;border-radius:8px;margin-bottom:8px;">
-                  <img src="${logoSrc}" alt="Saampark" style="height:34px;max-width:120px;object-fit:contain;display:block;" />
-                </div>
-                <div style="color:#ffffff;font-size:14px;font-weight:800;text-transform:uppercase;">${params.companyName}</div>
-                ${branchHeroPill}
-              </td>
-              <td align="right" valign="top">
-                <span style="display:inline-block;background:#fef2f2;color:#be123c;padding:5px 12px;border-radius:999px;font-size:10.5px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;">Payment Reminder</span>
-              </td>
-            </tr>
-          </table>
-        </td>
-      </tr>`;
-  } else if (isBirthday) {
-    outerBg = "#fdf2f8";
-    cardBorder = "#fbcfe8";
-    headerBlock = `
-      <tr>
-        <td style="background:linear-gradient(135deg,#831843 0%,#db2777 55%,#f59e0b 100%);padding:28px 28px;text-align:center;">
-          <div style="display:inline-block;background:#ffffff;padding:6px 14px;border-radius:12px;margin-bottom:10px;">
-            <img src="${logoSrc}" alt="Saampark" style="height:38px;max-width:130px;object-fit:contain;display:block;" />
-          </div>
-          <div style="color:#fef3c7;font-size:11px;font-weight:800;letter-spacing:0.14em;text-transform:uppercase;">Warm Celebration Wishes</div>
-          <div style="color:#ffffff;font-size:16px;font-weight:800;margin-top:4px;text-transform:uppercase;">${params.companyName}</div>
-          ${branchHeroPill}
-        </td>
-      </tr>`;
-  } else if (isOtp) {
-    outerBg = "#fffbeb";
-    cardBorder = "#fde68a";
-    headerBlock = `
-      <tr>
-        <td style="border-top:5px solid #d97706;background:#ffffff;padding:20px 28px 16px;border-bottom:1px solid #fef3c7;">
-          <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
-            <tr>
-              <td valign="middle">
-                <img src="${logoSrc}" alt="Saampark" style="height:40px;max-width:130px;object-fit:contain;vertical-align:middle;" />
-                <span style="display:inline-block;vertical-align:middle;margin-left:10px;font-size:13px;font-weight:800;color:#0f2347;text-transform:uppercase;">${params.companyName}</span>
-              </td>
-              <td align="right" valign="middle">
-                <span style="display:inline-block;padding:4px 10px;border-radius:999px;background:#fef3c7;color:#b45309;font-size:10.5px;font-weight:800;text-transform:uppercase;">Verification OTP</span>
-              </td>
-            </tr>
-          </table>
-        </td>
-      </tr>`;
-  } else if (isWelcome) {
-    headerBlock = `
-      <tr>
-        <td style="background:linear-gradient(135deg,#07172E 0%,#132B63 55%,#1D4ED8 100%);padding:24px 28px;text-align:center;">
-          <div style="display:inline-block;background:#ffffff;padding:6px 14px;border-radius:12px;margin-bottom:10px;">
-            <img src="${logoSrc}" alt="Saampark" style="height:40px;max-width:140px;object-fit:contain;display:block;" />
-          </div>
-          <div style="color:#93c5fd;font-size:10.5px;font-weight:800;letter-spacing:0.14em;text-transform:uppercase;">Welcome Aboard</div>
-          <div style="color:#ffffff;font-size:16px;font-weight:800;text-transform:uppercase;">${params.companyName}</div>
-          ${branchHeroPill}
-        </td>
-      </tr>`;
-  } else {
-    headerBlock = `
-      <tr>
-        <td style="border-top:5px solid #0f2347;background:#f8fafc;padding:20px 28px;border-bottom:1px solid #e2e8f0;">
-          <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
-            <tr>
-              <td valign="middle">
-                <img src="${logoSrc}" alt="Saampark" style="height:40px;max-width:130px;object-fit:contain;vertical-align:middle;" />
-              </td>
-              <td align="right" valign="middle">
-                <div style="font-size:13px;font-weight:800;color:#0f2347;text-transform:uppercase;">${params.companyName}</div>
-                ${branchLine}
-              </td>
-            </tr>
-          </table>
-        </td>
-      </tr>`;
-  }
-
-  return `<!DOCTYPE html>
+    // Layout A: Accounting Statement (White top bar, transparent logo left, 3D Teal Stamp right)
+    return `<!DOCTYPE html>
 <html lang="en">
 <head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /></head>
-<body style="margin:0;padding:0;background:${outerBg};font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0f172a;">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:${outerBg};padding:28px 12px;">
+<body style="margin:0;padding:0;background:#eef5f4;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0f172a;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#eef5f4;padding:28px 12px;">
     <tr>
       <td align="center">
-        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:620px;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid ${cardBorder};box-shadow:0 12px 32px rgba(15,23,42,0.08);">
-          ${headerBlock}
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:630px;background:#ffffff;border-radius:18px;overflow:hidden;border:1px solid #99f6e4;border-top:6px solid #0f766e;box-shadow:0 20px 44px rgba(15,118,110,0.12);">
           <tr>
-            <td style="padding:26px 28px 22px;font-size:14px;line-height:1.65;color:#1e293b;">
-              <div style="font-size:17px;font-weight:800;color:#0f172a;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid #e2e8f0;">${params.subject}</div>
+            <td style="padding:22px 28px 18px;border-bottom:1px solid #ccfbf1;background:#ffffff;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                <tr>
+                  <td valign="middle" style="width:52px;">
+                    <img src="${logoSrc}" alt="Saampark" style="height:44px;width:auto;display:block;" />
+                  </td>
+                  <td valign="middle" style="padding-left:12px;">
+                    <div style="font-size:13.5px;font-weight:800;color:#0f2347;text-transform:uppercase;letter-spacing:0.02em;">${params.companyName}</div>
+                    ${branchLineTeal}
+                  </td>
+                  <td align="right" valign="middle">
+                    <span style="display:inline-block;background:linear-gradient(135deg,#0f766e,#0d9488);color:#ffffff;padding:7px 14px;border-radius:10px;font-size:10.5px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;box-shadow:0 4px 10px rgba(15,118,110,0.28);">Tax Invoice</span>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:24px 28px 22px;font-size:14px;line-height:1.65;color:#1e293b;">
+              <div style="font-size:17px;font-weight:800;color:#0f2347;margin-bottom:14px;">${params.subject}</div>
               ${params.bodyHtml}
             </td>
           </tr>
           <tr>
-            <td style="background:#f8fafc;border-top:1px solid #e2e8f0;padding:16px 28px;text-align:center;font-size:11.5px;color:#64748b;">
+            <td style="background:#f0fdfa;border-top:1px solid #ccfbf1;padding:15px 28px;text-align:center;font-size:11.5px;color:#475569;">
+              <div style="font-weight:700;color:#0f766e;">${params.companyName}${params.branchLabel ? ` • ${params.branchLabel}` : ""}</div>
+              <div style="margin-top:4px;">Billing Support: <a href="mailto:${params.supportEmail}" style="color:#0f766e;text-decoration:none;font-weight:700;">${params.supportEmail}</a> • <a href="${site}" style="color:#0f766e;text-decoration:none;font-weight:700;">${site.replace(/^https?:\/\//i, "")}</a></div>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+  }
+
+  if (isProposal) {
+    // Layout B: Editorial Pitch-Deck Cover (Transparent logo on Indigo-Violet gradient)
+    return `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /></head>
+<body style="margin:0;padding:0;background:#eef2ff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0f172a;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:linear-gradient(180deg,#e0e7ff 0%,#f5f3ff 100%);padding:30px 12px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:620px;background:#ffffff;border-radius:20px;overflow:hidden;border:1px solid #c7d2fe;border-bottom:5px solid #6d28d9;box-shadow:0 22px 48px rgba(67,56,202,0.16);">
+          <tr>
+            <td style="background:linear-gradient(135deg,#1e1b4b 0%,#4338ca 55%,#7c3aed 100%);padding:26px 28px;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                <tr>
+                  <td valign="middle" style="width:52px;">
+                    <img src="${logoSrc}" alt="Saampark" style="height:44px;width:auto;display:block;" />
+                  </td>
+                  <td valign="middle" style="padding-left:12px;">
+                    <div style="font-size:10px;font-weight:800;letter-spacing:0.16em;text-transform:uppercase;color:#c4b5fd;">Executive Proposal</div>
+                    <div style="color:#ffffff;font-size:14px;font-weight:800;text-transform:uppercase;margin-top:2px;">${params.companyName}</div>
+                    ${branchPillDark}
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:26px 28px 24px;font-size:14px;line-height:1.65;color:#1e293b;">
+              <div style="font-size:18px;font-weight:800;color:#1e1b4b;margin-bottom:14px;">${params.subject}</div>
+              ${params.bodyHtml}
+            </td>
+          </tr>
+          <tr>
+            <td style="background:#f5f3ff;border-top:1px solid #ddd6fe;padding:15px 28px;text-align:center;font-size:11.5px;color:#5b21b6;">
+              ${params.companyName} • <a href="mailto:${params.supportEmail}" style="color:#4338ca;text-decoration:none;font-weight:700;">${params.supportEmail}</a>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+  }
+
+  if (isReminder) {
+    // Layout C: Left-Stripe High-Visibility Payment Notice Card
+    return `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /></head>
+<body style="margin:0;padding:0;background:#fff1f2;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0f172a;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#fff1f2;padding:30px 12px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #fecdd3;border-left:7px solid #e11d48;box-shadow:0 18px 40px rgba(225,29,72,0.12);">
+          <tr>
+            <td style="padding:20px 26px;border-bottom:1px solid #ffe4e6;background:#ffffff;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                <tr>
+                  <td valign="middle" style="width:48px;">
+                    <img src="${logoSrc}" alt="Saampark" style="height:40px;width:auto;display:block;" />
+                  </td>
+                  <td valign="middle" style="padding-left:10px;">
+                    <div style="font-size:13px;font-weight:800;color:#881337;text-transform:uppercase;">${params.companyName}</div>
+                    ${branchLineRose}
+                  </td>
+                  <td align="right" valign="middle">
+                    <span style="display:inline-block;background:#ffe4e6;color:#be123c;border:1px solid #fda4af;padding:5px 11px;border-radius:999px;font-size:10px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;">Action Required</span>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:24px 26px;font-size:14px;line-height:1.65;color:#1e293b;">
+              <div style="font-size:17px;font-weight:800;color:#9f1239;margin-bottom:12px;">${params.subject}</div>
+              ${params.bodyHtml}
+            </td>
+          </tr>
+          <tr>
+            <td style="background:#fff5f5;border-top:1px solid #ffe4e6;padding:14px 26px;text-align:center;font-size:11.5px;color:#9f1239;">
+              ${params.companyName} • <a href="mailto:${params.supportEmail}" style="color:#be123c;text-decoration:none;font-weight:700;">${params.supportEmail}</a>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+  }
+
+  if (isBirthday) {
+    // Layout D: Warm Champagne & Gold-Rose 3D Celebration Card (Transparent logo centered)
+    return `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /></head>
+<body style="margin:0;padding:0;background:#fff7ed;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0f172a;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:linear-gradient(180deg,#fff7ed 0%,#fdf2f8 100%);padding:32px 12px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:580px;background:#ffffff;border-radius:24px;overflow:hidden;border:2px solid #fbcfe8;box-shadow:0 24px 50px rgba(219,39,119,0.16);">
+          <tr>
+            <td style="background:linear-gradient(135deg,#831843 0%,#db2777 55%,#f59e0b 100%);padding:28px 28px 24px;text-align:center;">
+              <img src="${logoSrc}" alt="Saampark" style="height:46px;width:auto;display:block;margin:0 auto 10px;" />
+              <div style="color:#fef3c7;font-size:11px;font-weight:800;letter-spacing:0.18em;text-transform:uppercase;">Special Celebration</div>
+              <div style="color:#ffffff;font-size:15px;font-weight:800;margin-top:4px;text-transform:uppercase;">${params.companyName}</div>
+              ${branchPillDark}
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:30px 28px 26px;font-size:14.5px;line-height:1.7;color:#1e293b;background:linear-gradient(180deg,#ffffff 0%,#fffbeb 100%);">
+              ${params.bodyHtml}
+            </td>
+          </tr>
+          <tr>
+            <td style="background:#fdf2f8;border-top:1px solid #fbcfe8;padding:14px 28px;text-align:center;font-size:11.5px;color:#9d174d;">
+              With warm wishes from <strong>${params.companyName}</strong>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+  }
+
+  if (isOtp) {
+    // Layout E: Centered Security Vault (Transparent logo above card)
+    return `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /></head>
+<body style="margin:0;padding:0;background:#eef2f7;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0f172a;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:linear-gradient(180deg,#e2e8f0 0%,#f8fafc 100%);padding:32px 12px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:540px;">
+          <tr>
+            <td align="center" style="padding-bottom:18px;">
+              <img src="${logoSrc}" alt="Saampark" style="height:46px;width:auto;display:block;margin:0 auto 6px;" />
+              <div style="font-size:12px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;color:#334155;">${params.companyName}</div>
+            </td>
+          </tr>
+          <tr>
+            <td>
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#ffffff;border-radius:20px;overflow:hidden;border:1px solid #cbd5e1;border-bottom:5px solid #d97706;box-shadow:0 20px 45px rgba(15,23,42,0.12);">
+                <tr>
+                  <td style="background:linear-gradient(135deg,#0f172a 0%,#1e293b 100%);padding:20px 28px;text-align:center;">
+                    <span style="display:inline-block;padding:4px 12px;border-radius:999px;background:rgba(245,158,11,0.2);border:1px solid rgba(245,158,11,0.45);color:#fcd34d;font-size:10.5px;font-weight:800;letter-spacing:0.12em;text-transform:uppercase;">Verification Code</span>
+                    <div style="margin-top:8px;color:#ffffff;font-size:17px;font-weight:800;">${params.subject}</div>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding:26px 28px;font-size:14px;line-height:1.65;color:#1e293b;">
+                    ${params.bodyHtml}
+                  </td>
+                </tr>
+                <tr>
+                  <td style="background:#fffbeb;border-top:1px solid #fde68a;padding:14px 28px;text-align:center;font-size:11px;color:#92400e;">
+                    Never share this OTP with anyone. Support: <a href="mailto:${params.supportEmail}" style="color:#b45309;font-weight:700;text-decoration:none;">${params.supportEmail}</a>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+  }
+
+  // Default / Welcome Tenant Layout
+  return `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /></head>
+<body style="margin:0;padding:0;background:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0f172a;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f1f5f9;padding:28px 12px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:610px;background:#ffffff;border-radius:18px;overflow:hidden;border:1px solid #cbd5e1;border-bottom:5px solid #1d4ed8;box-shadow:0 18px 40px rgba(15,23,42,0.12);">
+          <tr>
+            <td style="background:linear-gradient(135deg,#060f24 0%,#0f2347 52%,#1d4ed8 100%);padding:22px 28px;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                <tr>
+                  <td valign="middle" style="width:52px;"><img src="${logoSrc}" alt="Saampark" style="height:44px;width:auto;display:block;" /></td>
+                  <td valign="middle" style="padding-left:12px;">
+                    <div style="font-size:10px;font-weight:800;letter-spacing:0.14em;text-transform:uppercase;color:#60a5fa;">${isWelcome ? "Welcome Aboard" : "Official Notification"}</div>
+                    <div style="color:#ffffff;font-size:14.5px;font-weight:800;text-transform:uppercase;margin-top:2px;">${params.companyName}</div>
+                    ${branchPillDark}
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:26px 28px;font-size:14px;line-height:1.65;color:#1e293b;">
+              <div style="font-size:17px;font-weight:800;color:#0f2347;margin-bottom:14px;">${params.subject}</div>
+              ${params.bodyHtml}
+            </td>
+          </tr>
+          <tr>
+            <td style="background:#f8fafc;border-top:1px solid #e2e8f0;padding:15px 28px;text-align:center;font-size:11.5px;color:#64748b;">
               <div style="font-weight:700;color:#334155;">${params.companyName}${params.branchLabel ? ` • ${params.branchLabel}` : ""}</div>
               <div style="margin-top:4px;">Support: <a href="mailto:${params.supportEmail}" style="color:#1d4ed8;text-decoration:none;font-weight:600;">${params.supportEmail}</a> • <a href="${site}" style="color:#1d4ed8;text-decoration:none;font-weight:600;">${site.replace(/^https?:\/\//i, "")}</a></div>
-              <div style="margin-top:6px;font-size:10.5px;color:#94a3b8;">This is an automated communication from ${params.companyName}.</div>
             </td>
           </tr>
         </table>

@@ -151,15 +151,21 @@ export async function requestPasswordResetOtp(email: string) {
     attempts: 0,
   });
 
+  const otpTiles = otp
+    .split("")
+    .map(
+      (d) =>
+        `<td style="padding:0 4px;"><div style="width:38px;height:46px;line-height:46px;text-align:center;font-size:22px;font-weight:900;font-family:monospace;color:#0f2347;background:linear-gradient(180deg,#ffffff 0%,#f1f5f9 100%);border:1px solid #cbd5e1;border-bottom:4px solid #64748b;border-radius:10px;box-shadow:0 6px 14px rgba(15,23,42,0.10);">${d}</div></td>`
+    )
+    .join("");
+
   await sendGroupEmail({
     to: user.email,
     subject: "Password Reset Verification OTP",
     html: `<p>Hello <strong>${user.fullName}</strong>,</p>
-      <p>We received a request to reset your Saampark CRM password. Use the 6-digit verification code below:</p>
-      <div style="margin:18px 0;padding:14px 20px;background:#f8fafc;border:1px dashed #2563eb;border-radius:12px;text-align:center;">
-        <span style="font-size:28px;font-weight:900;letter-spacing:0.28em;color:#0f2347;font-family:monospace;">${otp}</span>
-      </div>
-      <p style="font-size:12.5px;color:#475569;">This OTP expires in <b>10 minutes</b>. If you did not request a password reset, please ignore this email.</p>`,
+      <p>We received a request to reset your Saampark CRM password. Enter the 6-digit verification code below:</p>
+      <table role="presentation" cellspacing="0" cellpadding="0" style="margin:20px auto;"><tr>${otpTiles}</tr></table>
+      <p style="font-size:12.5px;color:#475569;text-align:center;">Valid for <b>10 minutes</b>. If you did not request a password reset, please ignore this email.</p>`,
     text: `Hello ${user.fullName}, your Saampark CRM password reset OTP is ${otp} (valid for 10 minutes).`,
   });
 
