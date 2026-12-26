@@ -659,8 +659,8 @@ export const createDeliverablesLog = asyncHandler(async (req, res) => {
         toPhone: eng.client.phone,
         recipientName: eng.client.companyName,
         subject: titleText,
-        emailHtml: `<div style="font-family:sans-serif;padding:16px;"><h2>${titleText}</h2><p>Hi ${eng.client.companyName},</p><p>${bodyText}</p><p>Regards,<br/>Saampark Digital Marketing Team</p></div>`,
-        whatsappMessage: `${titleText}\n${bodyText}`,
+        htmlBody: `<div style="font-family:sans-serif;padding:16px;"><h2>${titleText}</h2><p>Hi ${eng.client.companyName},</p><p>${bodyText}</p><p>Regards,<br/>Saampark Digital Marketing Team</p></div>`,
+        textBody: `${titleText}\n${bodyText}`,
       }).catch((err) => console.warn("DM lifecycle notification warning:", err));
     }
 

@@ -10,13 +10,34 @@ import { upsertReminderTracker } from "../../core/reminders/reminder.service";
 import { toPublicUploadUrl } from "../../shared/middleware/upload";
 import { softDeleteEntity } from "../../core/audit-files/recycleBin.service";
 
+const STANDARD_LEGAL_CATEGORIES = [
+  { code: "LGL-CUSTOM", name: "Custom", defaultReminderOffsetsJson: [30, 15, 7, 1, 0], defaultRequiredDocsJson: ["ID Proof", "Address Proof", "Application Form"] },
+  { code: "LGL-START-BIZ", name: "Start A Business", defaultReminderOffsetsJson: [60, 30, 15, 7, 0], defaultRequiredDocsJson: ["PAN", "Aadhaar", "Photo", "Office Address Proof", "NOC"] },
+  { code: "LGL-REG", name: "Registration", defaultReminderOffsetsJson: [30, 15, 7, 3, 0], defaultRequiredDocsJson: ["PAN", "Aadhaar", "Bank Proof", "Business Address Proof"] },
+  { code: "LGL-LIC", name: "Licence", defaultReminderOffsetsJson: [60, 30, 15, 7, 1, 0], defaultRequiredDocsJson: ["Trade/Premises Proof", "Identity Proof", "NOC / Blueprint"] },
+  { code: "LGL-IPR", name: "IPR", defaultReminderOffsetsJson: [90, 60, 30, 15, 7, 0], defaultRequiredDocsJson: ["Brand Logo / Work", "MSME/Udyam", "Signed Authorization"] },
+  { code: "LGL-TAX", name: "Tax and Compliances", defaultReminderOffsetsJson: [30, 15, 7, 3, 1, 0], defaultRequiredDocsJson: ["PAN", "Bank Statement", "Sales/Purchase Register", "DSC"] },
+  { code: "LGL-CERT", name: "Certifications", defaultReminderOffsetsJson: [60, 30, 15, 7, 0], defaultRequiredDocsJson: ["Company Registration", "Process Scope", "ID Proof"] },
+];
+
 export const listCategories = asyncHandler(async (req, res) => {
   const p = parsePagination(req, { defaultLimit: 50 });
+  // Ensure standard categories exist cleanly (additive, idempotent)
+  for (const cat of STANDARD_LEGAL_CATEGORIES) {
+    await req.tenantDb.legalDocCategory.upsert({
+      where: { code: cat.code },
+      update: { name: cat.name },
+      create: cat,
+    });
+  }
   const where = p.search ? { OR: [{ name: { contains: p.search } }, { code: { contains: p.search } }] } : {};
   const [rows, total] = await Promise.all([
     req.tenantDb.legalDocCategory.findMany({ where, include: { defaultService: true }, orderBy: { name: "asc" }, skip: p.skip, take: p.take }),
     req.tenantDb.legalDocCategory.count({ where }),
   ]);
+  // Put Custom first, then standard order, then any legacy categories
+  const orderMap = new Map(STANDARD_LEGAL_CATEGORIES.map((c, idx) => [c.code, idx]));
+  rows.sort((a, b) => (orderMap.get(a.code) ?? 999) - (orderMap.get(b.code) ?? 999));
   return sendPaginated(res, rows, total, p);
 });
 

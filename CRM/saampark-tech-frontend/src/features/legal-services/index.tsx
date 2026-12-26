@@ -41,6 +41,66 @@ interface LegalRecord {
   assignedTo?: { fullName: string } | null;
 }
 
+const LEGAL_CATEGORY_ITEMS: Record<string, string[]> = {
+  "LGL-CUSTOM": [],
+  "LGL-START-BIZ": [
+    "Private Limited Company Incorporation",
+    "Limited Liability Partnership (LLP)",
+    "One Person Company (OPC)",
+    "Partnership Firm Registration",
+    "Sole Proprietorship Setup",
+    "Section 8 NGO / Trust / Society Registration",
+    "Nidhi / Producer Company Incorporation",
+  ],
+  "LGL-REG": [
+    "GST Registration",
+    "MSME / Udyam Registration",
+    "Startup India (DPIIT) Registration",
+    "PF & ESIC Registration",
+    "Professional Tax (PT) Registration",
+    "Import Export Code (IEC)",
+    "Shop & Establishment Act Registration",
+    "GeM Portal Registration",
+    "TAN / PAN Application",
+  ],
+  "LGL-LIC": [
+    "Trade License",
+    "FSSAI Basic Registration",
+    "FSSAI State License",
+    "FSSAI Central License",
+    "Drug / Pharmacy License",
+    "Factory License",
+    "Fire NOC",
+    "Pollution Control (PCB) Consent / NOC",
+    "PSARA Security License",
+  ],
+  "LGL-IPR": [
+    "Trademark Registration (TM-A)",
+    "Trademark Renewal",
+    "Trademark Objection / Hearing Reply",
+    "Copyright Registration",
+    "Patent Filing & Search",
+    "Industrial Design Registration",
+  ],
+  "LGL-TAX": [
+    "Income Tax Return (ITR) Filing",
+    "GST Monthly / Quarterly Returns (GSTR-1/3B)",
+    "GST Annual Return (GSTR-9)",
+    "TDS Return Filing (24Q / 26Q)",
+    "ROC / MCA Annual Compliance (AOC-4 / MGT-7)",
+    "Tax Audit & Statutory Audit",
+    "Monthly Accounting & Bookkeeping",
+  ],
+  "LGL-CERT": [
+    "ISO 9001:2015 Quality Certification",
+    "ISO 14001 / 45001 / 27001 Certification",
+    "Digital Signature Certificate (DSC Class 3)",
+    "Startup / Business Valuation Certificate",
+    "Net Worth / Turnover CA Certificate",
+    "HALAL / CE / GMP Certification",
+  ],
+};
+
 function daysTo(dateStr: string): number {
   const target = new Date(String(dateStr).slice(0, 10) + "T00:00:00");
   const now = new Date();
@@ -79,6 +139,7 @@ export function LegalServicesIndex() {
   const [branchId, setBranchId] = useState("");
   const [subBranchId, setSubBranchId] = useState("");
   const [categoryId, setCategoryId] = useState("");
+  const [specificItem, setSpecificItem] = useState("CUSTOM");
   const [title, setTitle] = useState("");
   const [regNo, setRegNo] = useState("");
   const [dueDate, setDueDate] = useState(new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10));
@@ -274,7 +335,39 @@ export function LegalServicesIndex() {
       <AppPopup visible={createOpen} onClose={() => setCreateOpen(false)} title="Add Client Legal & Compliance Service" size="lg" footer={<><Button onClick={() => createMut.mutate()} isLoading={createMut.isPending} disabled={!clientId || !categoryId || !title}>Save &amp; Schedule Reminders</Button><Button variant="secondary" onClick={() => setCreateOpen(false)}>Cancel</Button></>}>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div><Label required>Client</Label><SearchableSelect options={clients.map((c) => ({ value: c.id, label: c.companyName, badge: c.clientCode }))} value={clientId} onChange={setClientId} placeholder="Search client..." /></div>
-          <div><Label required>Legal Category</Label><SearchableSelect options={categories.map((c) => ({ value: c.id, label: c.name, badge: c.code }))} value={categoryId} onChange={setCategoryId} placeholder="ITR / GST / Trade License..." /></div>
+          <div>
+            <Label required>Legal Category</Label>
+            <SearchableSelect
+              options={categories.map((c) => ({ value: c.id, label: c.name, badge: c.code }))}
+              value={categoryId}
+              onChange={(val) => {
+                setCategoryId(val);
+                setSpecificItem("CUSTOM");
+              }}
+              placeholder="Custom / Start A Business / Registration..."
+            />
+          </div>
+          {(() => {
+            const selCat = categories.find((c) => c.id === categoryId);
+            const items = selCat ? (LEGAL_CATEGORY_ITEMS[selCat.code] ?? []) : [];
+            return (
+              <div className="sm:col-span-2">
+                <Label>Specific Service / Item</Label>
+                <SearchableSelect
+                  value={specificItem}
+                  onChange={(val) => {
+                    setSpecificItem(val);
+                    if (val && val !== "CUSTOM") setTitle(val);
+                  }}
+                  options={[
+                    { value: "CUSTOM", label: "Custom (Enter Title Manually)" },
+                    ...items.map((it) => ({ value: it, label: it })),
+                  ]}
+                  placeholder="Select specific service or Custom..."
+                />
+              </div>
+            );
+          })()}
           <div><Label required>Branch</Label><SearchableSelect options={branches.map((b) => ({ value: b.id, label: b.name, badge: b.branchCode }))} value={branchId} onChange={(v) => { setBranchId(v); setSubBranchId(""); }} /></div>
           <div><Label>Sub-Branch (Optional)</Label><SearchableSelect options={(branches.find((b) => b.id === branchId)?.subBranches ?? []).map((sb) => ({ value: sb.id, label: sb.name, badge: sb.subBranchCode }))} value={subBranchId} onChange={setSubBranchId} placeholder="Entire branch..." /></div>
           <div className="sm:col-span-2"><Label required>Filing / License Title</Label><Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Trade License FY 2026-27" /></div>
