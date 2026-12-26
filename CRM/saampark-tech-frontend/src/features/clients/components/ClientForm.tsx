@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery } from "@tanstack/react-query";
@@ -15,7 +15,7 @@ import { IndianAddressFields } from "@/common/components/IndianAddressFields";
 import { Button } from "@/common/components/ui/button";
 import { Input } from "@/common/components/ui/input";
 import { Label } from "@/common/components/ui/label";
-import { Loader2, Search } from "lucide-react";
+import { CheckCircle2, Loader2, Search } from "lucide-react";
 import { parseGstinMeta } from "@/common/constants/indianStates";
 import { useGstinLookup } from "@/common/hooks/useGstinLookup";
 import { SHORTCUTS } from "@/common/constants/shortcuts";
@@ -66,6 +66,7 @@ export function ClientForm({
 
   const isReferred = watch("isReferred");
   const gstinVal = watch("gstin") || "";
+  const [gstVerified, setGstVerified] = useState(false);
 
   useEffect(() => {
     if (!visible) return;
@@ -111,6 +112,7 @@ export function ClientForm({
     setValue("gstin", upper);
     const res = await lookupGstin(upper);
     if (res) {
+      setGstVerified(Boolean(res.checksumValid || res.source.startsWith("LIVE_")));
       if (res.pan) setValue("pan", res.pan);
       if (res.state) setValue("state", res.state, { shouldValidate: true });
       if (res.stateCode) setValue("stateCode", res.stateCode, { shouldValidate: true });
@@ -251,9 +253,28 @@ export function ClientForm({
             <Input type="email" {...register("email")} disabled={isReadOnly} placeholder="accounts@client.com" />
           </div>
           <div>
-            <Label>GSTIN (Auto-fills Details via GST API)</Label>
+            <Label className="flex items-center justify-between">
+              <span>GSTIN (Auto-fills Details via GST API)</span>
+              {gstVerified && (
+                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-600">
+                  <CheckCircle2 size={12} className="text-emerald-600" /> Verified
+                </span>
+              )}
+            </Label>
             <div className="flex gap-1.5">
-              <Input {...register("gstin")} onBlur={() => void handleGstinLookup(false)} disabled={isReadOnly} maxLength={15} placeholder="19ABCDE1234F1Z5" className="uppercase font-mono" />
+              <Input
+                {...register("gstin")}
+                onChange={(e) => {
+                  setGstVerified(false);
+                  setValue("gstin", e.target.value.toUpperCase());
+                }}
+                onBlur={() => void handleGstinLookup(false)}
+                disabled={isReadOnly}
+                maxLength={15}
+                placeholder="19ABCDE1234F1Z5"
+                className="uppercase font-mono"
+                leftIcon={gstVerified ? <CheckCircle2 size={14} className="text-emerald-600" /> : undefined}
+              />
               {!isReadOnly && (
                 <Button variant="secondary" size="icon" title="Lookup GSTIN details" disabled={gstLoading || gstinVal.trim().length !== 15} onClick={() => void handleGstinLookup(true)}>
                   {gstLoading ? <Loader2 size={13} className="animate-spin text-primary" /> : <Search size={13} />}

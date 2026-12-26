@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery } from "@tanstack/react-query";
-import { Loader2, MapPin, Plus, Save, Search, Send, Sparkles, SplitSquareHorizontal, Trash2 } from "lucide-react";
+import { CheckCircle2, Loader2, MapPin, Plus, Save, Search, Send, Sparkles, SplitSquareHorizontal, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { INDIAN_STATE_OPTIONS, findStateByName, parseGstinMeta } from "@/common/constants/indianStates";
 import { usePincodeLookup } from "@/common/hooks/usePincodeLookup";
@@ -134,15 +134,20 @@ export function InvoiceForm({
     stateCode: "19",
     billingAddress: "",
   });
-  const { lookup: lookupPincode, loading: pinLoading, postOffices, policeStations } = usePincodeLookup();
+  const { lookup: lookupPincode, loading: pinLoading, error: pinError, postOffices, policeStations } = usePincodeLookup();
   const { lookup: lookupGstin, loading: gstLoading } = useGstinLookup();
+  const [gstVerified, setGstVerified] = useState(false);
 
   const applyInstantGstin = useCallback(
     async (rawGstin: string, showHint = false) => {
       const upper = rawGstin.trim().toUpperCase();
-      if (upper.length !== 15) return;
+      if (upper.length !== 15) {
+        setGstVerified(false);
+        return;
+      }
       const res = await lookupGstin(upper);
       if (res) {
+        setGstVerified(Boolean(res.checksumValid || res.source.startsWith("LIVE_")));
         setInstantClient((p) => ({
           ...p,
           gstin: upper,
@@ -163,6 +168,7 @@ export function InvoiceForm({
         if (showHint && res.liveLookupHint) toast.info(res.liveLookupHint);
         return;
       }
+      setGstVerified(false);
       const meta = parseGstinMeta(upper);
       if (meta.stateName && meta.stateCode) {
         setInstantClient((p) => ({ ...p, state: meta.stateName!, stateCode: meta.stateCode! }));
@@ -178,6 +184,7 @@ export function InvoiceForm({
       const t = setTimeout(() => { void applyInstantGstin(upper, false); }, 300);
       return () => clearTimeout(t);
     }
+    setGstVerified(false);
   }, [instantClient.gstin, instantMode, applyInstantGstin]);
 
   const applyInstantPincode = useCallback(
@@ -208,20 +215,27 @@ export function InvoiceForm({
     }
   }, [instantClient.pincode, instantMode, applyInstantPincode]);
 
-  const instantPoOptions = useMemo(
-    () =>
-      postOffices.map((po) => ({
-        value: po.name,
-        label: po.name,
-        badge: po.branchType,
-        subtitle: `PS/Block: ${po.policeStation || (po.block !== "NA" ? po.block : po.district)} • ${po.district}`,
-      })),
-    [postOffices]
-  );
+  const instantPoOptions = useMemo(() => {
+    const list = postOffices.map((po) => ({
+      value: po.name,
+      label: po.name,
+      badge: po.branchType,
+      subtitle: `PS/Block: ${po.policeStation || (po.block !== "NA" ? po.block : po.district)} • ${po.district}`,
+    }));
+    if (instantClient.postOffice && !list.some((x) => x.value === instantClient.postOffice)) {
+      list.unshift({ value: instantClient.postOffice, label: instantClient.postOffice, badge: "Selected", subtitle: "" });
+    }
+    return list;
+  }, [postOffices, instantClient.postOffice]);
   const instantPsOptions = useMemo(() => {
     const uniq = Array.from(new Set([...policeStations, ...(instantClient.policeStation ? [instantClient.policeStation] : [])])).filter(Boolean);
     return uniq.map((ps) => ({ value: ps, label: ps, badge: "Block / PS" }));
   }, [policeStations, instantClient.policeStation]);
+  const instantCityOptions = useMemo(() => {
+    const fromPo = postOffices.flatMap((po) => [po.block && po.block !== "NA" ? po.block : "", po.district || ""]);
+    const uniq = Array.from(new Set([...fromPo, ...(instantClient.city ? [instantClient.city] : []), ...(instantClient.district ? [instantClient.district] : [])])).filter(Boolean);
+    return uniq.map((c) => ({ value: c, label: c }));
+  }, [postOffices, instantClient.city, instantClient.district]);
 
   const { control, register, handleSubmit, reset, watch, setValue } = useForm<InvoiceFormValues>({
     resolver: zodResolver(invoiceSchema),
@@ -918,14 +932,24 @@ export function InvoiceForm({
               <div><Label>Date of Birth (DOB)</Label><Input type="date" value={instantClient.dateOfBirth} onChange={(e) => setInstantClient((p) => ({ ...p, dateOfBirth: e.target.value }))} /></div>
               {billingType === "GST" && (
                 <div>
-                  <Label>GSTIN (Auto-Fill)</Label>
+                  <Label className="flex items-center justify-between">
+                    <span>GSTIN (Auto-Fill)</span>
+                    {gstVerified && (
+                      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-600">
+                        <CheckCircle2 size={12} className="text-emerald-600" /> Verified
+                      </span>
+                    )}
+                  </Label>
                   <div className="flex gap-1.5">
                     <Input
                       value={instantClient.gstin}
-                      onChange={(e) => setInstantClient((p) => ({ ...p, gstin: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 15) }))}
+                      onChange={(e) => {
+                        setGstVerified(false);
+                        setInstantClient((p) => ({ ...p, gstin: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 15) }));
+                      }}
                       placeholder="19ABCDE1234F1Z5"
                       maxLength={15}
-                      leftIcon={gstLoading ? <Loader2 size={13} className="animate-spin text-primary" /> : undefined}
+                      leftIcon={gstLoading ? <Loader2 size={13} className="animate-spin text-primary" /> : gstVerified ? <CheckCircle2 size={14} className="text-emerald-600" /> : undefined}
                     />
                     <Button
                       type="button"
@@ -961,45 +985,47 @@ export function InvoiceForm({
                     <Search size={13} />
                   </Button>
                 </div>
+                {pinError && <p className="text-[11px] text-amber-600 mt-0.5">{pinError}</p>}
               </div>
               <div>
                 <Label>Post Office</Label>
-                {instantPoOptions.length > 0 ? (
-                  <SearchableSelect
-                    options={instantPoOptions}
-                    value={instantClient.postOffice}
-                    onChange={(val) => {
-                      const matched = postOffices.find((po) => po.name === val);
-                      const ps = matched?.policeStation || (matched?.block && matched.block !== "NA" ? matched.block : matched?.district);
-                      setInstantClient((p) => ({
-                        ...p,
-                        postOffice: val,
-                        policeStation: ps || p.policeStation,
-                        city: matched?.block && matched.block !== "NA" ? matched.block : p.city,
-                      }));
-                    }}
-                    placeholder="Select Post Office..."
-                    searchPlaceholder="Search post office..."
-                  />
-                ) : (
-                  <Input value={instantClient.postOffice} onChange={(e) => setInstantClient((p) => ({ ...p, postOffice: e.target.value }))} placeholder="Auto-filled from pincode" />
-                )}
+                <SearchableSelect
+                  options={instantPoOptions}
+                  value={instantClient.postOffice}
+                  onChange={(val) => {
+                    const matched = postOffices.find((po) => po.name === val);
+                    const ps = matched?.policeStation || (matched?.block && matched.block !== "NA" ? matched.block : matched?.district);
+                    setInstantClient((p) => ({
+                      ...p,
+                      postOffice: val,
+                      policeStation: ps || p.policeStation,
+                      city: matched?.block && matched.block !== "NA" ? matched.block : p.city,
+                    }));
+                  }}
+                  placeholder={instantPoOptions.length > 0 ? "Select Post Office..." : "Enter 6-digit pincode first..."}
+                  searchPlaceholder="Search post office..."
+                />
               </div>
               <div>
                 <Label>Police Station / Block</Label>
-                {instantPsOptions.length > 0 ? (
-                  <SearchableSelect
-                    options={instantPsOptions}
-                    value={instantClient.policeStation}
-                    onChange={(val) => setInstantClient((p) => ({ ...p, policeStation: val }))}
-                    placeholder="Select PS / Block..."
-                    searchPlaceholder="Search PS / Block..."
-                  />
-                ) : (
-                  <Input value={instantClient.policeStation} onChange={(e) => setInstantClient((p) => ({ ...p, policeStation: e.target.value }))} placeholder="Auto-filled from pincode" />
-                )}
+                <SearchableSelect
+                  options={instantPsOptions}
+                  value={instantClient.policeStation}
+                  onChange={(val) => setInstantClient((p) => ({ ...p, policeStation: val }))}
+                  placeholder={instantPsOptions.length > 0 ? "Select PS / Block..." : "Enter 6-digit pincode first..."}
+                  searchPlaceholder="Search PS / Block..."
+                />
               </div>
-              <div><Label>City / Town</Label><Input value={instantClient.city} onChange={(e) => setInstantClient((p) => ({ ...p, city: e.target.value }))} placeholder="Kolkata" /></div>
+              <div>
+                <Label>City / Town</Label>
+                <SearchableSelect
+                  options={instantCityOptions}
+                  value={instantClient.city}
+                  onChange={(val) => setInstantClient((p) => ({ ...p, city: val }))}
+                  placeholder={instantCityOptions.length > 0 ? "Select City / Town..." : "Enter 6-digit pincode first..."}
+                  searchPlaceholder="Search city..."
+                />
+              </div>
               <div>
                 <Label>State</Label>
                 <SearchableSelect
