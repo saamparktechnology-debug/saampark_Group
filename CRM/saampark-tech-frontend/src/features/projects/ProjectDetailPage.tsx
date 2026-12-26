@@ -91,7 +91,7 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
   const { data: users = [] } = useQuery({
     queryKey: ["rbac-users"],
     enabled: isAdmin,
-    queryFn: async () => (await apiClient.get<Array<{ id: string; fullName: string; email: string; isSuperAdmin?: boolean; employeeProfile?: { department?: { name: string } | null; designation?: { name: string } | null } | null }>>("/api/rbac/users", { all: "true" })).data,
+    queryFn: async () => (await apiClient.get<Array<{ id: string; fullName: string; email: string; isSuperAdmin?: boolean; employeeProfile?: { department?: { name: string } | null; designation?: { title: string } | null } | null }>>("/api/rbac/users", { all: "true" })).data,
   });
   const { data: teams = [] } = useQuery({
     queryKey: ["rbac-teams"],
@@ -165,7 +165,7 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
   const userOptions = users.map((u) => {
     const deptLabel =
       u.employeeProfile?.department?.name ||
-      u.employeeProfile?.designation?.name ||
+      u.employeeProfile?.designation?.title ||
       (u.isSuperAdmin ? "Super Admin" : undefined);
     return {
       value: u.id,
