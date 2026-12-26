@@ -21,6 +21,16 @@ export const logout = asyncHandler(async (_req: Request, res: Response) => {
   return sendSuccess(res, { loggedOut: true }, "Logged out");
 });
 
+export const forgotPassword = asyncHandler(async (req: Request, res: Response) => {
+  const result = await authService.requestPasswordResetOtp(req.body.email);
+  return sendSuccess(res, result, "If an active account exists, an OTP has been sent to your email");
+});
+
+export const resetPasswordOtp = asyncHandler(async (req: Request, res: Response) => {
+  const result = await authService.resetPasswordWithOtp(req.body.email, req.body.otp, req.body.newPassword);
+  return sendSuccess(res, result, "Password reset successfully");
+});
+
 export const me = asyncHandler(async (req: Request, res: Response) => {
   const user = await prisma.user.findUnique({
     where: { id: req.groupUser!.sub },

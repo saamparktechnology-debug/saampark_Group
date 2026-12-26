@@ -229,6 +229,42 @@ export async function createCompanyUserInternal(input: {
     description: `Provisioned company-scoped user ${user.email} for ${company.code} as ${role.name} (GroupPanel=${Boolean(input.canAccessGroupPanel)})`,
   });
 
+  const portalUrl = "https://crm.saamparktechnology.com";
+  void sendGroupEmail({
+    to: user.email,
+    subject: `Welcome to ${company.name} — Your CRM Account Credentials`,
+    html: `<p>Hello <strong>${user.fullName}</strong>,</p>
+      <p>Your CRM account under <strong>${company.name}</strong> has been created with the role <strong>${role.name}</strong>.</p>
+      <table role="presentation" style="width:100%;border-collapse:collapse;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;margin:14px 0;">
+        <tr><td style="padding:10px 14px;font-size:13px;"><b>Login Portal:</b> <a href="${portalUrl}" style="color:#1d4ed8;">${portalUrl}</a></td></tr>
+        <tr><td style="padding:10px 14px;font-size:13px;border-top:1px solid #e2e8f0;"><b>Email:</b> ${user.email}</td></tr>
+        <tr><td style="padding:10px 14px;font-size:13px;border-top:1px solid #e2e8f0;"><b>Password:</b> <code style="background:#e2e8f0;padding:2px 6px;border-radius:4px;">${input.password}</code></td></tr>
+      </table>
+      <p style="font-size:12.5px;color:#475569;">Please sign in and update your password after your first login.</p>`,
+    text: `Welcome to ${company.name}, ${user.fullName}! Role: ${role.name} | Portal: ${portalUrl} | Email: ${user.email} | Password: ${input.password}`,
+  });
+
+  if (user.phone) {
+    const techApiUrl = (process.env.TECH_API_URL || "http://127.0.0.1:4054").replace(/\/+$/, "");
+    const secret = process.env.INTERNAL_SSO_SECRET || "";
+    void fetch(`${techApiUrl}/api/whatsapp/internal/user-created`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-internal-sso-secret": secret,
+        "x-tenant-domain": "crm.saamparktechnology.com",
+      },
+      body: JSON.stringify({
+        fullName: user.fullName,
+        email: user.email,
+        phone: user.phone,
+        password: input.password,
+        isSuperAdmin: user.isSuperAdmin,
+        roleNames: [role.name],
+      }),
+    }).catch(() => undefined);
+  }
+
   return {
     user: {
       id: user.id,
@@ -437,13 +473,29 @@ export async function updateUser(
 
 export async function resetUserPassword(id: string, newPassword: string, actorUserId: string) {
   const passwordHash = await bcrypt.hash(newPassword, 12);
-  await prisma.user.update({ where: { id }, data: { passwordHash } });
+  const user = await prisma.user.update({
+    where: { id },
+    data: { passwordHash },
+    select: { id: true, fullName: true, email: true },
+  });
   await logGroupAudit({
     userId: actorUserId,
     action: "USER_PASSWORD_RESET",
     entityType: "User",
     entityId: id,
     description: `Admin reset password for user ${id}`,
+  });
+  void sendGroupEmail({
+    to: user.email,
+    subject: "Your Saampark CRM Password Was Reset",
+    html: `<p>Hello <strong>${user.fullName}</strong>,</p>
+      <p>An administrator has reset your Saampark CRM password. Use your new credentials below to log in:</p>
+      <div style="margin:14px 0;padding:12px 16px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;">
+        <div><b>Portal:</b> <a href="https://crm.saamparktechnology.com" style="color:#1d4ed8;">https://crm.saamparktechnology.com</a></div>
+        <div style="margin-top:6px;"><b>Email:</b> ${user.email}</div>
+        <div style="margin-top:6px;"><b>New Password:</b> <code style="background:#e2e8f0;padding:2px 6px;border-radius:4px;">${newPassword}</code></div>
+      </div>`,
+    text: `Hello ${user.fullName}, your Saampark CRM password has been reset. New Password: ${newPassword}`,
   });
   return { reset: true };
 }

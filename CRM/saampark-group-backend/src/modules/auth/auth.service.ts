@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import bcrypt from "bcryptjs";
 import { CompanyStatus } from "@prisma/client";
 import { prisma } from "../../config/prisma";
@@ -5,6 +6,7 @@ import { AppError } from "../../shared/errors";
 import { signGroupToken, verifyGroupToken } from "../../shared/jwt";
 import { decryptSecret, generateRandomCode, sha256Hex } from "../../shared/crypto";
 import { logGroupAudit } from "../audit/audit.service";
+import { sendGroupEmail } from "../smtp/smtp.service";
 
 const SSO_CODE_TTL_MS = 30 * 1000; // 30 seconds single-use handoff
 
@@ -130,6 +132,81 @@ export async function login(email: string, password: string, ipAddress?: string)
     requiresCompanyPicker: !user.isSuperAdmin || companies.length > 0,
     companies,
   };
+}
+
+const passwordResetOtpStore = new Map<string, { otpHash: string; expiresAt: number; attempts: number }>();
+
+export async function requestPasswordResetOtp(email: string) {
+  const cleanEmail = email.toLowerCase().trim();
+  const user = await prisma.user.findUnique({ where: { email: cleanEmail } });
+  if (!user || !user.isActive) {
+    return { dispatched: true };
+  }
+
+  const otp = String(crypto.randomInt(100000, 999999));
+  const otpHash = sha256Hex(otp);
+  passwordResetOtpStore.set(cleanEmail, {
+    otpHash,
+    expiresAt: Date.now() + 10 * 60 * 1000,
+    attempts: 0,
+  });
+
+  await sendGroupEmail({
+    to: user.email,
+    subject: "Password Reset Verification OTP",
+    html: `<p>Hello <strong>${user.fullName}</strong>,</p>
+      <p>We received a request to reset your Saampark CRM password. Use the 6-digit verification code below:</p>
+      <div style="margin:18px 0;padding:14px 20px;background:#f8fafc;border:1px dashed #2563eb;border-radius:12px;text-align:center;">
+        <span style="font-size:28px;font-weight:900;letter-spacing:0.28em;color:#0f2347;font-family:monospace;">${otp}</span>
+      </div>
+      <p style="font-size:12.5px;color:#475569;">This OTP expires in <b>10 minutes</b>. If you did not request a password reset, please ignore this email.</p>`,
+    text: `Hello ${user.fullName}, your Saampark CRM password reset OTP is ${otp} (valid for 10 minutes).`,
+  });
+
+  return { dispatched: true };
+}
+
+export async function resetPasswordWithOtp(email: string, otp: string, newPassword: string) {
+  const cleanEmail = email.toLowerCase().trim();
+  const entry = passwordResetOtpStore.get(cleanEmail);
+  if (!entry || entry.expiresAt < Date.now()) {
+    passwordResetOtpStore.delete(cleanEmail);
+    throw new AppError(400, "OTP expired or not requested", "OTP_EXPIRED");
+  }
+  if (entry.attempts >= 5) {
+    passwordResetOtpStore.delete(cleanEmail);
+    throw new AppError(429, "Too many invalid OTP attempts", "OTP_LOCKED");
+  }
+
+  if (sha256Hex(otp.trim()) !== entry.otpHash) {
+    entry.attempts += 1;
+    throw new AppError(400, "Invalid OTP code", "OTP_INVALID");
+  }
+
+  passwordResetOtpStore.delete(cleanEmail);
+  const passwordHash = await bcrypt.hash(newPassword, 12);
+  const user = await prisma.user.update({
+    where: { email: cleanEmail },
+    data: { passwordHash },
+    select: { id: true, fullName: true, email: true },
+  });
+
+  await logGroupAudit({
+    userId: user.id,
+    action: "USER_PASSWORD_RESET_OTP",
+    entityType: "User",
+    entityId: user.id,
+    description: `User ${user.email} reset password via Email OTP`,
+  });
+
+  void sendGroupEmail({
+    to: user.email,
+    subject: "Password Changed Successfully",
+    html: `<p>Hello <strong>${user.fullName}</strong>,</p><p>Your Saampark CRM account password has been updated successfully.</p><p style="font-size:12.5px;color:#475569;">If this was not you, please contact your administrator immediately.</p>`,
+    text: `Hello ${user.fullName}, your Saampark CRM password has been updated successfully.`,
+  });
+
+  return { reset: true };
 }
 
 export async function selectContextAndIssueSsoCode(input: {
@@ -525,4 +602,79 @@ export async function exchangeGroupHandoffToken(handoffToken: string, ipAddress?
     },
     companies,
   };
+}
+
+const passwordResetOtpStore = new Map<string, { otpHash: string; expiresAt: number; attempts: number }>();
+
+export async function requestPasswordResetOtp(email: string) {
+  const cleanEmail = email.toLowerCase().trim();
+  const user = await prisma.user.findUnique({ where: { email: cleanEmail } });
+  if (!user || !user.isActive) {
+    return { dispatched: true };
+  }
+
+  const otp = String(crypto.randomInt(100000, 999999));
+  const otpHash = sha256Hex(otp);
+  passwordResetOtpStore.set(cleanEmail, {
+    otpHash,
+    expiresAt: Date.now() + 10 * 60 * 1000,
+    attempts: 0,
+  });
+
+  await sendGroupEmail({
+    to: user.email,
+    subject: "Password Reset Verification OTP",
+    html: `<p>Hello <strong>${user.fullName}</strong>,</p>
+      <p>We received a request to reset your Saampark CRM password. Use the 6-digit verification code below:</p>
+      <div style="margin:18px 0;padding:14px 20px;background:#f8fafc;border:1px dashed #2563eb;border-radius:12px;text-align:center;">
+        <span style="font-size:28px;font-weight:900;letter-spacing:0.28em;color:#0f2347;font-family:monospace;">${otp}</span>
+      </div>
+      <p style="font-size:12.5px;color:#475569;">This OTP expires in <b>10 minutes</b>. If you did not request a password reset, please ignore this email.</p>`,
+    text: `Hello ${user.fullName}, your Saampark CRM password reset OTP is ${otp} (valid for 10 minutes).`,
+  });
+
+  return { dispatched: true };
+}
+
+export async function resetPasswordWithOtp(email: string, otp: string, newPassword: string) {
+  const cleanEmail = email.toLowerCase().trim();
+  const entry = passwordResetOtpStore.get(cleanEmail);
+  if (!entry || entry.expiresAt < Date.now()) {
+    passwordResetOtpStore.delete(cleanEmail);
+    throw new AppError(400, "OTP expired or not requested", "OTP_EXPIRED");
+  }
+  if (entry.attempts >= 5) {
+    passwordResetOtpStore.delete(cleanEmail);
+    throw new AppError(429, "Too many invalid OTP attempts", "OTP_LOCKED");
+  }
+
+  if (sha256Hex(otp.trim()) !== entry.otpHash) {
+    entry.attempts += 1;
+    throw new AppError(400, "Invalid OTP code", "OTP_INVALID");
+  }
+
+  passwordResetOtpStore.delete(cleanEmail);
+  const passwordHash = await bcrypt.hash(newPassword, 12);
+  const user = await prisma.user.update({
+    where: { email: cleanEmail },
+    data: { passwordHash },
+    select: { id: true, fullName: true, email: true },
+  });
+
+  await logGroupAudit({
+    userId: user.id,
+    action: "USER_PASSWORD_RESET_OTP",
+    entityType: "User",
+    entityId: user.id,
+    description: `User ${user.email} reset password via Email OTP`,
+  });
+
+  void sendGroupEmail({
+    to: user.email,
+    subject: "Password Changed Successfully",
+    html: `<p>Hello <strong>${user.fullName}</strong>,</p><p>Your Saampark CRM account password has been updated successfully.</p><p style="font-size:12.5px;color:#475569;">If this was not you, please contact your administrator immediately.</p>`,
+    text: `Hello ${user.fullName}, your Saampark CRM password has been updated successfully.`,
+  });
+
+  return { reset: true };
 }

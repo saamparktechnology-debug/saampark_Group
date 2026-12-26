@@ -39,3 +39,13 @@ export const groupHandoffInternalSchema = z.object({
 export const handoffExchangeSchema = z.object({
   token: z.string().min(20),
 });
+
+export const forgotPasswordSchema = z.object({
+  email: z.string().email().transform((v) => v.toLowerCase().trim()),
+});
+
+export const resetPasswordOtpSchema = z.object({
+  email: z.string().email().transform((v) => v.toLowerCase().trim()),
+  otp: z.string().min(4).max(10),
+  newPassword: z.string().min(8),
+});

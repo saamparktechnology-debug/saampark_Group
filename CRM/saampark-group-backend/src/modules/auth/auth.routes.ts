@@ -3,11 +3,13 @@ import { validateBody } from "../../shared/middleware/validate";
 import { requireGroupAuth, requireInternalSsoSecret } from "../../shared/middleware/auth";
 import { authRateLimiter } from "../../shared/middleware/rateLimiter";
 import * as ctrl from "./auth.controller";
-import { loginSchema, selectContextSchema, ssoExchangeSchema, changePasswordSchema, companyLoginInternalSchema, reauthSchema, groupHandoffInternalSchema, handoffExchangeSchema } from "./auth.validator";
+import { loginSchema, selectContextSchema, ssoExchangeSchema, changePasswordSchema, companyLoginInternalSchema, reauthSchema, groupHandoffInternalSchema, handoffExchangeSchema, forgotPasswordSchema, resetPasswordOtpSchema } from "./auth.validator";
 
 const router = Router();
 
 router.post("/login", authRateLimiter, validateBody(loginSchema), ctrl.login);
+router.post("/forgot-password", authRateLimiter, validateBody(forgotPasswordSchema), ctrl.forgotPassword);
+router.post("/reset-password-otp", authRateLimiter, validateBody(resetPasswordOtpSchema), ctrl.resetPasswordOtp);
 router.post("/logout", ctrl.logout);
 router.get("/me", requireGroupAuth, ctrl.me);
 router.post("/select-context", requireGroupAuth, validateBody(selectContextSchema), ctrl.selectContext);
