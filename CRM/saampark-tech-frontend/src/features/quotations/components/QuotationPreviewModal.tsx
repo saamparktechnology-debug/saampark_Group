@@ -157,96 +157,139 @@ export function buildQuotationPrintHtml(q: QuotationPrintModel, theme: BillingMo
     </div>
   `;
 
-  // Chunk Features (9 per page) and Modules (9 per page) so 7-9 items stay on 1 A4 page
-  const FEATURES_PER_PAGE = 9;
-  const MODULES_PER_PAGE = 9;
-  const featurePages: Array<typeof q.items> = [];
-  for (let i = 0; i < q.items.length; i += FEATURES_PER_PAGE) {
-    featurePages.push(q.items.slice(i, i + FEATURES_PER_PAGE));
+  // Page 1 holds up to 10 features cleanly in Section I; any overflow goes to a continuation table page
+  const PAGE1_FEATURES = 10;
+  const EXTRA_FEATURES_PER_PAGE = 14;
+  const page1Items = q.items.slice(0, PAGE1_FEATURES);
+  const extraFeaturePages: Array<typeof q.items> = [];
+  for (let i = PAGE1_FEATURES; i < q.items.length; i += EXTRA_FEATURES_PER_PAGE) {
+    extraFeaturePages.push(q.items.slice(i, i + EXTRA_FEATURES_PER_PAGE));
   }
-  if (featurePages.length === 0) featurePages.push([]);
 
+  // Section II holds 5 modules per page cleanly
+  const MODULES_PER_PAGE = 5;
   const modulesList = (q.meta.modules ?? []).filter((m) => m.title.trim() || m.details.trim());
   const modulePages: Array<typeof modulesList> = [];
   for (let i = 0; i < modulesList.length; i += MODULES_PER_PAGE) {
     modulePages.push(modulesList.slice(i, i + MODULES_PER_PAGE));
   }
 
-  // Total pages = 1 (Cover) + featurePages + modulePages + 1 (Summary/Terms/Signatures)
-  const totalPages = 1 + featurePages.length + modulePages.length + 1;
+  const totalPages = 1 + extraFeaturePages.length + modulePages.length + 1;
   let currentPage = 0;
 
   const provideList = q.meta.thingsWeProvide ?? [];
   const needList = q.meta.thingsWeNeed ?? [];
 
-  // PAGE 1: Company, Branch, Client Details, Expected Timeline, Things We Provide & Need
+  const renderFeatureRows = (items: typeof q.items, startIndex: number) =>
+    items
+      .map(
+        (it, idx) => `
+        <tr>
+          <td class="center mono muted">${String(startIndex + idx + 1).padStart(2, "0")}</td>
+          <td>
+            <div class="bold" style="font-size:9.6px;color:#0f172a;">${escapeHtml(it.description)}</div>
+            ${it.details ? `<div class="muted" style="font-size:8.4px;margin-top:1px;">${escapeHtml(it.details)}</div>` : ""}
+          </td>
+          <td class="center mono">${it.durationCycles}</td>
+          <td class="right mono">${formatInr(it.unitPrice + it.setupFee)}</td>
+          ${isGst ? `<td class="center mono">${it.gstRate}%</td>` : ""}
+          <td class="right mono bold" style="color:#0f172a;">${formatInr(it.lineTotal)}</td>
+        </tr>
+      `
+      )
+      .join("");
+
+  // PAGE 1: Executive Header, Client Box, Project Profile + KPI Strip, Section I Roadmap & Commercial Summary
   currentPage++;
   const page1Html = `
     <div class="page page-break">
       <div class="content">
         ${renderHeader()}
-        <div class="section-banner">PROPOSAL OVERVIEW &amp; CLIENT BRIEF</div>
-        <div class="two-col">
-          <div class="tint-card">
-            <div class="card-lbl">PREPARED FOR (CLIENT DETAILS)</div>
-            <div class="card-title">${escapeHtml(q.party.companyName || "Valued Client")}</div>
-            ${q.party.primaryContact || q.party.designation ? `<div><b>Contact:</b> ${escapeHtml(q.party.primaryContact || "—")}${q.party.designation ? ` (${escapeHtml(q.party.designation)})` : ""}</div>` : ""}
-            ${q.party.phone ? `<div><b>Phone / WhatsApp:</b> ${escapeHtml(q.party.phone)}</div>` : ""}
-            ${q.party.email ? `<div><b>Email:</b> ${escapeHtml(q.party.email)}</div>` : ""}
-            ${q.party.address ? `<div><b>Address:</b> ${escapeHtml(q.party.address)}</div>` : ""}
-            ${isGst && q.party.gstin ? `<div><b>Client GSTIN:</b> <b class="mono">${escapeHtml(q.party.gstin)}</b></div>` : ""}
+
+        <div class="box-card">
+          <div class="box-head">
+            <span>PREPARED EXCLUSIVELY FOR CLIENT &amp; INSTITUTION</span>
+            <span class="pill-green">${isGst ? "GST COMMERCIAL ENTITY" : "VERIFIED COMMERCIAL ENTITY"}</span>
           </div>
-          <div class="tint-card cat-flex">
+          <div class="two-col-tight">
             <div>
-              <div class="card-lbl">TIMELINE &amp; VALIDITY</div>
-              <div class="card-title">${escapeHtml(q.meta.expectedDays || "15 Working Days")}</div>
-              <div><b>Expected Delivery:</b> ${escapeHtml(q.meta.expectedDays || "As per agreed schedule")}</div>
-              ${q.meta.deadlineDate ? `<div><b>Target Deadline:</b> <b class="mono">${escapeHtml(formatDateIn(q.meta.deadlineDate))}</b></div>` : ""}
-              <div><b>Quotation Valid Until:</b> <b class="mono">${escapeHtml(formatDateIn(q.validUntil))}</b></div>
-              <div><b>Tax Mode:</b> ${isGst ? "GST Applicable" : "Non-GST Commercial"}</div>
+              <div class="lbl-sm">INSTITUTION / CLIENT NAME</div>
+              <div class="client-name">${escapeHtml(q.party.companyName || "Valued Client")}</div>
+              <div class="meta-line">
+                ${q.party.primaryContact || q.party.designation ? `<span><b>Contact:</b> ${escapeHtml(q.party.primaryContact || "—")}${q.party.designation ? ` (${escapeHtml(q.party.designation)})` : ""}</span>` : ""}
+                ${q.party.email ? `<span><b>Email:</b> ${escapeHtml(q.party.email)}</span>` : ""}
+                ${q.party.phone ? `<span><b>Phone:</b> ${escapeHtml(q.party.phone)}</span>` : ""}
+              </div>
             </div>
-            ${q.qrDataUrl ? `<div class="verify-qr-box"><img src="${q.qrDataUrl}" /><div class="qr-cap">SCAN &amp; VERIFY</div></div>` : ""}
+            <div style="text-align:right;">
+              <div class="lbl-sm">BILLING &amp; DEPLOYMENT LOCATION</div>
+              <div style="font-size:9.6px;font-weight:700;color:#0f172a;">${escapeHtml(q.party.address || "India")}</div>
+              <div class="muted-sm">${isGst ? `GSTIN: <b class="mono">${escapeHtml(q.party.gstin || "Unregistered")}</b>` : "B2C / Non-GST Commercial Entity"}</div>
+              ${q.meta.deadlineDate ? `<div class="muted-sm">Target Delivery: <b class="mono">${escapeHtml(formatDateIn(q.meta.deadlineDate))}</b></div>` : ""}
+            </div>
           </div>
         </div>
 
-        <div class="two-col">
-          <div class="provide-card">
-            <div class="card-lbl" style="color:#047857;">✓ THINGS WE WILL PROVIDE</div>
-            ${provideList.length > 0 ? `<ul class="bullet-list">${provideList.map((x) => `<li>${escapeHtml(x)}</li>`).join("")}</ul>` : `<p class="muted">As per project scope &amp; deliverables.</p>`}
+        <div class="box-card">
+          <div class="box-head">
+            <span>PROJECT PROFILE &amp; EXECUTIVE SCOPE</span>
+            <span class="pill-outline">COMMERCIAL PROPOSAL</span>
           </div>
-          <div class="need-card">
-            <div class="card-lbl" style="color:#b45309;">⚡ THINGS WE NEED FROM CLIENT</div>
-            ${needList.length > 0 ? `<ul class="bullet-list">${needList.map((x) => `<li>${escapeHtml(x)}</li>`).join("")}</ul>` : `<p class="muted">Brand assets, domain/hosting access &amp; kickoff sign-off.</p>`}
-          </div>
-        </div>
-
-        <div class="scope-snapshot">
-          <div class="snap-item">
-            <span class="snap-lbl">INCLUDED FEATURES</span>
-            <strong class="snap-val">${q.items.length} Deliverable${q.items.length === 1 ? "" : "s"}</strong>
-          </div>
-          <div class="snap-item">
-            <span class="snap-lbl">PROJECT MODULES</span>
-            <strong class="snap-val">${modulesList.length} Module${modulesList.length === 1 ? "" : "s"}</strong>
-          </div>
-          <div class="snap-item">
-            <span class="snap-lbl">ESTIMATED INVESTMENT</span>
-            <strong class="snap-val mono" style="color:${escapeHtml(theme.primaryHex)};">${formatInr(q.grandTotal)}</strong>
-          </div>
-          <div class="snap-item">
-            <span class="snap-lbl">DELIVERY TIMELINE</span>
-            <strong class="snap-val">${escapeHtml(q.meta.expectedDays || "15 Working Days")}</strong>
+          <div class="proj-title">${escapeHtml(q.items[0]?.description || "Custom Software & Digital Transformation Suite")}</div>
+          <div class="proj-desc">Comprehensive end-to-end commercial proposal covering ${q.items.length} deliverable${q.items.length === 1 ? "" : "s"}${modulesList.length > 0 ? ` across ${modulesList.length} specialized technical module${modulesList.length === 1 ? "" : "s"}` : ""}, engineered for reliability, scalability, and dedicated post-launch support.</div>
+          <div class="kpi-grid">
+            <div class="kpi-box">
+              <div class="kpi-lbl">ESTIMATED TIMELINE</div>
+              <div class="kpi-val">${escapeHtml(q.meta.expectedDays || "15 Working Days")}</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-lbl">DELIVERY MODEL</div>
+              <div class="kpi-val">${modulesList.length > 0 ? `${modulesList.length}-Module Rollout` : "Milestone Delivery"}</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-lbl">TOTAL SCOPE</div>
+              <div class="kpi-val">${q.items.length} Features${modulesList.length > 0 ? ` / ${modulesList.length} Mod` : ""}</div>
+            </div>
+            <div class="kpi-box kpi-highlight">
+              <div class="kpi-lbl">TOTAL INVESTMENT</div>
+              <div class="kpi-val mono" style="color:#047857;">${formatInr(q.grandTotal)}</div>
+            </div>
           </div>
         </div>
 
-        <div class="exec-note">
-          <div class="card-lbl" style="color:#0f172a;">PROPOSAL STRUCTURE &amp; EXECUTION COMMITMENT</div>
-          <div style="font-size:9.5px;color:#334155;line-height:1.5;">
-            This technical &amp; commercial proposal outlines the complete feature breakdown, module architecture, investment summary, and delivery milestones prepared exclusively for <b>${escapeHtml(q.party.companyName || "Valued Client")}</b>. Dedicated engineering, QA testing, and post-launch support are included as detailed in the following pages.
+        <div class="sec-wrap">
+          <div class="sec-dark-bar">
+            <span>SECTION I: PROJECT ROADMAP &amp; COMMERCIAL SUMMARY</span>
+            <span class="sec-sub">All prices in INR (${isGst ? "GST Applicable" : "Non-GST Commercial"})</span>
           </div>
+          <table>
+            <thead>
+              <tr>
+                <th class="center" style="width:26px;">#</th>
+                <th style="text-align:left;">FEATURE / DELIVERABLE &amp; FUNCTIONAL OVERVIEW</th>
+                <th class="center" style="width:42px;">QTY</th>
+                <th class="right" style="width:76px;">RATE + SETUP</th>
+                ${isGst ? `<th class="center" style="width:42px;">GST</th>` : ""}
+                <th class="right" style="width:80px;">VALUE (₹)</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${renderFeatureRows(page1Items, 0)}
+            </tbody>
+            ${
+              extraFeaturePages.length === 0
+                ? `<tfoot>
+                    <tr class="tfoot-row">
+                      <td colspan="${isGst ? 5 : 4}">TOTAL PROJECT INVESTMENT (${q.items.length} ITEM${q.items.length === 1 ? "" : "S"} — ${escapeHtml(amountInWordsInr(q.grandTotal).toUpperCase())})</td>
+                      <td class="right mono">${formatInr(q.grandTotal)}</td>
+                    </tr>
+                  </tfoot>`
+                : ""
+            }
+          </table>
         </div>
       </div>
-      ${renderFooter(currentPage, totalPages)}
+      ${renderFooter(`${mainTitle} • Commercial Quotation & Scope Proposal`, currentPage, totalPages)}
     </div>
   `;
 
