@@ -255,7 +255,7 @@ export const sendQuotations = asyncHandler(async (req, res) => {
 
   const pdfBuffer = await generateQuotationPdfBuffer({
     companyName: settings?.companyName || "Saampark Technology & Research Private Limited",
-    companyAddress: settings?.headOfficeAddress,
+    companyAddress: settings?.tagline || q.branch?.city || null,
     branchName: q.branch?.name,
     branchCode: q.branch?.branchCode,
     quotationNo: q.quotationNo,

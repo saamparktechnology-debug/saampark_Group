@@ -678,7 +678,7 @@ export const sendInvoices = asyncHandler(async (req, res) => {
 
   const pdfBuffer = await generateInvoicePdfBuffer({
     companyName: settings?.companyName || "Saampark Technology & Research Private Limited",
-    companyAddress: settings?.headOfficeAddress,
+    companyAddress: settings?.tagline || inv.branch?.city || null,
     branchName: inv.branch?.name,
     branchCode: inv.branch?.branchCode,
     invoiceNo: inv.invoiceNo,
@@ -690,7 +690,7 @@ export const sendInvoices = asyncHandler(async (req, res) => {
     clientContact: inv.client.primaryContact,
     clientEmail: inv.client.email,
     clientPhone: inv.client.phone,
-    clientAddress: inv.client.addressLine,
+    clientAddress: inv.client.billingAddress,
     clientGstin: inv.client.gstin,
     items: inv.items,
     subtotal: inv.subtotal,

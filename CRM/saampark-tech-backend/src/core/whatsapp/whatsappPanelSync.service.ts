@@ -309,6 +309,7 @@ export async function sendWhatsappPanelMessage(
     templateParams?: string[];
     documentUrl?: string | null;
     documentFilename?: string | null;
+    imageUrl?: string | null;
   }
 ): Promise<boolean> {
   const waPhone = normalizeWaDigits(params.phone);
@@ -386,6 +387,16 @@ export async function sendWhatsappPanelMessage(
                 link: params.documentUrl,
                 filename: params.documentFilename || "Document.pdf",
               },
+            },
+          ],
+        });
+      } else if (params.imageUrl) {
+        components.push({
+          type: "header",
+          parameters: [
+            {
+              type: "image",
+              image: { link: params.imageUrl },
             },
           ],
         });
