@@ -81,6 +81,7 @@ export function EngagementForm({
   const [targetLocations, setTargetLocations] = useState("");
   const [adSpendBudget, setAdSpendBudget] = useState(0);
   const [showSocialOptional, setShowSocialOptional] = useState(false);
+  const [showAdvancedBilling, setShowAdvancedBilling] = useState(false);
 
   useEffect(() => {
     if (visible) {
@@ -390,22 +391,31 @@ export function EngagementForm({
           ) : (
             <div className="space-y-2">
               {commitments.map((c, idx) => (
-                <div key={c.key} className="grid grid-cols-1 lg:grid-cols-[190px_1fr_80px_85px_185px_34px] gap-2 items-center bg-surface p-2 rounded-sm border border-border">
-                  <SearchableSelect
-                    options={taskOptions}
-                    value={c.taskMasterId}
-                    placeholder="Pick task catalog..."
-                    onChange={(val) => {
-                      const t = taskMasters.find((x) => x.id === val);
-                      setCommitments((prev) =>
-                        prev.map((row, i) =>
-                          i === idx
-                            ? { ...row, taskMasterId: val, title: t ? t.name : row.title, unitLabel: t ? t.defaultUnitLabel : row.unitLabel }
-                            : row
-                        )
-                      );
-                    }}
-                  />
+                <div
+                  key={c.key}
+                  className={
+                    isDmMode
+                      ? "grid grid-cols-1 lg:grid-cols-[1fr_80px_95px_185px_34px] gap-2 items-center bg-surface p-2 rounded-sm border border-border"
+                      : "grid grid-cols-1 lg:grid-cols-[190px_1fr_80px_85px_185px_34px] gap-2 items-center bg-surface p-2 rounded-sm border border-border"
+                  }
+                >
+                  {!isDmMode && (
+                    <SearchableSelect
+                      options={taskOptions}
+                      value={c.taskMasterId}
+                      placeholder="Pick task catalog..."
+                      onChange={(val) => {
+                        const t = taskMasters.find((x) => x.id === val);
+                        setCommitments((prev) =>
+                          prev.map((row, i) =>
+                            i === idx
+                              ? { ...row, taskMasterId: val, title: t ? t.name : row.title, unitLabel: t ? t.defaultUnitLabel : row.unitLabel }
+                              : row
+                          )
+                        );
+                      }}
+                    />
+                  )}
                   <Input
                     value={c.title}
                     onChange={(e) => setCommitments((p) => p.map((r, i) => (i === idx ? { ...r, title: e.target.value } : r)))}
@@ -449,44 +459,71 @@ export function EngagementForm({
           </div>
         </div>
 
-        <SectionHeading title="3. Decoupled Billing & Delivery Schedule" />
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div>
-            <Label>Schedule Mode</Label>
-            <SearchableSelect
-              isClearable={false}
-              value={scheduleMode}
-              onChange={setScheduleMode}
-              options={[
-                { value: "SUBSCRIPTION_ADVANCE", label: "Subscription + Advance" },
-                { value: "EQUAL_EMI", label: "Equal Monthly EMIs" },
-              ]}
-            />
+        <SectionHeading
+          title={isDmMode ? "3. Duration & Pricing" : "3. Decoupled Billing & Delivery Schedule"}
+          right={
+            isDmMode ? (
+              <button
+                type="button"
+                onClick={() => setShowAdvancedBilling((v) => !v)}
+                className="text-[11px] font-bold text-primary hover:underline cursor-pointer"
+              >
+                {showAdvancedBilling ? "Hide Advanced Options ▲" : "+ Advanced Billing & Commission"}
+              </button>
+            ) : undefined
+          }
+        />
+        {isDmMode && !showAdvancedBilling ? (
+          <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+            <div>
+              <Label>Tax Mode</Label>
+              <SearchableSelect isClearable={false} value={billingType} onChange={setBillingType} options={[{ value: "GST", label: "GST (18%)" }, { value: "NON_GST", label: "Non-GST (0%)" }]} />
+            </div>
+            <div><Label required>Start Date</Label><Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} /></div>
+            <div><Label required>Monthly Price (₹)</Label><Input type="number" value={unitPrice} onChange={(e) => setUnitPrice(Number(e.target.value))} /></div>
+            <div><Label>Duration (Months)</Label><Input type="number" min={1} value={totalCycles} onChange={(e) => setTotalCycles(Math.max(1, Number(e.target.value) || 1))} /></div>
           </div>
-          <div>
-            <Label>Tax Mode</Label>
-            <SearchableSelect isClearable={false} value={billingType} onChange={setBillingType} options={[{ value: "GST", label: "GST (18%)" }, { value: "NON_GST", label: "Non-GST (0%)" }]} />
-          </div>
-          <div><Label required>Service Start Date</Label><Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} /></div>
-          <div><Label required>Unit / Monthly Price (₹)</Label><Input type="number" value={unitPrice} onChange={(e) => setUnitPrice(Number(e.target.value))} /></div>
-          {scheduleMode === "SUBSCRIPTION_ADVANCE" ? (
-            <>
-              <div><Label>Total Service Months</Label><Input type="number" value={totalCycles} onChange={(e) => setTotalCycles(Number(e.target.value))} /></div>
-              <div><Label>Advance Months Paid Day 1</Label><Input type="number" value={advanceCycles} onChange={(e) => setAdvanceCycles(Number(e.target.value))} /></div>
-            </>
-          ) : (
-            <>
-              <div><Label>Down Payment Paid Now (₹)</Label><Input type="number" value={downPaymentNow} onChange={(e) => setDownPaymentNow(Number(e.target.value))} /></div>
-              <div><Label>Remaining EMI Count</Label><Input type="number" value={emiCount} onChange={(e) => setEmiCount(Number(e.target.value))} /></div>
-            </>
-          )}
-        </div>
+        ) : (
+          <>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <Label>Schedule Mode</Label>
+                <SearchableSelect
+                  isClearable={false}
+                  value={scheduleMode}
+                  onChange={setScheduleMode}
+                  options={[
+                    { value: "SUBSCRIPTION_ADVANCE", label: "Subscription + Advance" },
+                    { value: "EQUAL_EMI", label: "Equal Monthly EMIs" },
+                  ]}
+                />
+              </div>
+              <div>
+                <Label>Tax Mode</Label>
+                <SearchableSelect isClearable={false} value={billingType} onChange={setBillingType} options={[{ value: "GST", label: "GST (18%)" }, { value: "NON_GST", label: "Non-GST (0%)" }]} />
+              </div>
+              <div><Label required>Service Start Date</Label><Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} /></div>
+              <div><Label required>Unit / Monthly Price (₹)</Label><Input type="number" value={unitPrice} onChange={(e) => setUnitPrice(Number(e.target.value))} /></div>
+              {scheduleMode === "SUBSCRIPTION_ADVANCE" ? (
+                <>
+                  <div><Label>Total Service Months</Label><Input type="number" value={totalCycles} onChange={(e) => setTotalCycles(Number(e.target.value))} /></div>
+                  <div><Label>Advance Months Paid Day 1</Label><Input type="number" value={advanceCycles} onChange={(e) => setAdvanceCycles(Number(e.target.value))} /></div>
+                </>
+              ) : (
+                <>
+                  <div><Label>Down Payment Paid Now (₹)</Label><Input type="number" value={downPaymentNow} onChange={(e) => setDownPaymentNow(Number(e.target.value))} /></div>
+                  <div><Label>Remaining EMI Count</Label><Input type="number" value={emiCount} onChange={(e) => setEmiCount(Number(e.target.value))} /></div>
+                </>
+              )}
+            </div>
 
-        <SectionHeading title="4. Optional Recurring Cycle Commission" />
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div><Label>Digital Marketing / Account Executive</Label><SearchableSelect options={userOptions} value={commUserId} onChange={setCommUserId} placeholder="Optional earner..." /></div>
-          <div><Label>Commission % (Grand Total)</Label><Input type="number" step="0.5" value={commRate} onChange={(e) => setCommRate(Number(e.target.value))} /></div>
-        </div>
+            <SectionHeading title="4. Optional Recurring Cycle Commission" />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div><Label>Digital Marketing / Account Executive</Label><SearchableSelect options={userOptions} value={commUserId} onChange={setCommUserId} placeholder="Optional earner..." /></div>
+              <div><Label>Commission % (Grand Total)</Label><Input type="number" step="0.5" value={commRate} onChange={(e) => setCommRate(Number(e.target.value))} /></div>
+            </div>
+          </>
+        )}
       </div>
     </AppPopup>
   );

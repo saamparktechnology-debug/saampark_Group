@@ -68,13 +68,28 @@ export function DmDetailView({
   const [leadPhone, setLeadPhone] = useState("");
   const [leadSource, setLeadSource] = useState("Meta Ads");
 
+  const [selectedCycleId, setSelectedCycleId] = useState<string>("");
+
+  const activeCycle = useMemo(() => {
+    if (!eng || eng.serviceCycles.length === 0) return null;
+    if (selectedCycleId) {
+      const found = eng.serviceCycles.find((c) => c.id === selectedCycleId);
+      if (found) return found;
+    }
+    return (
+      eng.serviceCycles.find((c) => !c.commissionVerification?.isVerified) ??
+      eng.serviceCycles[0]
+    );
+  }, [eng, selectedCycleId]);
+
   const allDeliverables = useMemo(() => {
-    if (!eng) return [];
-    return eng.serviceCycles.flatMap((c) => c.deliverables);
-  }, [eng]);
+    return activeCycle?.deliverables ?? [];
+  }, [activeCycle]);
 
   const allPosts = useMemo(() => {
-    return allDeliverables
+    if (!eng) return [];
+    return eng.serviceCycles
+      .flatMap((c) => c.deliverables)
       .flatMap((d) =>
         (d.logs ?? []).map((log) => ({
           deliverableTitle: d.title,
@@ -82,7 +97,7 @@ export function DmDetailView({
         }))
       )
       .sort((a, b) => new Date(b.log.loggedAt).getTime() - new Date(a.log.loggedAt).getTime());
-  }, [allDeliverables]);
+  }, [eng]);
 
   if (isLoading || !eng) return <DetailPageSkeleton />;
 
@@ -313,7 +328,35 @@ export function DmDetailView({
       </div>
 
       {/* Service Quotas Grid (CRM2 MarketingServiceQuota Cards) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="text-xs font-extrabold text-foreground">
+            Commitment vs Delivery Breakdown{" "}
+            <span className="text-muted-foreground font-normal">
+              ({activeCycle?.cycleLabel || "Current Cycle"})
+            </span>
+          </div>
+          {eng.serviceCycles.length > 1 && (
+            <div className="flex flex-wrap items-center gap-1">
+              {eng.serviceCycles.map((cyc) => {
+                const isSel = activeCycle?.id === cyc.id;
+                return (
+                  <button
+                    key={cyc.id}
+                    type="button"
+                    onClick={() => setSelectedCycleId(cyc.id)}
+                    className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition ${
+                      isSel ? "bg-primary text-white" : "bg-muted text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    {cyc.cycleLabel}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
         {allDeliverables.map((d) => {
           const pct = d.targetCount > 0 ? Math.min(100, Math.round((d.completedCount / d.targetCount) * 100)) : 0;
           const dLogs = d.logs ?? [];
@@ -364,6 +407,7 @@ export function DmDetailView({
             </div>
           );
         })}
+        </div>
       </div>
 
       {/* Detail Tabs */}

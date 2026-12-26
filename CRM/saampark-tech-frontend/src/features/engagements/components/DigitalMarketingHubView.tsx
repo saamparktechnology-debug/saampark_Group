@@ -46,10 +46,14 @@ export function DigitalMarketingHubView({
 
   const enriched = useMemo(() => {
     return engagements.map((eng) => {
-      const allDels = eng.serviceCycles.flatMap((c) => c.deliverables);
-      const targetSum = allDels.reduce((s, d) => s + d.targetCount, 0);
-      const doneSum = allDels.reduce((s, d) => s + Math.min(d.completedCount, d.targetCount), 0);
+      const activeCycle =
+        eng.serviceCycles.find((c) => !c.commissionVerification?.isVerified) ??
+        eng.serviceCycles[0];
+      const cycleDels = activeCycle?.deliverables ?? [];
+      const targetSum = cycleDels.reduce((s, d) => s + d.targetCount, 0);
+      const doneSum = cycleDels.reduce((s, d) => s + Math.min(d.completedCount, d.targetCount), 0);
       const pct = targetSum > 0 ? Math.round((doneSum / targetSum) * 100) : 0;
+      const allDels = eng.serviceCycles.flatMap((c) => c.deliverables);
       const meta = eng.marketingMetaJson || {};
       const stage: Exclude<StageFilter, "ALL"> =
         meta.stage || (targetSum > 0 && doneSum >= targetSum ? "COMPLETED" : doneSum > 0 ? "ACTION" : "PENDING");
