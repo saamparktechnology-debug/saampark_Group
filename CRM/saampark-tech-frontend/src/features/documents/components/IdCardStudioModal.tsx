@@ -6,24 +6,16 @@ import {
   Building2,
   Check,
   CreditCard,
-  FileText,
-  Globe,
   IdCard as IdCardIcon,
   Image as ImageIcon,
-  Lightbulb,
-  Mail,
-  MapPin,
   Palette,
-  Phone,
   Plus,
-  QrCode,
-  Rocket,
   Sparkles,
   Trash2,
   Upload,
   User,
-  Users,
 } from "lucide-react";
+import { IdCardBackVisual, IdCardFrontVisual, type IdCardRenderData } from "./IdCardVisual";
 import { toast } from "sonner";
 import { apiClient, resolveUploadUrl } from "@/common/utility/apiClient";
 import { AppPopup } from "@/common/components/AppPopup";
@@ -347,9 +339,39 @@ export function IdCardStudioModal({
   const previewPhoto = holderPhotoUrl || selectedEmp?.user.avatarUrl || "";
   const previewLogo = design.customLogoUrl || editCard?.issuerBrand.logoUrl || "";
   const previewOrg = design.headerTitle.trim() || editCard?.issuerBrand.companyName || "SAAMPARK GROUP";
-  const frontCustom = design.customFields.filter((f) => f.side === "FRONT" && (f.label.trim() || f.value.trim()));
-  const backCustom = design.customFields.filter((f) => f.side === "BACK" && (f.label.trim() || f.value.trim()));
   const isHorizontal = design.cardOrientation === "HORIZONTAL";
+
+  const previewRenderData: IdCardRenderData = {
+    cardNumber: previewCardNo,
+    fullName: previewName,
+    employeeCode: previewCode,
+    designationLabel: designationLabel || "EMPLOYEE DESIGNATION",
+    departmentLabel,
+    bloodGroup,
+    phone: emergencyPhone || editCard?.employee.user.phone || editCard?.issuerBrand.supportPhone || "+91 78118 64966",
+    validUntil,
+    photoUrl: previewPhoto,
+    qrDataUrl: editCard?.qrDataUrl,
+    branchName: previewBranch,
+    websiteUrl: editCard?.issuerBrand.websiteUrl,
+    email: "info@saamparktechnology.com",
+    cardOrientation: design.cardOrientation,
+    accentColorHex: design.accentColorHex,
+    headerTitle: previewOrg,
+    headerSubtitle: design.headerSubtitle,
+    footerNote: design.footerNote,
+    customLogoUrl: previewLogo,
+    authorizedSignatory: design.authorizedSignatory,
+    signatureImageUrl: design.signatureImageUrl,
+    emergencyHelpline: design.emergencyHelpline || editCard?.issuerBrand.supportPhone || "+91 78118 64966",
+    backInstructions: design.backInstructions,
+    backAddress: design.backAddress || editCard?.issuerBrand.addressLine || previewBranch,
+    showBloodGroup: design.showBloodGroup,
+    showDepartment: design.showDepartment,
+    showValidUntil: design.showValidUntil,
+    showQrCode: design.showQrCode,
+    customFields: design.customFields,
+  };
 
   return (
     <AppPopup
@@ -814,174 +836,8 @@ export function IdCardStudioModal({
             </div>
 
             <div className="flex flex-col items-center gap-4">
-              {/* FRONT PREVIEW (CRM2 Graphic Canvas) */}
-              <div
-                className="w-[290px] h-[435px] rounded-[20px] overflow-hidden bg-white text-zinc-900 shadow-xl border border-zinc-200 relative select-none shrink-0"
-                style={{
-                  backgroundImage: "url('/idcard/front_template_web.png')",
-                  backgroundSize: "cover",
-                  backgroundPosition: "center",
-                  backgroundRepeat: "no-repeat",
-                }}
-              >
-                <div
-                  className="absolute left-1/2 -translate-x-1/2 rounded-full overflow-hidden border-[3px] border-white shadow-md bg-white"
-                  style={{ top: "21.2%", width: "28.5%", height: "19%" }}
-                >
-                  {previewPhoto ? (
-                    <img src={resolveUploadUrl(previewPhoto)} alt={previewName} className="w-full h-full object-cover" />
-                  ) : (
-                    <div className="w-full h-full bg-gradient-to-br from-indigo-700 via-sky-600 to-emerald-600 text-white font-black text-xl flex items-center justify-center">
-                      {previewName.slice(0, 2).toUpperCase()}
-                    </div>
-                  )}
-                </div>
-
-                <div className="absolute left-0 right-0 text-center px-3 flex items-center justify-center" style={{ top: "51.2%", height: "4%" }}>
-                  <p className="text-[12px] font-black text-[#0B1B36] uppercase truncate">{previewName}</p>
-                </div>
-
-                <div
-                  className="absolute left-1/2 -translate-x-1/2 flex items-center justify-center pointer-events-none"
-                  style={{ top: "55.2%", width: "51.8%", height: "3.9%" }}
-                >
-                  <span className="text-white font-extrabold text-[8px] uppercase tracking-wider truncate px-1.5">
-                    {designationLabel || "EMPLOYEE DESIGNATION"}
-                  </span>
-                </div>
-
-                <div
-                  className="absolute pointer-events-none flex flex-col justify-between"
-                  style={{ left: "44.5%", top: "61.2%", width: "50%", height: "10.4%" }}
-                >
-                  <div className="text-[9px] font-bold text-[#0B1B36] truncate">{previewCode}</div>
-                  <div className="text-[9px] font-bold text-[#0B1B36] truncate">{emergencyPhone || "+91 78118 64966"}</div>
-                  <div className="text-[8.5px] font-extrabold text-[#0B1B36] uppercase truncate">
-                    {designationLabel || "DESIGNATION"}
-                  </div>
-                </div>
-
-                {design.showQrCode && (
-                  <div
-                    className="absolute left-1/2 -translate-x-1/2 flex items-center justify-center bg-white p-0.5 rounded-sm"
-                    style={{ top: "72.6%", width: "18.5%", height: "12.3%" }}
-                  >
-                    {editCard?.qrDataUrl ? (
-                      <img src={editCard.qrDataUrl} alt="QR" className="w-full h-full object-contain" />
-                    ) : (
-                      <QrCode size={32} className="text-[#0B1B36]" />
-                    )}
-                  </div>
-                )}
-              </div>
-
-              {/* BACK PREVIEW (CRM2 Exact Layout) */}
-              <div className="w-[290px] h-[435px] rounded-[20px] overflow-hidden bg-white text-zinc-900 shadow-xl border border-zinc-200 relative select-none shrink-0 flex flex-col justify-between">
-                <div className="w-10 h-1.5 rounded-full bg-zinc-200 border border-zinc-300 mx-auto mt-2 shrink-0" />
-
-                <div className="px-4 pt-1 pb-1 flex items-center gap-2 shrink-0">
-                  <img
-                    src={previewLogo ? resolveUploadUrl(previewLogo) : "/saampark-logo.png"}
-                    alt="Logo"
-                    className="w-7 h-7 object-contain"
-                  />
-                  <div className="leading-tight min-w-0">
-                    <div className="flex items-center gap-1">
-                      <span className="font-black text-[#0B1B36] text-[11px] tracking-tight">SAAMPARK</span>
-                      <span className="text-[6px] font-bold text-[#0B1B36] -mt-1">TM</span>
-                    </div>
-                    <span className="block font-bold text-[5.5px] tracking-wider text-[#0B1B36] uppercase truncate">
-                      {previewOrg}
-                    </span>
-                    <div className="flex items-center gap-1 pt-0.5 text-[4.8px] font-black uppercase tracking-wider">
-                      <span className="text-orange-500">— INNOVATE</span>
-                      <span className="text-sky-500">• DEVELOP</span>
-                      <span className="text-emerald-600">• GROW —</span>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="px-4 space-y-1 shrink-0">
-                  <div className="flex items-start gap-2">
-                    <div className="w-5 h-5 rounded-full bg-orange-500 text-white flex items-center justify-center shrink-0">
-                      <Lightbulb size={10} />
-                    </div>
-                    <div className="leading-tight">
-                      <span className="font-extrabold text-[8.5px] text-[#0B1B36]">Our Vision</span>
-                      <p className="text-[6.5px] text-zinc-600">Empowering people and businesses through technology.</p>
-                    </div>
-                  </div>
-                  <div className="flex items-start gap-2">
-                    <div className="w-5 h-5 rounded-full bg-blue-600 text-white flex items-center justify-center shrink-0">
-                      <Rocket size={10} />
-                    </div>
-                    <div className="leading-tight">
-                      <span className="font-extrabold text-[8.5px] text-[#0B1B36]">Our Mission</span>
-                      <p className="text-[6.5px] text-zinc-600">Innovate solutions, create opportunities, build a better tomorrow.</p>
-                    </div>
-                  </div>
-                  <div className="flex items-start gap-2">
-                    <div className="w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0">
-                      <Users size={10} />
-                    </div>
-                    <div className="leading-tight">
-                      <span className="font-extrabold text-[8.5px] text-[#0B1B36]">Our Values</span>
-                      <p className="text-[6.5px] text-zinc-600">Integrity | Innovation | Growth | Customer Success</p>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="px-4 shrink-0">
-                  <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-t-md bg-[#0B1B36] text-white text-[6.5px] font-black uppercase">
-                    <FileText size={8} />
-                    <span>Employee Guidelines</span>
-                  </div>
-                  <div className="bg-[#F3F7FA] border border-zinc-200 rounded-b-xl rounded-tr-xl p-2 space-y-0.5 text-[6px] text-zinc-700 font-medium">
-                    <div>✓ Carry this ID card at all times within office premises.</div>
-                    <div>✓ This ID card is non-transferable.</div>
-                    <div>✓ Report loss or damage immediately to HR.</div>
-                    {frontCustom.concat(backCustom).map((cf, i) => (
-                      <div key={i} className="flex justify-between pt-0.5 border-t border-zinc-200/60">
-                        <span className="text-zinc-500">{cf.label || "Field"}</span>
-                        <strong className="text-[#0B1B36]">{cf.value || "—"}</strong>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="relative bg-[#07172E] text-white px-4 pt-2.5 pb-2 rounded-b-[20px] shrink-0">
-                  <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-emerald-500 via-sky-500 to-blue-600" />
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="space-y-0.5 text-[6px] text-zinc-200 flex-1 min-w-0">
-                      <div className="flex items-start gap-1">
-                        <MapPin size={8} className="text-sky-400 shrink-0 mt-0.5" />
-                        <span className="line-clamp-2">{design.backAddress || editCard?.issuerBrand.addressLine || previewBranch}</span>
-                      </div>
-                      <div className="flex items-center gap-1">
-                        <Globe size={8} className="text-sky-400 shrink-0" />
-                        <span className="truncate">{editCard?.issuerBrand.websiteUrl || "www.saamparktechnology.com"}</span>
-                      </div>
-                      <div className="flex items-center gap-1">
-                        <Mail size={8} className="text-sky-400 shrink-0" />
-                        <span className="truncate">info@saamparktechnology.com</span>
-                      </div>
-                      <div className="flex items-center gap-1">
-                        <Phone size={8} className="text-sky-400 shrink-0" />
-                        <span className="truncate">{design.emergencyHelpline || editCard?.issuerBrand.supportPhone || "+91 78118 64966"}</span>
-                      </div>
-                    </div>
-                    {design.showQrCode && (
-                      <div className="w-11 h-11 bg-white p-0.5 rounded shrink-0 flex items-center justify-center">
-                        {editCard?.qrDataUrl ? (
-                          <img src={editCard.qrDataUrl} alt="QR" className="w-full h-full object-contain" />
-                        ) : (
-                          <QrCode size={26} className="text-[#0B1B36]" />
-                        )}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </div>
+              <IdCardFrontVisual data={previewRenderData} compact />
+              <IdCardBackVisual data={previewRenderData} compact />
             </div>
           </div>
         </div>
