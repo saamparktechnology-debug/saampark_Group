@@ -75,11 +75,20 @@ export function IdCardFrontVisual({
   const dept = data.showDepartment && data.departmentLabel?.trim() ? data.departmentLabel.trim() : "";
   const blood = data.showBloodGroup && data.bloodGroup?.trim() ? data.bloodGroup.trim() : "";
   const valid = data.showValidUntil && data.validUntil ? formatShortDate(data.validUntil) : "";
-  const hasCustomHeader = Boolean(
-    data.customLogoUrl ||
-      (data.headerTitle.trim() && data.headerTitle.trim().toUpperCase() !== "SAAMPARK GROUP") ||
-      (data.headerSubtitle.trim() && data.headerSubtitle.trim().toUpperCase() !== "OFFICIAL IDENTITY CARD")
+  const defaultOrgNames = [
+    "SAAMPARK GROUP",
+    "SAAMPARK",
+    "SAAMPARK TECHNOLOGY & RESEARCH PRIVATE LIMITED",
+    "SAAMPARK TECHNOLOGY & RESEARCH PVT LTD",
+    "SAAMPARK TECHNOLOGY & RESEARCH PVT. LTD.",
+  ];
+  const isCustomOrg = Boolean(data.headerTitle.trim() && !defaultOrgNames.includes(data.headerTitle.trim().toUpperCase()));
+  const isCustomSub = Boolean(
+    data.headerSubtitle.trim() &&
+      !["OFFICIAL IDENTITY CARD", "TECHNOLOGY & RESEARCH PRIVATE LIMITED"].includes(data.headerSubtitle.trim().toUpperCase())
   );
+  const isCustomLogo = Boolean(data.customLogoUrl && !data.customLogoUrl.includes("saampark-logo.png"));
+  const hasCustomHeader = isCustomOrg || isCustomSub || isCustomLogo;
   const logoSrc = data.customLogoUrl ? resolveUploadUrl(data.customLogoUrl) : "/saampark-logo.png";
   const photoSrc = data.photoUrl ? resolveUploadUrl(data.photoUrl) : "";
   const initials = (data.fullName || "SA").slice(0, 2).toUpperCase();
@@ -216,9 +225,9 @@ export function IdCardFrontVisual({
         backgroundRepeat: "no-repeat",
       }}
     >
-      {/* Custom Logo / Header Overlay when customized */}
+      {/* Custom Logo / Header Overlay only when customized, fully opaque white so template header never peeks through */}
       {hasCustomHeader && (
-        <div className="absolute top-[3.5%] left-[6%] right-[6%] h-[13.5%] bg-white/95 rounded-xl px-2.5 flex items-center gap-2 shadow-sm border border-zinc-100">
+        <div className="absolute top-0 left-0 right-0 h-[18.2%] bg-white px-4 pt-2 pb-1 flex items-center gap-2.5 border-b border-zinc-100">
           <img src={logoSrc} alt="Logo" className="w-8 h-8 object-contain shrink-0" />
           <div className="min-w-0 leading-tight">
             <div className="text-[9.5px] font-black uppercase truncate" style={{ color: accent }}>
@@ -273,35 +282,40 @@ export function IdCardFrontVisual({
       {/* Primary 3-Row Info Grid */}
       <div
         className="absolute pointer-events-none flex flex-col justify-between"
-        style={{ left: "44.5%", top: "61.2%", width: "50%", height: "10.4%" }}
+        style={{ left: "44.5%", top: "61.0%", width: "50%", height: "10.0%" }}
       >
-        <div className="text-[9px] font-bold text-[#0B1B36] truncate leading-tight">{data.employeeCode}</div>
-        <div className="text-[9px] font-bold text-[#0B1B36] truncate leading-tight">{data.phone || "—"}</div>
-        <div className="text-[8.5px] font-extrabold text-[#0B1B36] uppercase truncate leading-tight">
-          {dept || data.designationLabel || "DESIGNATION"}
+        <div className="text-[9px] font-bold text-[#0B1B36] truncate leading-none">{data.employeeCode}</div>
+        <div className="text-[9px] font-bold text-[#0B1B36] truncate leading-none">{data.phone || "—"}</div>
+        <div className="text-[8.5px] font-extrabold text-[#0B1B36] uppercase truncate leading-none">
+          {data.designationLabel || "DESIGNATION"}
         </div>
       </div>
 
-      {/* Optional Metadata Chips (Blood Group, Valid Until, Front Custom Fields) */}
-      {(blood || valid || frontCustom.length > 0) && (
+      {/* Optional Metadata Chips (opaque white pill over SCAN FOR CONTACT area so no text collides) */}
+      {(dept || blood || valid || frontCustom.length > 0) && (
         <div
-          className="absolute left-[6%] right-[6%] flex flex-wrap items-center justify-center gap-1"
-          style={{ top: data.showQrCode ? "85.2%" : "74.5%" }}
+          className="absolute left-[14%] right-[14%] bg-white rounded-md py-0.5 px-1 flex flex-wrap items-center justify-center gap-1 shadow-2xs"
+          style={{ top: data.showQrCode ? "84.6%" : "74.5%" }}
         >
+          {dept && (
+            <span className="px-1.5 py-0.5 rounded bg-indigo-50 border border-indigo-200 text-indigo-800 text-[6px] font-extrabold uppercase truncate max-w-[110px]">
+              {dept}
+            </span>
+          )}
           {blood && (
-            <span className="px-1.5 py-0.5 rounded bg-rose-50 border border-rose-200 text-rose-700 text-[6.5px] font-extrabold">
+            <span className="px-1.5 py-0.5 rounded bg-rose-50 border border-rose-200 text-rose-700 text-[6px] font-extrabold">
               Blood: {blood}
             </span>
           )}
           {valid && (
-            <span className="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-[#0B1B36] text-[6.5px] font-bold">
+            <span className="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-[#0B1B36] text-[6px] font-bold">
               Valid: {valid}
             </span>
           )}
           {frontCustom.slice(0, 2).map((cf, i) => (
             <span
               key={i}
-              className="px-1.5 py-0.5 rounded bg-blue-50 border border-blue-200 text-[#0B1B36] text-[6.5px] font-bold truncate max-w-[120px]"
+              className="px-1.5 py-0.5 rounded bg-blue-50 border border-blue-200 text-[#0B1B36] text-[6px] font-bold truncate max-w-[110px]"
             >
               {cf.label}: {cf.value}
             </span>
