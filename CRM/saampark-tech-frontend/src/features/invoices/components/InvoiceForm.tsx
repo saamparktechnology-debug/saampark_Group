@@ -265,8 +265,16 @@ export function InvoiceForm({
   }, [categories, primaryCategoryId]);
 
   useEffect(() => {
-    if (!visible || !primaryCategoryId || billingType !== "GST") return;
+    if (!visible) return;
     const currentItems = getValues("items") || [];
+    if (billingType === "NON_GST") {
+      currentItems.forEach((_, idx) => {
+        setValue(`items.${idx}.hsnSacCode`, "", { shouldDirty: true });
+        setValue(`items.${idx}.gstRate`, 0, { shouldDirty: true });
+      });
+      return;
+    }
+    if (!primaryCategoryId) return;
     currentItems.forEach((it, idx) => {
       if (!it.serviceId) {
         setValue(`items.${idx}.hsnSacCode`, resolvedCategoryHsn, { shouldDirty: true });
@@ -1281,7 +1289,7 @@ export function InvoiceForm({
                 <th className="p-2 text-left">Qty</th>
                 <th className="p-2 text-left">Rate (₹)</th>
                 <th className="p-2 text-left">Disc (₹)</th>
-                <th className="p-2 text-left">GST %</th>
+                {billingType === "GST" && <th className="p-2 text-left">GST %</th>}
                 <th className="p-2 text-right">Line Total</th>
                 <th className="p-2 text-center">Del</th>
               </tr>

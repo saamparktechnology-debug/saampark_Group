@@ -239,16 +239,17 @@ const InvoiceItemRowBase: FC<Props> = ({
       <td className="p-1.5 w-24">
         <Input type="number" step="0.01" min={0} {...register(`items.${index}.discountAmount`, { valueAsNumber: true })} />
       </td>
-      <td className="p-1.5 w-20">
-        <Input
-          type="number"
-          step="0.01"
-          min={0}
-          max={28}
-          disabled={billingType === "NON_GST"}
-          {...register(`items.${index}.gstRate`, { valueAsNumber: true })}
-        />
-      </td>
+      {billingType === "GST" && (
+        <td className="p-1.5 w-20">
+          <Input
+            type="number"
+            step="0.01"
+            min={0}
+            max={28}
+            {...register(`items.${index}.gstRate`, { valueAsNumber: true })}
+          />
+        </td>
+      )}
       <td className="p-1.5 w-28 text-right font-mono font-bold">
         ₹{total.toLocaleString("en-IN", { maximumFractionDigits: 2 })}
       </td>
