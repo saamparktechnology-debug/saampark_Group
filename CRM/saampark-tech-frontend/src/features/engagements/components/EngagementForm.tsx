@@ -97,12 +97,58 @@ export function EngagementForm({
   }, [visible, defaultTrack, activeBranchId, branches, branchId, serviceId, services]);
 
   const selectedService = services.find((s) => s.id === serviceId);
+  const filteredServices = isDmMode
+    ? services.filter(
+        (s) =>
+          (s.category?.name || "").toLowerCase().includes("digital marketing") ||
+          /digital\s*marketing|social\s*media|smm|seo|meta\s*ads|google\s*ads|reel|poster|video|gbp/i.test(s.name)
+      )
+    : services;
+  const displayServices = filteredServices.length > 0 ? filteredServices : services;
   const planOptions = (selectedService?.plans ?? []).map((p) => ({
     value: p.id,
     label: p.name,
     badge: `₹${Number(p.basePrice).toLocaleString("en-IN")}`,
     subtitle: `${p.billingCycle} × ${p.defaultDurationCount} • ${p.deliverableTemplates?.length ?? 0} deliverables`,
   }));
+
+  const CRM2_DM_PACKAGES = [
+    {
+      id: "starter",
+      label: "Starter Digital Retainer",
+      price: 15000,
+      cycles: 1,
+      items: [
+        { title: "Poster", targetCount: 12, unitLabel: "Posters" },
+        { title: "Video / Reels", targetCount: 2, unitLabel: "Videos" },
+        { title: "Meta Ads Management", targetCount: 1, unitLabel: "Campaign" },
+      ],
+    },
+    {
+      id: "growth",
+      label: "Growth Scale Retainer (Recommended)",
+      price: 35000,
+      cycles: 3,
+      items: [
+        { title: "Poster", targetCount: 24, unitLabel: "Posters" },
+        { title: "Video / Reels", targetCount: 8, unitLabel: "Videos" },
+        { title: "Real Model Video Shoot", targetCount: 2, unitLabel: "Videos" },
+        { title: "Meta & Google Ads", targetCount: 2, unitLabel: "Campaigns" },
+      ],
+    },
+    {
+      id: "enterprise",
+      label: "Enterprise Brand Retainer",
+      price: 75000,
+      cycles: 6,
+      items: [
+        { title: "Poster", targetCount: 40, unitLabel: "Posters" },
+        { title: "Video / Reels", targetCount: 16, unitLabel: "Videos" },
+        { title: "Real Model Video Shoot", targetCount: 4, unitLabel: "Videos" },
+        { title: "Meta, Google & YouTube Ads", targetCount: 4, unitLabel: "Campaigns" },
+      ],
+    },
+  ];
 
   const taskOptions = taskMasters.map((t) => ({
     value: t.id,
@@ -232,12 +278,12 @@ export function EngagementForm({
           <div><Label required>Branch</Label><SearchableSelect options={branches.map((b) => ({ value: b.id, label: b.name, badge: b.branchCode }))} value={branchId} onChange={setBranchId} /></div>
           <div><Label required>Client</Label><SearchableSelect options={clients.map((c) => ({ value: c.id, label: c.companyName, badge: c.clientCode }))} value={clientId} onChange={setClientId} placeholder="Search client..." /></div>
           <div>
-            <Label required>Service</Label>
+            <Label required>{isDmMode ? "Digital Marketing Service" : "Service"}</Label>
             <SearchableSelect
-              options={services.map((s) => ({ value: s.id, label: s.name, badge: s.code }))}
+              options={displayServices.map((s) => ({ value: s.id, label: s.name, badge: s.code }))}
               value={serviceId}
               onChange={(val) => { setServiceId(val); setPlanId(""); setCommitments([]); }}
-              placeholder="Search service..."
+              placeholder={isDmMode ? "Select DM service..." : "Search service..."}
             />
           </div>
           <div>
@@ -256,22 +302,36 @@ export function EngagementForm({
           <div className="p-3 rounded-sm border border-primary/30 bg-primary/5 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-extrabold text-primary">
-                Digital Marketing Channels, Social Links &amp; CRM2 Quota Preset
+                Quick CRM2 Digital Marketing Packages (1-Click Auto-Fill)
               </span>
-              <Button
-                type="button"
-                size="sm"
-                variant="secondary"
-                onClick={() =>
-                  setCommitments([
-                    { key: `dm-poster-${Date.now()}`, taskMasterId: "", title: "Graphic Posters & Creatives", targetCount: 15, unitLabel: "Posters", assignedToUserId: "", instructions: "" },
-                    { key: `dm-reel-${Date.now()}`, taskMasterId: "", title: "Instagram / YouTube Reels", targetCount: 6, unitLabel: "Reels", assignedToUserId: "", instructions: "" },
-                    { key: `dm-model-${Date.now()}`, taskMasterId: "", title: "Real Model Video Shoot", targetCount: 2, unitLabel: "Videos", assignedToUserId: "", instructions: "" },
-                  ])
-                }
-              >
-                + Load DM Quotas (Posters / Reels / Model Shoot)
-              </Button>
+              <div className="flex flex-wrap gap-1.5">
+                {CRM2_DM_PACKAGES.map((pkg) => (
+                  <Button
+                    key={pkg.id}
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => {
+                      setUnitPrice(pkg.price);
+                      setTotalCycles(pkg.cycles);
+                      setCommitments(
+                        pkg.items.map((it, i) => ({
+                          key: `pkg-${pkg.id}-${i}-${Date.now()}`,
+                          taskMasterId: "",
+                          title: it.title,
+                          targetCount: it.targetCount,
+                          unitLabel: it.unitLabel,
+                          assignedToUserId: "",
+                          instructions: "",
+                        }))
+                      );
+                      toast.success(`Loaded ${pkg.label} (₹${pkg.price.toLocaleString("en-IN")}/mo)`);
+                    }}
+                  >
+                    {pkg.label.split(" (")[0]} (₹{(pkg.price / 1000).toFixed(0)}k)
+                  </Button>
+                ))}
+              </div>
             </div>
             <div className="flex flex-wrap gap-1.5">
               {["Facebook", "Instagram", "YouTube", "Meta Ads", "Google Ads", "LinkedIn"].map((pl) => {
