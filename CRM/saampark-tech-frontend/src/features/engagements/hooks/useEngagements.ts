@@ -13,11 +13,48 @@ export interface DeliverableProofFile {
   sizeBytes?: number;
 }
 
+export interface DeliverableLogMetrics {
+  platform?: string;
+  postTitle?: string;
+  postStatus?: string;
+  contentPreview?: string | null;
+  views?: number;
+  likes?: number;
+  shares?: number;
+  reach?: number;
+  leads?: number;
+}
+
+export interface MarketingLeadItem {
+  id: string;
+  name: string;
+  phone: string;
+  email?: string | null;
+  source: string;
+  status: "New" | "Contacted" | "Converted";
+  capturedAt: string;
+}
+
+export interface MarketingMeta {
+  stage?: "PENDING" | "ACTION" | "COMPLETED";
+  firstPostDate?: string;
+  retainerExpiryDate?: string;
+  platforms?: string[];
+  adSpendBudget?: number;
+  specialNote?: string | null;
+  totalViews?: number;
+  totalLikes?: number;
+  totalReach?: number;
+  totalLeads?: number;
+  marketingLeads?: MarketingLeadItem[];
+}
+
 export interface DeliverableLogItem {
   id: string;
   quantityAdded: number;
   proofUrl: string | null;
   proofAttachmentsJson?: DeliverableProofFile[] | null;
+  metricsJson?: DeliverableLogMetrics | null;
   timeSpentMinutes: number | null;
   remarks: string | null;
   loggedAt: string;
@@ -84,6 +121,7 @@ export interface EngagementRecord {
   paymentClearTargetDate: string | null;
   status: string;
   domainOrServerMeta?: DomainServerMeta | null;
+  marketingMetaJson?: MarketingMeta | null;
   client: { id: string; clientCode?: string; companyName: string; primaryContact?: string; phone?: string; email?: string | null };
   branch?: { id: string; branchCode: string; name: string };
   service: { id: string; code?: string; name: string; category?: { id: string; name: string; slug: string } | null };
@@ -248,6 +286,15 @@ export function useLogDeliverableProgress() {
       timeSpentMinutes,
       remarks,
       proofFiles,
+      platform,
+      postTitle,
+      postStatus,
+      contentPreview,
+      views,
+      likes,
+      shares,
+      reach,
+      leads,
     }: {
       id: string;
       quantityAdded: number;
@@ -255,12 +302,30 @@ export function useLogDeliverableProgress() {
       timeSpentMinutes?: number;
       remarks?: string;
       proofFiles?: File[];
+      platform?: string;
+      postTitle?: string;
+      postStatus?: string;
+      contentPreview?: string;
+      views?: number;
+      likes?: number;
+      shares?: number;
+      reach?: number;
+      leads?: number;
     }) => {
       const fd = new FormData();
       fd.append("quantityAdded", String(quantityAdded));
       if (proofUrl) fd.append("proofUrl", proofUrl);
       if (timeSpentMinutes && timeSpentMinutes > 0) fd.append("timeSpentMinutes", String(timeSpentMinutes));
       if (remarks) fd.append("remarks", remarks);
+      if (platform) fd.append("platform", platform);
+      if (postTitle) fd.append("postTitle", postTitle);
+      if (postStatus) fd.append("postStatus", postStatus);
+      if (contentPreview) fd.append("contentPreview", contentPreview);
+      if (views !== undefined) fd.append("views", String(views));
+      if (likes !== undefined) fd.append("likes", String(likes));
+      if (shares !== undefined) fd.append("shares", String(shares));
+      if (reach !== undefined) fd.append("reach", String(reach));
+      if (leads !== undefined) fd.append("leads", String(leads));
       for (const f of proofFiles ?? []) fd.append("proofFiles", f);
       return apiClient.post(`/api/engagements/deliverables/${id}/log`, fd);
     },
@@ -268,6 +333,18 @@ export function useLogDeliverableProgress() {
       qc.invalidateQueries({ queryKey: ["erp-engagements"] });
       qc.invalidateQueries({ queryKey: ["erp-engagement-detail"] });
       qc.invalidateQueries({ queryKey: ["erp-my-deliverables"] });
+    },
+  });
+}
+
+export function useUpdateMarketingMeta() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, ...body }: { id: string } & Partial<MarketingMeta>) =>
+      apiClient.patch(`/api/engagements/${id}/marketing-meta`, body),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["erp-engagements"] });
+      qc.invalidateQueries({ queryKey: ["erp-engagement-detail"] });
     },
   });
 }

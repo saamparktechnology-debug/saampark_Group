@@ -157,6 +157,23 @@ router.patch("/:id/domain-server-meta", requireAdminOrSuperAdmin, validateBody(z
   notes: z.string().optional().nullable(),
 })), engagementController.updateDomainServerMeta);
 
+// Update Digital Marketing Metadata (platforms, leads, stage, adSpendBudget, specialNote)
+router.patch("/:id/marketing-meta", requirePermission("SUBSCRIPTIONS", "canEdit"), validateBody(z.object({
+  stage: z.enum(["PENDING", "ACTION", "COMPLETED"]).optional(),
+  platforms: z.array(z.string()).optional(),
+  adSpendBudget: z.coerce.number().min(0).optional(),
+  specialNote: z.string().optional().nullable(),
+  marketingLeads: z.array(z.object({
+    id: z.string(),
+    name: z.string().min(1),
+    phone: z.string().min(1),
+    email: z.string().optional().nullable(),
+    source: z.string().default("Meta Ads"),
+    status: z.enum(["New", "Contacted", "Converted"]).default("New"),
+    capturedAt: z.string(),
+  })).optional(),
+})), engagementController.updateMarketingMeta);
+
 router.post("/:id/renew", requireAdminOrSuperAdmin, validateBody(z.object({
   serviceStartDate: z.string().optional(),
   totalServiceCycles: z.coerce.number().int().positive().optional(),

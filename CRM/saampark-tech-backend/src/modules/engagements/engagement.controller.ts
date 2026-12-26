@@ -493,11 +493,34 @@ export const createDeliverablesLog = asyncHandler(async (req, res) => {
       proofUrl: z.string().optional().or(z.literal("")),
       timeSpentMinutes: z.coerce.number().int().min(0).optional().or(z.literal("")),
       remarks: z.string().optional().or(z.literal("")),
+      platform: z.string().optional().or(z.literal("")),
+      postTitle: z.string().optional().or(z.literal("")),
+      postStatus: z.string().optional().or(z.literal("")),
+      contentPreview: z.string().optional().or(z.literal("")),
+      views: z.coerce.number().int().min(0).optional(),
+      likes: z.coerce.number().int().min(0).optional(),
+      shares: z.coerce.number().int().min(0).optional(),
+      reach: z.coerce.number().int().min(0).optional(),
+      leads: z.coerce.number().int().min(0).optional(),
     }).parse(req.body);
 
     const del = await req.tenantDb.cycleDeliverable.findUnique({
       where: { id: req.params.id },
-      include: { cycle: { include: { commissionVerification: true } } },
+      include: {
+        cycle: {
+          include: {
+            commissionVerification: true,
+            engagement: {
+              include: {
+                client: { select: { id: true, companyName: true, email: true, phone: true } },
+                service: { select: { id: true, name: true } },
+                branch: { select: { id: true, name: true } },
+                serviceCycles: { include: { deliverables: { include: { logs: true } } } },
+              },
+            },
+          },
+        },
+      },
     });
     if (!del) throw new AppError(404, "Deliverable not found");
     if (del.cycle.commissionVerification?.isVerified) {
@@ -513,6 +536,89 @@ export const createDeliverablesLog = asyncHandler(async (req, res) => {
         ? parsed.timeSpentMinutes
         : null;
 
+    const hasMetrics =
+      Boolean(parsed.platform) ||
+      Boolean(parsed.postTitle) ||
+      Boolean(parsed.postStatus) ||
+      Boolean(parsed.contentPreview) ||
+      parsed.views !== undefined ||
+      parsed.likes !== undefined ||
+      parsed.shares !== undefined ||
+      parsed.reach !== undefined ||
+      parsed.leads !== undefined;
+
+    const metricsPayload = hasMetrics
+      ? {
+          platform: parsed.platform || "Meta",
+          postTitle: parsed.postTitle || del.title,
+          postStatus: parsed.postStatus || "Posted",
+          contentPreview: parsed.contentPreview || (uploadedFiles.find((f) => f.mediaType === "image")?.url ?? null),
+          views: Number(parsed.views || 0),
+          likes: Number(parsed.likes || 0),
+          shares: Number(parsed.shares || 0),
+          reach: Number(parsed.reach || 0),
+          leads: Number(parsed.leads || 0),
+        }
+      : undefined;
+
+    const eng = del.cycle.engagement;
+    const existingMeta =
+      eng.marketingMetaJson && typeof eng.marketingMetaJson === "object"
+        ? (eng.marketingMetaJson as Record<string, unknown>)
+        : {};
+    const prevTotalPosted = eng.serviceCycles.reduce(
+      (sum, c) => sum + c.deliverables.reduce((ds, d) => ds + d.completedCount, 0),
+      0
+    );
+    const wasFirstPost = prevTotalPosted === 0 && !existingMeta.firstPostDate;
+    const nowIso = new Date().toISOString();
+    const firstPostDate = String(existingMeta.firstPostDate || nowIso);
+    const retainerExpiryDate =
+      existingMeta.retainerExpiryDate ||
+      (eng.billingCycle === "ONE_TIME"
+        ? eng.serviceEndDate.toISOString()
+        : addCycles(new Date(firstPostDate), eng.billingCycle, eng.totalServiceCycles).toISOString());
+
+    const totalTarget = eng.serviceCycles.reduce(
+      (sum, c) => sum + c.deliverables.reduce((ds, d) => ds + d.targetCount, 0),
+      0
+    );
+    const nextTotalPosted = prevTotalPosted + parsed.quantityAdded;
+    const isNowCompleted = totalTarget > 0 && nextTotalPosted >= totalTarget;
+    const nextStage = isNowCompleted ? "COMPLETED" : "ACTION";
+
+    const agg = eng.serviceCycles
+      .flatMap((c) => c.deliverables)
+      .flatMap((d) => d.logs || [])
+      .reduce(
+        (acc, l) => {
+          const m = l.metricsJson && typeof l.metricsJson === "object" ? (l.metricsJson as Record<string, unknown>) : {};
+          return {
+            views: acc.views + Number(m.views || 0),
+            likes: acc.likes + Number(m.likes || 0),
+            reach: acc.reach + Number(m.reach || 0),
+            leads: acc.leads + Number(m.leads || 0),
+          };
+        },
+        {
+          views: Number(parsed.views || 0),
+          likes: Number(parsed.likes || 0),
+          reach: Number(parsed.reach || 0),
+          leads: Number(parsed.leads || 0),
+        }
+      );
+
+    const updatedMarketingMeta = {
+      ...existingMeta,
+      stage: nextStage,
+      firstPostDate,
+      retainerExpiryDate,
+      totalViews: agg.views,
+      totalLikes: agg.likes,
+      totalReach: agg.reach,
+      totalLeads: agg.leads,
+    };
+
     const result = await req.tenantDb.$transaction(async (tx) => {
       const log = await tx.deliverableLog.create({
         data: {
@@ -521,6 +627,7 @@ export const createDeliverablesLog = asyncHandler(async (req, res) => {
           quantityAdded: parsed.quantityAdded,
           proofUrl: parsed.proofUrl ? parsed.proofUrl.trim() : null,
           proofAttachmentsJson: uploadedFiles.length > 0 ? uploadedFiles : undefined,
+          metricsJson: metricsPayload,
           timeSpentMinutes: mins,
           remarks: parsed.remarks ? parsed.remarks.trim() : null,
         },
@@ -530,8 +637,32 @@ export const createDeliverablesLog = asyncHandler(async (req, res) => {
         where: { id: del.id },
         data: { completedCount: nextCompleted, status: nextStatus },
       });
-      return { log, deliverable: updated };
+      await tx.serviceEngagement.update({
+        where: { id: eng.id },
+        data: { marketingMetaJson: updatedMarketingMeta as Prisma.InputJsonValue },
+      });
+      return { log, deliverable: updated, marketingMetaJson: updatedMarketingMeta };
     });
+
+    // Non-blocking client notification on 1st post or 100% completion
+    if ((wasFirstPost || isNowCompleted) && (eng.client.email || eng.client.phone)) {
+      const titleText = isNowCompleted
+        ? `Campaign 100% Deliverables Completed — ${eng.service.name}`
+        : `First Deliverable Live — ${eng.service.name}`;
+      const bodyText = isNowCompleted
+        ? `All ${totalTarget} deliverables for ${eng.engagementCode} (${eng.service.name}) are now completed. Total Reach: ${agg.reach.toLocaleString("en-IN")}, Views: ${agg.views.toLocaleString("en-IN")}, Leads: ${agg.leads}.`
+        : `Your Digital Marketing retainer (${eng.engagementCode}) is now in ACTION! First deliverable "${parsed.postTitle || del.title}" has been published on ${parsed.platform || "Meta"}.`;
+      dispatchMultiChannelMessage({
+        companyName: "SAAMPARK TECHNOLOGY & RESEARCH PRIVATE LIMITED",
+        branchName: eng.branch?.name,
+        toEmail: eng.client.email,
+        toPhone: eng.client.phone,
+        subject: titleText,
+        emailHtml: `<div style="font-family:sans-serif;padding:16px;"><h2>${titleText}</h2><p>Hi ${eng.client.companyName},</p><p>${bodyText}</p><p>Regards,<br/>Saampark Digital Marketing Team</p></div>`,
+        whatsappMessage: `${titleText}\n${bodyText}`,
+      }).catch((err) => console.warn("DM lifecycle notification warning:", err));
+    }
+
     return sendSuccess(res, result, `Progress updated to ${nextCompleted} / ${del.targetCount}`, 201);
   });
 
@@ -928,6 +1059,25 @@ export const updateDomainServerMeta = asyncHandler(async (req, res) => {
   });
   await syncEngagementReminders(req.tenantDb, updated.id);
   return sendSuccess(res, updated, "Domain & server details updated");
+});
+
+// Update Digital Marketing Metadata (platforms, leads, stage, adSpendBudget, specialNote)
+export const updateMarketingMeta = asyncHandler(async (req, res) => {
+  const existing = await req.tenantDb.serviceEngagement.findUnique({ where: { id: req.params.id } });
+  if (!existing || existing.deletedAt) throw new AppError(404, "Engagement not found");
+  await assertBranchAccess(req, existing.branchId, existing.subBranchId);
+
+  const prevMeta =
+    existing.marketingMetaJson && typeof existing.marketingMetaJson === "object"
+      ? (existing.marketingMetaJson as Record<string, unknown>)
+      : {};
+  const nextMeta = { ...prevMeta, ...req.body };
+
+  const updated = await req.tenantDb.serviceEngagement.update({
+    where: { id: existing.id },
+    data: { marketingMetaJson: nextMeta as Prisma.InputJsonValue },
+  });
+  return sendSuccess(res, updated, "Digital Marketing metadata updated");
 });
 
 export const renew = asyncHandler(async (req, res) => {

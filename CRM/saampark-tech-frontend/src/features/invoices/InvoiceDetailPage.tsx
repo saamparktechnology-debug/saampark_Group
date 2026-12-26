@@ -215,6 +215,11 @@ export function InvoiceDetailPage({ invoiceId }: { invoiceId: string }) {
                 <Button size="sm" variant="secondary"><FileText size={13} /> Issue Quotation</Button>
               </Link>
             )}
+            {(inv.engagement || inv.items?.some((it) => it.itemType === "DIGITAL_MARKETING")) && (
+              <Link href="/engagements?track=digital-marketing">
+                <Button size="sm" variant="secondary"><Repeat size={13} /> Open Digital Marketing Hub</Button>
+              </Link>
+            )}
             <Button size="sm" variant="secondary" onClick={handlePrint}>
               <Printer size={13} /> Print A4 PDF
             </Button>

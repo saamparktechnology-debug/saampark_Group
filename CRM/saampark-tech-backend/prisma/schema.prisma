@@ -1064,6 +1064,7 @@ model ServiceEngagement {
   paymentClearTargetDate DateTime?
   status                 EngagementStatus        @default(ACTIVE)
   domainOrServerMeta     Json?
+  marketingMetaJson      Json?
   deletedAt              DateTime?
   deletedById            String?
   createdAt              DateTime                @default(now())
@@ -1192,6 +1193,7 @@ model DeliverableLog {
   quantityAdded        Int            @default(1)
   proofUrl             String?
   proofAttachmentsJson Json?
+  metricsJson          Json?
   timeSpentMinutes     Int?
   remarks              String?        @db.Text
   approvalStatus       ApprovalStatus @default(APPROVED)

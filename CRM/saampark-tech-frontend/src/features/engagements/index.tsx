@@ -32,6 +32,7 @@ import { useServerTableState } from "@/common/hooks/useServerTableState";
 import { usePaginatedEngagements, usePaginatedMyDeliverables, type EngagementRecord } from "./hooks/useEngagements";
 import { EngagementForm } from "./components/EngagementForm";
 import { MyDeliverablesTab } from "./components/MyDeliverablesTab";
+import { DigitalMarketingHubView } from "./components/DigitalMarketingHubView";
 
 function isDigitalMarketingEngagement(eng: EngagementRecord): boolean {
   if (eng.domainOrServerMeta?.isComplimentary) return false;
@@ -347,6 +348,12 @@ export function EngagementsIndex() {
 
       {tab === "mine" ? (
         <MyDeliverablesTab />
+      ) : tab === "digital-marketing" && viewMode === "table" ? (
+        <DigitalMarketingHubView
+          engagements={res?.items ?? []}
+          canEdit={perm.canCreate}
+          onOpenNew={perm.canCreate ? () => setCreateOpen(true) : undefined}
+        />
       ) : viewMode === "table" ? (
         <DataTable
           columns={columns}
