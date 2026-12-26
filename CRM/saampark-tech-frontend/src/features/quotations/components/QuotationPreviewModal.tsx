@@ -100,7 +100,6 @@ export function buildQuotationPrintHtml(q: QuotationPrintModel, theme: BillingMo
   const ifscCode = (isGst ? bp?.gstIfscCode : bp?.nonGstIfscCode) || bp?.gstIfscCode || "";
   const upiId = (isGst ? bp?.gstUpiId : bp?.nonGstUpiId) || bp?.gstUpiId || "";
   const fullProfileAddr = [bp?.addressLine, bp?.city, bp?.state, bp?.pincode].filter(Boolean).join(", ");
-  const branchLoc = [q.branch?.city, q.branch?.state].filter(Boolean).join(", ");
 
   const mainTitle = bp?.brandTitle || bp?.billingEntityName || "SAAMPARK";
   const subTitle = bp?.brandSubtitle || "TECHNOLOGY & RESEARCH PRIVATE LIMITED";
@@ -116,55 +115,45 @@ export function buildQuotationPrintHtml(q: QuotationPrintModel, theme: BillingMo
       <div class="brand-mid">
         <div class="brand-title">${escapeHtml(mainTitle)}${bp?.trademarkSymbol ? `<span class="tm">${escapeHtml(bp.trademarkSymbol)}</span>` : ""}</div>
         <div class="brand-sub">${escapeHtml(subTitle)}</div>
-        ${theme.showCertificationBadge && bp?.certificationBadgeText ? `<div><span class="cert-pill">${escapeHtml(bp.certificationBadgeText)}</span></div>` : ""}
         ${regRow.length > 0 ? `<div class="reg-line">${regRow.join(" &nbsp;|&nbsp; ")}</div>` : ""}
       </div>
       <div class="inv-pill">
         <div class="inv-pill-top">
-          <span class="inv-pill-title">${escapeHtml(q.docType)}</span>
+          <span class="inv-pill-title">COMMERCIAL<br/>${escapeHtml(q.docType)}</span>
           <span class="status-badge">${escapeHtml(q.status)}</span>
         </div>
-        <div class="inv-no-lbl">Proposal / Ref No:</div>
         <div class="inv-no mono">${escapeHtml(q.quotationNo)}</div>
         <div class="inv-dates">
-          <span>DATE:</span><b class="mono">${escapeHtml(formatDateIn(q.createdAt))}</b>
-          <span>VALID:</span><b class="mono">${escapeHtml(formatDateIn(q.validUntil))}</b>
+          <span>Issue Date:</span><b class="mono">${escapeHtml(formatDateIn(q.createdAt))}</b>
+          <span>Valid Till:</span><b class="mono">${escapeHtml(formatDateIn(q.validUntil))}</b>
         </div>
       </div>
     </div>
     ${
-      fullProfileAddr || bp?.supportPhone || bp?.supportEmail || bp?.websiteUrl
+      fullProfileAddr || bp?.supportPhone || bp?.supportEmail || bp?.websiteUrl || q.branch
         ? `<div class="contact-bar">
-            ${fullProfileAddr ? `<div><b>Office:</b> ${escapeHtml(fullProfileAddr)}</div>` : ""}
-            <div class="contact-row2">
-              ${bp?.supportPhone ? `<span><b>Tel:</b> ${escapeHtml(bp.supportPhone)}</span>` : ""}
-              ${bp?.supportEmail ? `<span>${escapeHtml(bp.supportEmail)}</span>` : ""}
-              ${bp?.websiteUrl ? `<span>${escapeHtml(bp.websiteUrl)}</span>` : ""}
-            </div>
-          </div>`
-        : ""
-    }
-    ${
-      q.branch
-        ? `<div class="branch-strip">
-            <div class="branch-left">
-              ${logoSrc ? `<img src="${escapeHtml(logoSrc)}" class="branch-mini-logo" />` : ""}
-              <div>
-                <div><b style="color:#1d4ed8;">BRANCH:</b> <b>${escapeHtml(q.branch.name)}</b> <span class="branch-code mono">[${escapeHtml(q.branch.branchCode)}]</span>${q.subBranch ? ` <span class="branch-code mono">${escapeHtml(q.subBranch.name)} [${escapeHtml(q.subBranch.subBranchCode)}]</span>` : ""}</div>
-                ${q.branch.phone || q.branch.email ? `<div class="muted-sm">${q.branch.phone ? `• Branch Tel: ${escapeHtml(q.branch.phone)}` : ""}${q.branch.email ? ` &nbsp;• ${escapeHtml(q.branch.email)}` : ""}</div>` : ""}
-              </div>
-            </div>
-            ${branchLoc ? `<div class="branch-loc">${escapeHtml(branchLoc)}</div>` : ""}
+            ${fullProfileAddr ? `<span><b>Registered Office:</b> ${escapeHtml(fullProfileAddr)}</span>` : ""}
+            ${bp?.supportPhone ? `<span><b>Phone:</b> ${escapeHtml(bp.supportPhone)}</span>` : ""}
+            ${bp?.supportEmail ? `<span><b>Email:</b> ${escapeHtml(bp.supportEmail)}</span>` : ""}
+            ${bp?.websiteUrl ? `<span><b>Web:</b> ${escapeHtml(bp.websiteUrl)}</span>` : ""}
+            ${q.branch ? `<span><b>Branch:</b> ${escapeHtml(q.branch.name)} (${escapeHtml(q.branch.branchCode)})</span>` : ""}
           </div>`
         : ""
     }
   `;
 
-  const renderFooter = (pageNo: number, totalPages: number) => `
+  const renderRunningHeader = (pillText: string) => `
+    <div class="run-hdr">
+      <div class="run-brand">${escapeHtml(mainTitle)} ${escapeHtml(subTitle)}</div>
+      <div class="run-ref mono">REF: ${escapeHtml(q.quotationNo)}</div>
+      <div class="run-pill">${escapeHtml(pillText)}</div>
+    </div>
+  `;
+
+  const renderFooter = (leftLabel: string, pageNo: number, totalPages: number) => `
     <div class="footer-bar">
-      <span>${escapeHtml(fullProfileAddr || bp?.billingEntityName || "Saampark Technology & Research Pvt. Ltd.")}</span>
-      ${bp?.websiteUrl ? `<span>${escapeHtml(bp.websiteUrl.split("/")[0].trim())}</span>` : `<span>saamparktechnology.com</span>`}
-      <span>${bp?.supportPhone ? `Help-Line: ${escapeHtml(bp.supportPhone)} &nbsp;&nbsp;` : ""}<span class="page-tag">Page ${pageNo} of ${totalPages}</span></span>
+      <span>${escapeHtml(leftLabel)}</span>
+      <span class="page-tag">Page ${pageNo} of ${totalPages}</span>
     </div>
   `;
 
@@ -261,169 +250,207 @@ export function buildQuotationPrintHtml(q: QuotationPrintModel, theme: BillingMo
     </div>
   `;
 
-  // PAGE 2+: Features with Price & Details
-  const featurePagesHtml = featurePages
-    .map((chunk, pIdx) => {
+  // Optional overflow feature pages (if >10 features)
+  const extraFeaturePagesHtml = extraFeaturePages
+    .map((chunk, idx) => {
       currentPage++;
-      const startIdx = pIdx * FEATURES_PER_PAGE;
-      const rowsHtml = chunk
-        .map(
-          (it, idx) => `
-          <tr>
-            <td class="center mono muted">${startIdx + idx + 1}</td>
-            <td>
-              <div class="bold" style="font-size:10.5px;color:#0f172a;">${escapeHtml(it.description)}</div>
-              ${it.details ? `<div class="muted" style="font-size:9px;margin-top:2px;">${escapeHtml(it.details)}</div>` : ""}
-            </td>
-            <td class="center mono">${it.durationCycles}</td>
-            <td class="right mono">${formatInr(it.unitPrice)}</td>
-            <td class="right mono">${formatInr(it.setupFee)}</td>
-            ${isGst ? `<td class="center mono">${it.gstRate}%</td>` : ""}
-            <td class="right mono bold">${formatInr(it.lineTotal)}</td>
-          </tr>
-        `
-        )
-        .join("");
-
+      const startIdx = PAGE1_FEATURES + idx * EXTRA_FEATURES_PER_PAGE;
+      const isLastFeaturePage = idx === extraFeaturePages.length - 1;
       return `
         <div class="page page-break">
           <div class="content">
-            ${renderHeader()}
-            <div class="section-banner">INCLUDED FEATURES &amp; PRICING${featurePages.length > 1 ? ` (PART ${pIdx + 1} OF ${featurePages.length})` : ""}</div>
-            <div class="items-wrap">
+            ${renderRunningHeader("SECTION I: COMMERCIAL SUMMARY (CONT.)")}
+            <div class="sec-wrap">
+              <div class="sec-dark-bar">
+                <span>SECTION I: PROJECT ROADMAP &amp; COMMERCIAL SUMMARY (CONTINUED)</span>
+                <span class="sec-sub">Items ${startIdx + 1} – ${startIdx + chunk.length}</span>
+              </div>
               <table>
                 <thead>
                   <tr>
-                    <th class="center" style="width:30px;">#</th>
-                    <th style="text-align:left;">Feature &amp; Detailed Scope</th>
-                    <th class="center" style="width:52px;">Qty/Cyc</th>
-                    <th class="right" style="width:86px;">Unit Price</th>
-                    <th class="right" style="width:76px;">Setup Fee</th>
-                    ${isGst ? `<th class="center" style="width:52px;">GST %</th>` : ""}
-                    <th class="right" style="width:94px;">Total (INR)</th>
+                    <th class="center" style="width:26px;">#</th>
+                    <th style="text-align:left;">FEATURE / DELIVERABLE &amp; FUNCTIONAL OVERVIEW</th>
+                    <th class="center" style="width:42px;">QTY</th>
+                    <th class="right" style="width:76px;">RATE + SETUP</th>
+                    ${isGst ? `<th class="center" style="width:42px;">GST</th>` : ""}
+                    <th class="right" style="width:80px;">VALUE (₹)</th>
                   </tr>
                 </thead>
-                <tbody>${rowsHtml}</tbody>
+                <tbody>${renderFeatureRows(chunk, startIdx)}</tbody>
+                ${
+                  isLastFeaturePage
+                    ? `<tfoot>
+                        <tr class="tfoot-row">
+                          <td colspan="${isGst ? 5 : 4}">TOTAL PROJECT INVESTMENT (${q.items.length} ITEMS — ${escapeHtml(amountInWordsInr(q.grandTotal).toUpperCase())})</td>
+                          <td class="right mono">${formatInr(q.grandTotal)}</td>
+                        </tr>
+                      </tfoot>`
+                    : ""
+                }
               </table>
             </div>
           </div>
-          ${renderFooter(currentPage, totalPages)}
+          ${renderFooter(`${mainTitle} • Commercial Quotation & Scope Proposal`, currentPage, totalPages)}
         </div>
       `;
     })
     .join("");
 
-  // NEXT PAGE(S): Project Modules & Details
+  // SECTION II: Detailed Module Specifications & Deliverables (5 Modules per page)
   const modulePagesHtml = modulePages
     .map((chunk, mIdx) => {
       currentPage++;
       const startIdx = mIdx * MODULES_PER_PAGE;
+      const rangeLabel = `${String(startIdx + 1).padStart(2, "0")}–${String(startIdx + chunk.length).padStart(2, "0")}`;
       const cardsHtml = chunk
-        .map(
-          (mod, idx) => `
-          <div class="module-card">
-            <div class="module-head">
-              <span class="module-num">MODULE ${startIdx + idx + 1}</span>
-              <span class="module-title">${escapeHtml(mod.title || `Module ${startIdx + idx + 1}`)}</span>
+        .map((mod, idx) => {
+          const num = String(startIdx + idx + 1).padStart(2, "0");
+          const lines = (mod.details || "")
+            .split(/\r?\n|;\s*/)
+            .map((s) => s.trim())
+            .filter(Boolean);
+          const bulletsHtml =
+            lines.length > 1
+              ? `<ul class="mod-bullets">${lines.map((l) => `<li>${escapeHtml(l)}</li>`).join("")}</ul>`
+              : `<div class="mod-desc">${escapeHtml(mod.details || "Included in project scope.")}</div>`;
+          return `
+            <div class="mod-card">
+              <div class="mod-top">
+                <div class="mod-left">
+                  <span class="mod-badge">MODULE #${num}</span>
+                  <span class="mod-title">${escapeHtml(mod.title || `Module ${num}`)}</span>
+                </div>
+                <div class="mod-tags">
+                  <span class="mod-tag-green">Included in Scope</span>
+                </div>
+              </div>
+              <div class="mod-inner">${bulletsHtml}</div>
             </div>
-            <div class="module-body">${escapeHtml(mod.details || "Included in scope.")}</div>
-          </div>
-        `
-        )
+          `;
+        })
         .join("");
 
       return `
         <div class="page page-break">
           <div class="content">
-            ${renderHeader()}
-            <div class="section-banner">PROJECT MODULES &amp; TECHNICAL ARCHITECTURE${modulePages.length > 1 ? ` (PART ${mIdx + 1} OF ${modulePages.length})` : ""}</div>
-            <div class="modules-stack">${cardsHtml}</div>
+            ${renderRunningHeader(`SECTION II: FUNCTIONAL SCOPE & DELIVERABLES (${rangeLabel})`)}
+            <div class="sec-teal-bar">
+              <span>SECTION II: DETAILED MODULE SPECIFICATIONS &amp; DELIVERABLES</span>
+              <span class="sec-sub">Modules #${rangeLabel}</span>
+            </div>
+            <div class="mod-stack">${cardsHtml}</div>
           </div>
-          ${renderFooter(currentPage, totalPages)}
+          ${renderFooter(`Technical Deliverable Architecture & Module Specifications (Part ${mIdx + 1} of ${modulePages.length})`, currentPage, totalPages)}
         </div>
       `;
     })
     .join("");
 
-  // FINAL PAGE: Financial Summary, Payment Info, Terms & Conditions, Signatures & Stamp
+  // FINAL PAGE: Section III — Delivery, Inclusions/Exclusions, Banking & Sign-Off
   currentPage++;
   const finalPageHtml = `
     <div class="page">
       <div class="content">
-        ${renderHeader()}
-        <div class="section-banner">COMMERCIAL SUMMARY, TERMS &amp; AUTHORIZATION</div>
-        <div class="lower-grid">
-          <div class="left-stack">
-            <div class="tint-card">
-              <div class="card-lbl">ESTIMATED TOTAL IN WORDS</div>
-              <div class="words-text">${escapeHtml(amountInWordsInr(q.grandTotal))}</div>
-            </div>
-            <div class="tint-card" style="flex:1;">
-              <div class="card-lbl" style="color:#0f172a;">PAYMENT &amp; BANKING DETAILS</div>
-              <div class="pay-flex">
-                ${payQrSrc ? `<div class="qr-box"><img src="${escapeHtml(payQrSrc)}" class="pay-qr" /><div class="qr-cap">UPI QR</div></div>` : ""}
-                <div class="bank-rows">
-                  ${bankName ? `<div class="kv"><span>Bank:</span><b>${escapeHtml(bankName)}</b></div>` : ""}
-                  ${accountHolder ? `<div class="kv"><span>A/C Name:</span><b>${escapeHtml(accountHolder)}</b></div>` : ""}
-                  ${accountNumber ? `<div class="kv"><span>A/C No:</span><b class="mono">${escapeHtml(accountNumber)}</b></div>` : ""}
-                  ${ifscCode ? `<div class="kv"><span>IFSC:</span><b class="mono">${escapeHtml(ifscCode)}</b></div>` : ""}
-                  ${upiId ? `<div class="kv"><span>UPI ID:</span><span class="upi-pill">${escapeHtml(upiId)}</span></div>` : ""}
-                </div>
-              </div>
-            </div>
-          </div>
+        ${renderRunningHeader("SECTION III: DELIVERY, MILESTONES, BANKING & SIGN-OFF")}
 
-          <div class="summary-card">
-            <div>
-              <div class="sum-row"><span class="muted">Subtotal (Features &amp; Setup)</span><span class="mono bold">${formatInr(q.subtotal)}</span></div>
-              ${q.discountAmount > 0 ? `<div class="sum-row green"><span>Discount</span><span class="mono bold">-${formatInr(q.discountAmount)}</span></div>` : ""}
-              <div class="sum-row sum-base"><span>${isGst ? "Taxable Proposal Value" : "Net Proposal Value"}</span><span class="mono">${formatInr(Math.max(0, q.subtotal - q.discountAmount))}</span></div>
-              ${isGst ? `<div class="sum-row muted"><span>CGST + SGST / IGST</span><span class="mono">${formatInr(q.taxAmount)}</span></div>` : ""}
-            </div>
-            <div class="grand-pill">
-              <span class="grand-lbl">Estimated Grand Total</span>
-              <span class="grand-val mono">${formatInr(q.grandTotal)}</span>
-            </div>
-            <div style="font-size:9px;color:#475569;border-top:1px solid #e2e8f0;padding-top:6px;">
-              <b>Note:</b> This is an official commercial quotation/estimate valid until <b>${escapeHtml(formatDateIn(q.validUntil))}</b>.
-            </div>
+        <div class="two-col-eq">
+          <div class="info-card card-green">
+            <div class="info-head" style="color:#047857;">DELIVERY SCHEDULE &amp; INCLUSIONS</div>
+            ${provideList.length > 0 ? `<ul class="info-list">${provideList.map((x) => `<li>${escapeHtml(x)}</li>`).join("")}</ul>` : `<div class="muted-sm">Complete source code, deployment &amp; documentation as per scope.</div>`}
+          </div>
+          <div class="info-card card-amber">
+            <div class="info-head" style="color:#b45309;">SCOPE EXCLUSIONS &amp; CLIENT DEPENDENCIES</div>
+            ${needList.length > 0 ? `<ul class="info-list">${needList.map((x) => `<li>${escapeHtml(x)}</li>`).join("")}</ul>` : `<div class="muted-sm">Third-party APIs, domain/hosting credentials &amp; brand assets by client.</div>`}
           </div>
         </div>
 
-        <div class="terms-box">
-          <h4>Terms &amp; Conditions:</h4>
-          ${(q.termsNotes || "1. 50% advance on project kickoff, balance on delivery.\n2. Timeline starts after receipt of advance and required client assets.\n3. Any additional scope outside listed modules will be billed separately.")
-            .split(/\r?\n/)
-            .filter(Boolean)
-            .map((l) => `<div>${escapeHtml(l)}</div>`)
-            .join("")}
+        <div class="two-col-eq">
+          <div class="info-card card-blue">
+            <div class="info-head" style="color:#1d4ed8;">COMMERCIAL &amp; TAX BREAKDOWN</div>
+            <div class="kv-row"><span>Subtotal (Features &amp; Setup):</span><b class="mono">${formatInr(q.subtotal)}</b></div>
+            ${q.discountAmount > 0 ? `<div class="kv-row" style="color:#047857;"><span>Commercial Discount:</span><b class="mono">-${formatInr(q.discountAmount)}</b></div>` : ""}
+            <div class="kv-row"><span>${isGst ? "Taxable Value:" : "Net Commercial Value:"}</span><b class="mono">${formatInr(Math.max(0, q.subtotal - q.discountAmount))}</b></div>
+            ${isGst ? `<div class="kv-row"><span>CGST + SGST / IGST:</span><b class="mono">${formatInr(q.taxAmount)}</b></div>` : `<div class="kv-row"><span>Tax Mode:</span><b>Non-GST / Exempt (0%)</b></div>`}
+            <div class="kv-row"><span>Expected Delivery:</span><b>${escapeHtml(q.meta.expectedDays || "15 Working Days")}</b></div>
+          </div>
+          <div class="info-card card-purple">
+            <div class="info-head" style="color:#6d28d9;">WARRANTY, TRAINING &amp; POST-LAUNCH SUPPORT</div>
+            <ul class="info-list">
+              <li><b>Post-Launch Hypercare:</b> Priority bug-fix &amp; stabilization support from go-live date.</li>
+              <li><b>Staff Onboarding:</b> Live training session for Admin &amp; operations team.</li>
+              <li><b>Data Ownership:</b> 100% client-owned database &amp; automated backup readiness.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="grand-banner">
+          <div>
+            <div class="gb-lbl">TOTAL QUOTATION VALUE IN WORDS</div>
+            <div class="gb-words">${escapeHtml(amountInWordsInr(q.grandTotal))} (${isGst ? "Incl. GST" : "Non-GST Commercial"})</div>
+          </div>
+          <div style="text-align:right;">
+            <div class="gb-lbl" style="text-align:right;">GRAND TOTAL</div>
+            <div class="gb-val mono">${formatInr(q.grandTotal)}</div>
+          </div>
+        </div>
+
+        <div class="bank-card">
+          <div class="bank-left">
+            <div class="info-head" style="color:#0369a1;margin-bottom:4px;">BENEFICIARY REMITTANCE &amp; BANKING DETAILS (NEFT / RTGS / IMPS / UPI)</div>
+            <div class="bank-grid">
+              ${bankName ? `<span class="bk-lbl">Bank Name:</span><b>${escapeHtml(bankName)}</b>` : ""}
+              ${accountHolder ? `<span class="bk-lbl">Account Name:</span><b>${escapeHtml(accountHolder)}</b>` : ""}
+              ${accountNumber ? `<span class="bk-lbl">Account Number:</span><b class="mono">${escapeHtml(accountNumber)}</b>` : ""}
+              ${ifscCode ? `<span class="bk-lbl">IFSC Code:</span><b class="mono">${escapeHtml(ifscCode)}</b>` : ""}
+              ${upiId ? `<span class="bk-lbl">UPI ID:</span><b style="color:#0369a1;">${escapeHtml(upiId)}</b>` : ""}
+            </div>
+          </div>
+          ${payQrSrc ? `<div class="qr-wrap"><img src="${escapeHtml(payQrSrc)}" /><div class="qr-cap">SCAN TO REMIT</div></div>` : q.qrDataUrl ? `<div class="qr-wrap"><img src="${escapeHtml(q.qrDataUrl)}" /><div class="qr-cap">VERIFY QUOTE</div></div>` : ""}
+        </div>
+
+        <div class="terms-card">
+          <div class="terms-head">
+            <span>OFFICIAL TERMS &amp; CONDITIONS OF ENGAGEMENT</span>
+            <span class="muted-sm" style="font-weight:700;">STANDARD CORPORATE POLICY</span>
+          </div>
+          <div class="terms-body">
+            ${(q.termsNotes || "1. E. & O.E. This quotation is valid until the validity date mentioned above.\n2. Deliverables and sprint execution commence upon mobilization advance clearance.\n3. Total payment due to be settled within due dates to avoid service suspension.\n4. Please include the Quotation Reference in all payment remarks.")
+              .split(/\r?\n/)
+              .filter(Boolean)
+              .map((l) => `<div>${escapeHtml(l)}</div>`)
+              .join("")}
+          </div>
         </div>
       </div>
 
       <div class="bottom-anchor">
         <div class="sig-grid">
-          <div class="sig-col">
-            <div style="padding-top:34px;">
-              <div class="sig-line">
-                <div class="sig-lbl">Client Acceptance Signature</div>
-                <div class="sig-sub">Approved &amp; Confirmed</div>
-              </div>
+          <div class="sig-box">
+            <div class="sig-top-row"><span>CLIENT ACCEPTANCE &amp; WORK ORDER</span><span>DATE: _______________</span></div>
+            <div class="sig-space"></div>
+            <div class="sig-line">
+              <div class="sig-name">${escapeHtml(q.party.companyName || "Client Authorized Signatory")}</div>
+              <div class="sig-sub">Authorized Signature &amp; Institution Seal</div>
             </div>
           </div>
-          <div class="sig-col">
-            ${stampSrc ? `<img src="${escapeHtml(stampSrc)}" class="stamp-img" />` : ""}
-          </div>
-          <div class="sig-col">
-            <div style="font-size:8.5px;font-weight:800;color:#475569;text-transform:uppercase;">FOR ${escapeHtml(bp?.billingEntityName || "SAAMPARK TECHNOLOGY")}${q.branch ? ` (${escapeHtml(q.branch.name.toUpperCase())})` : ""}</div>
-            ${sigSrc ? `<img src="${escapeHtml(sigSrc)}" class="sig-img" />` : `<div style="font-size:13px;font-weight:900;margin:8px 0 3px;">${escapeHtml(bp?.authorizedSignatory || "Authorized Signatory")}</div>`}
-            ${bp?.digitalAuthNote ? `<div class="auth-note">✓ ${escapeHtml(bp.digitalAuthNote)}</div>` : ""}
+          <div class="sig-box">
+            <div class="sig-top-row" style="justify-content:center;"><span>FOR ${escapeHtml((bp?.billingEntityName || "SAAMPARK TECHNOLOGY & RESEARCH PRIVATE LIMITED").toUpperCase())}</span></div>
+            <div class="sig-mid">
+              ${bp?.digitalAuthNote ? `<span class="auth-pill">[Digitally Authorized]</span>` : ""}
+              ${sigSrc ? `<img src="${escapeHtml(sigSrc)}" class="sig-img" />` : ""}
+              ${stampSrc ? `<img src="${escapeHtml(stampSrc)}" class="stamp-img" />` : ""}
+            </div>
             <div class="sig-line">
-              <div class="sig-lbl">${escapeHtml(bp?.authorizedSignatory || "Authorized Signatory")}</div>
-              ${bp?.authorizedSignatoryTitle ? `<div class="sig-sub">${escapeHtml(bp.authorizedSignatoryTitle)}</div>` : ""}
+              <div class="sig-name">${escapeHtml(bp?.authorizedSignatory || "Authorized Signatory")}</div>
+              <div class="sig-sub">${escapeHtml(bp?.authorizedSignatoryTitle || `${mainTitle} • ${q.branch?.name || "HQ"}`)}</div>
             </div>
           </div>
         </div>
-        ${renderFooter(currentPage, totalPages)}
+
+        <div class="decl-bar">
+          <b>Statutory Declaration:</b> We declare that this quotation reflects the true estimated scope and commercial value of the services described. ${fullProfileAddr ? `Corporate Office: ${escapeHtml(fullProfileAddr)}.` : ""}
+        </div>
+        ${renderFooter("Binding Commercial Quotation & Remittance Dossier", currentPage, totalPages)}
       </div>
     </div>
   `;
@@ -436,114 +463,131 @@ export function buildQuotationPrintHtml(q: QuotationPrintModel, theme: BillingMo
 <style>
   @page { size: A4 portrait; margin: 6mm 7mm; }
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: #0f172a; background: #fff; font-size: 10px; line-height: 1.36; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: #0f172a; background: #fff; font-size: 9.5px; line-height: 1.35; }
   .page { width: 100%; display: flex; flex-direction: column; height: 281mm; max-height: 281mm; overflow: hidden; justify-content: space-between; }
   .page-break { page-break-after: always; break-after: page; }
-  .content { display: flex; flex-direction: column; gap: 8px; }
+  .content { display: flex; flex-direction: column; gap: 7px; }
   .mono { font-variant-numeric: tabular-nums; }
   .bold { font-weight: 700; }
   .right { text-align: right; }
   .center { text-align: center; }
   .muted { color: #64748b; }
-  .muted-sm { color: #64748b; font-size: 8.8px; }
-  .green { color: #047857; }
+  .muted-sm { color: #64748b; font-size: 8.4px; }
 
+  /* Header Page 1 */
   .hdr { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-  .logo-box { width: 96px; height: 96px; margin-left: 14px; border: 1px solid #e2e8f0; border-radius: 10px; display: flex; align-items: center; justify-content: center; padding: 5px; flex-shrink: 0; }
+  .logo-box { width: 72px; height: 72px; border: 1px solid #e2e8f0; border-radius: 10px; display: flex; align-items: center; justify-content: center; padding: 5px; flex-shrink: 0; }
   .logo-box img { max-width: 100%; max-height: 100%; object-fit: contain; }
   .brand-mid { flex: 1; text-align: center; }
-  .brand-title { font-size: 22px; font-weight: 900; letter-spacing: 0.18em; color: #0f172a; line-height: 1.05; display: inline-flex; align-items: flex-start; gap: 3px; }
-  .tm { font-size: 8.5px; font-weight: 800; border: 1px solid #0f172a; border-radius: 99px; padding: 0 3px; letter-spacing: 0; }
-  .brand-sub { font-size: 10.5px; font-weight: 800; letter-spacing: 0.08em; color: #1e293b; text-transform: uppercase; margin-top: 2px; }
-  .cert-pill { display: inline-block; margin-top: 3px; padding: 2px 9px; border-radius: 99px; border: 1.2px solid ${escapeHtml(theme.badgeAccentHex)}; background: #fffbeb; color: #92400e; font-size: 8.5px; font-weight: 800; }
-  .reg-line { font-size: 9px; color: #475569; margin-top: 2px; }
+  .brand-title { font-size: 20px; font-weight: 900; letter-spacing: 0.14em; color: #0f172a; line-height: 1.05; display: inline-flex; align-items: flex-start; gap: 3px; }
+  .tm { font-size: 8px; font-weight: 800; border: 1px solid #0f172a; border-radius: 99px; padding: 0 3px; letter-spacing: 0; }
+  .brand-sub { font-size: 9.8px; font-weight: 800; letter-spacing: 0.08em; color: #1e293b; text-transform: uppercase; margin-top: 2px; }
+  .reg-line { font-size: 8.2px; color: #475569; margin-top: 2px; }
 
-  .inv-pill { width: 192px; background: ${escapeHtml(theme.primaryHex)}; color: #fff; border-radius: 10px; padding: 8px 11px; flex-shrink: 0; }
-  .inv-pill-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
-  .inv-pill-title { font-size: 9.5px; font-weight: 900; letter-spacing: 0.06em; text-transform: uppercase; }
-  .status-badge { background: #fff; color: ${escapeHtml(theme.primaryHex)}; font-size: 8px; font-weight: 900; padding: 1.5px 6px; border-radius: 99px; }
-  .inv-no-lbl { font-size: 7.5px; opacity: 0.85; text-transform: uppercase; }
-  .inv-no { font-size: 11.5px; font-weight: 900; margin-bottom: 4px; }
-  .inv-dates { border-top: 1px solid rgba(255,255,255,0.22); padding-top: 4px; font-size: 8.5px; display: grid; grid-template-columns: 42px 1fr; gap: 1.5px; }
+  .inv-pill { width: 196px; background: ${escapeHtml(theme.primaryHex)}; color: #fff; border-radius: 9px; padding: 7px 10px; flex-shrink: 0; }
+  .inv-pill-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 3px; }
+  .inv-pill-title { font-size: 8.5px; font-weight: 900; letter-spacing: 0.05em; line-height: 1.15; text-transform: uppercase; }
+  .status-badge { background: #fff; color: ${escapeHtml(theme.primaryHex)}; font-size: 7.5px; font-weight: 900; padding: 1.5px 6px; border-radius: 4px; }
+  .inv-no { font-size: 11px; font-weight: 900; margin-bottom: 3px; }
+  .inv-dates { border-top: 1px solid rgba(255,255,255,0.25); padding-top: 3px; font-size: 8px; display: grid; grid-template-columns: 52px 1fr; gap: 1px; }
 
-  .contact-bar { border-top: 1px solid #e2e8f0; border-bottom: 1px solid #e2e8f0; padding: 4px 8px; text-align: center; font-size: 9px; color: #334155; }
-  .contact-row2 { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; margin-top: 1px; }
+  .contact-bar { border-top: 1px solid #cbd5e1; border-bottom: 1px solid #cbd5e1; padding: 4px 6px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; font-size: 8.2px; color: #334155; }
 
-  .branch-strip { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 7px; padding: 5px 9px; display: flex; justify-content: space-between; align-items: center; font-size: 9px; }
-  .branch-left { display: flex; align-items: center; gap: 7px; }
-  .branch-mini-logo { width: 22px; height: 22px; object-fit: contain; background: #fff; border: 1px solid #bfdbfe; border-radius: 4px; padding: 1.5px; }
-  .branch-code { background: #dbeafe; color: #1e40af; padding: 1px 5px; border-radius: 4px; font-weight: 800; font-size: 8px; }
-  .branch-loc { background: #fff; border: 1px solid #bfdbfe; color: #1e40af; padding: 1.5px 7px; border-radius: 99px; font-weight: 700; font-size: 8.5px; }
+  /* Running Header Pages 2+ */
+  .run-hdr { display: flex; justify-content: space-between; align-items: center; border-bottom: 1.5px solid #cbd5e1; padding-bottom: 5px; }
+  .run-brand { font-size: 8.8px; font-weight: 900; color: #0f172a; letter-spacing: 0.03em; }
+  .run-ref { font-size: 8.5px; color: #64748b; font-weight: 700; }
+  .run-pill { border: 1px solid ${escapeHtml(theme.primaryHex)}; background: ${escapeHtml(theme.softBgHex)}; color: ${escapeHtml(theme.primaryHex)}; font-size: 7.8px; font-weight: 900; padding: 2px 8px; border-radius: 99px; }
 
-  .section-banner { background: linear-gradient(90deg, ${escapeHtml(theme.primaryHex)} 0%, #1e293b 100%); color: #fff; font-size: 9.5px; font-weight: 900; letter-spacing: 0.08em; padding: 6px 11px; border-radius: 7px; text-transform: uppercase; }
-  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
-  .tint-card { background: ${escapeHtml(theme.softBgHex)}; border: 1px solid ${escapeHtml(theme.borderTintHex)}; border-radius: 8px; padding: 9px 11px; }
-  .provide-card { background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 8px; padding: 9px 11px; }
-  .need-card { background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; padding: 9px 11px; }
-  .bullet-list { margin: 4px 0 0 14px; font-size: 9.5px; line-height: 1.5; color: #1e293b; }
-  .card-lbl { font-size: 8.5px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.06em; color: ${escapeHtml(theme.primaryHex)}; margin-bottom: 3px; }
-  .card-title { font-size: 12.5px; font-weight: 900; color: #0f172a; margin-bottom: 3px; }
-  .cat-flex { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-  .verify-qr-box { background: #fff; border: 1px solid #cbd5e1; border-radius: 7px; padding: 5px; text-align: center; flex-shrink: 0; }
-  .verify-qr-box img { width: 64px; height: 64px; display: block; }
-  .qr-cap { font-size: 7px; font-weight: 900; color: #475569; margin-top: 2px; text-align: center; }
+  /* Page 1 Cards */
+  .box-card { border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px 11px; background: #fff; }
+  .box-head { display: flex; justify-content: space-between; align-items: center; font-size: 8.5px; font-weight: 900; color: ${escapeHtml(theme.primaryHex)}; letter-spacing: 0.04em; margin-bottom: 5px; }
+  .pill-green { background: #ecfdf5; border: 1px solid #a7f3d0; color: #047857; font-size: 7.5px; font-weight: 800; padding: 1.5px 7px; border-radius: 99px; }
+  .pill-outline { background: #ecfdf5; border: 1px solid #6ee7b7; color: #047857; font-size: 7.5px; font-weight: 800; padding: 1.5px 7px; border-radius: 99px; }
+  .two-col-tight { display: grid; grid-template-columns: 1.25fr 1fr; gap: 10px; align-items: start; }
+  .lbl-sm { font-size: 7.6px; font-weight: 800; color: #64748b; text-transform: uppercase; }
+  .client-name { font-size: 12.5px; font-weight: 900; color: #0f172a; margin: 1px 0 3px; line-height: 1.2; }
+  .meta-line { display: flex; flex-wrap: wrap; gap: 10px; font-size: 8.6px; color: #334155; }
+  .proj-title { font-size: 11.5px; font-weight: 900; color: #0f172a; margin-bottom: 3px; }
+  .proj-desc { font-size: 8.8px; color: #475569; line-height: 1.38; margin-bottom: 7px; }
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+  .kpi-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 5px 8px; text-align: center; }
+  .kpi-highlight { background: #ecfdf5; border-color: #a7f3d0; }
+  .kpi-lbl { font-size: 7.2px; font-weight: 800; color: #64748b; text-transform: uppercase; }
+  .kpi-val { font-size: 10.5px; font-weight: 900; color: #0f172a; margin-top: 1px; }
 
-  .items-wrap { border: 1px solid ${escapeHtml(theme.borderTintHex)}; border-radius: 8px; overflow: hidden; }
+  /* Section I Table */
+  .sec-wrap { border: 1px solid #cbd5e1; border-radius: 8px; overflow: hidden; }
+  .sec-dark-bar { background: #0f172a; color: #fff; padding: 6px 10px; display: flex; justify-content: space-between; align-items: center; font-size: 9px; font-weight: 900; letter-spacing: 0.04em; }
+  .sec-teal-bar { background: ${escapeHtml(theme.primaryHex)}; color: #fff; padding: 6px 10px; border-radius: 7px; display: flex; justify-content: space-between; align-items: center; font-size: 9px; font-weight: 900; letter-spacing: 0.04em; }
+  .sec-sub { font-size: 8px; font-weight: 600; opacity: 0.85; }
   table { width: 100%; border-collapse: collapse; }
-  .items-wrap thead th { background: ${escapeHtml(theme.primaryHex)}; color: #fff; font-size: 8.6px; text-transform: uppercase; padding: 6px 8px; font-weight: 800; }
-  .items-wrap tbody td { padding: 5.5px 8px; border-bottom: 1px solid #e2e8f0; vertical-align: top; font-size: 9.3px; }
+  .sec-wrap thead th { background: #f1f5f9; color: #334155; font-size: 7.8px; text-transform: uppercase; padding: 5px 7px; font-weight: 800; border-bottom: 1px solid #cbd5e1; }
+  .sec-wrap tbody td { padding: 4.5px 7px; border-bottom: 1px solid #e2e8f0; vertical-align: top; font-size: 9px; }
+  .tfoot-row td { background: #ecfdf5; color: #047857; font-weight: 900; font-size: 9px; padding: 6px 8px; border-top: 1.5px solid #a7f3d0; }
 
-  .modules-stack { display: flex; flex-direction: column; gap: 5.5px; }
-  .module-card { border: 1px solid #cbd5e1; border-left: 4px solid ${escapeHtml(theme.primaryHex)}; border-radius: 8px; padding: 6.5px 10px; background: #f8fafc; }
-  .module-head { display: flex; align-items: center; gap: 8px; margin-bottom: 2px; }
-  .module-num { background: ${escapeHtml(theme.primaryHex)}; color: #fff; font-size: 7.8px; font-weight: 900; padding: 1.5px 7px; border-radius: 99px; }
-  .module-title { font-size: 10.5px; font-weight: 800; color: #0f172a; }
-  .module-body { font-size: 9.2px; color: #334155; line-height: 1.4; }
+  /* Section II Modules (5 per page) */
+  .mod-stack { display: flex; flex-direction: column; gap: 7px; }
+  .mod-card { border: 1px solid #cbd5e1; border-radius: 8px; padding: 7px 10px; background: #fff; }
+  .mod-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 5px; }
+  .mod-left { display: flex; align-items: center; gap: 7px; }
+  .mod-badge { background: #0f172a; color: #fff; font-size: 7.8px; font-weight: 900; padding: 2px 7px; border-radius: 4px; }
+  .mod-title { font-size: 10.5px; font-weight: 900; color: #0f172a; }
+  .mod-tags { display: flex; gap: 5px; flex-shrink: 0; }
+  .mod-tag-green { background: #ecfdf5; border: 1px solid #a7f3d0; color: #047857; font-size: 7.5px; font-weight: 800; padding: 1.5px 6px; border-radius: 4px; }
+  .mod-inner { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 6px 9px; }
+  .mod-bullets { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 14px; margin-left: 13px; font-size: 8.6px; color: #334155; }
+  .mod-desc { font-size: 8.8px; color: #334155; line-height: 1.4; }
 
-  .scope-snapshot { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-  .snap-item { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; }
-  .snap-lbl { font-size: 7.5px; font-weight: 900; color: #64748b; letter-spacing: 0.05em; text-transform: uppercase; }
-  .snap-val { font-size: 11px; font-weight: 900; color: #0f172a; }
-  .exec-note { background: #f8fafc; border: 1px solid #e2e8f0; border-left: 4px solid ${escapeHtml(theme.primaryHex)}; border-radius: 8px; padding: 9px 11px; }
+  /* Section III Final Page */
+  .two-col-eq { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .info-card { border-radius: 8px; padding: 8px 10px; border: 1px solid #cbd5e1; }
+  .card-green { background: #ecfdf5; border-color: #a7f3d0; }
+  .card-amber { background: #fffbeb; border-color: #fde68a; }
+  .card-blue { background: #eff6ff; border-color: #bfdbfe; }
+  .card-purple { background: #f5f3ff; border-color: #ddd6fe; }
+  .info-head { font-size: 8.4px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 4px; }
+  .info-list { margin-left: 13px; font-size: 8.6px; color: #1e293b; line-height: 1.42; }
+  .kv-row { display: flex; justify-content: space-between; font-size: 8.7px; color: #1e293b; margin-bottom: 2px; }
+
+  .grand-banner { background: #ecfdf5; border: 1.5px solid #6ee7b7; border-radius: 8px; padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; }
+  .gb-lbl { font-size: 7.8px; font-weight: 900; color: #047857; text-transform: uppercase; }
+  .gb-words { font-size: 10.5px; font-weight: 900; color: #0f172a; margin-top: 1px; }
+  .gb-val { font-size: 16px; font-weight: 900; color: #047857; }
+
+  .bank-card { border: 1px solid #bae6fd; background: #f8fafc; border-radius: 8px; padding: 8px 11px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .bank-left { flex: 1; }
+  .bank-grid { display: grid; grid-template-columns: 110px 1fr; gap: 2px 8px; font-size: 8.8px; color: #0f172a; }
+  .bk-lbl { color: #64748b; }
+  .qr-wrap { background: #fff; border: 1px solid #cbd5e1; border-radius: 6px; padding: 4px; text-align: center; flex-shrink: 0; }
+  .qr-wrap img { width: 58px; height: 58px; display: block; object-fit: contain; }
+  .qr-cap { font-size: 7px; font-weight: 900; color: #475569; margin-top: 2px; }
+
+  .terms-card { border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px 11px; background: #fff; }
+  .terms-head { display: flex; justify-content: space-between; font-size: 8.5px; font-weight: 900; color: ${escapeHtml(theme.primaryHex)}; margin-bottom: 4px; }
+  .terms-body { font-size: 8.6px; color: #334155; line-height: 1.42; }
+
   .bottom-anchor { display: flex; flex-direction: column; gap: 6px; margin-top: auto; }
+  .sig-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .sig-box { border: 1px solid #cbd5e1; border-radius: 8px; padding: 7px 10px; display: flex; flex-direction: column; justify-content: space-between; min-height: 82px; }
+  .sig-top-row { display: flex; justify-content: space-between; font-size: 7.8px; font-weight: 900; color: #0f172a; text-transform: uppercase; }
+  .sig-space { height: 28px; }
+  .sig-mid { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; }
+  .auth-pill { font-size: 7.5px; font-weight: 800; color: #64748b; }
+  .sig-img { max-height: 28px; max-width: 110px; object-fit: contain; }
+  .stamp-img { width: 42px; height: 42px; object-fit: contain; }
+  .sig-line { border-top: 1px solid #334155; padding-top: 3px; text-align: center; }
+  .sig-name { font-size: 8.8px; font-weight: 900; color: #0f172a; }
+  .sig-sub { font-size: 7.6px; color: #64748b; }
 
-  .lower-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; align-items: stretch; }
-  .left-stack { display: flex; flex-direction: column; gap: 7px; }
-  .words-text { font-size: 10.5px; font-weight: 800; font-style: italic; color: #0f172a; }
-  .pay-flex { display: flex; align-items: center; gap: 9px; margin-top: 4px; }
-  .qr-box { background: #fff; border: 1px solid #cbd5e1; border-radius: 6px; padding: 4px; text-align: center; flex-shrink: 0; }
-  .pay-qr { width: 66px; height: 66px; display: block; object-fit: contain; }
-  .bank-rows { flex: 1; font-size: 9px; }
-  .kv { display: flex; justify-content: space-between; gap: 6px; margin-bottom: 2px; }
-  .kv span { color: #64748b; }
-  .upi-pill { background: #eef2ff; border: 1px solid #c7d2fe; color: #3730a3; font-weight: 800; padding: 1px 5px; border-radius: 4px; font-size: 8.5px; }
-
-  .summary-card { border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; background: #f8fafc; display: flex; flex-direction: column; justify-content: space-between; gap: 7px; }
-  .sum-row { display: flex; justify-content: space-between; margin-bottom: 3px; font-size: 9.8px; }
-  .sum-base { font-weight: 800; border-top: 1px solid #e2e8f0; padding-top: 4px; }
-  .grand-pill { background: ${escapeHtml(theme.primaryHex)}; color: #fff; border-radius: 99px; padding: 7px 12px; display: flex; justify-content: space-between; align-items: center; }
-  .grand-lbl { font-size: 9px; font-weight: 900; text-transform: uppercase; }
-  .grand-val { font-size: 14px; font-weight: 900; }
-
-  .terms-box { border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px 11px; background: #f8fafc; font-size: 9.2px; color: #475569; line-height: 1.38; }
-  .terms-box h4 { font-size: 9px; font-weight: 900; color: #0f172a; text-transform: uppercase; margin-bottom: 3px; }
-
-  .sig-grid { display: grid; grid-template-columns: 1fr 96px 1fr; align-items: end; gap: 10px; padding-top: 8px; border-top: 1px solid #e2e8f0; }
-  .sig-col { text-align: center; }
-  .sig-line { border-top: 1px solid #64748b; padding-top: 3px; max-width: 175px; margin: 0 auto; }
-  .sig-lbl { font-size: 8.5px; font-weight: 900; text-transform: uppercase; color: #0f172a; }
-  .sig-sub { font-size: 8px; color: #64748b; }
-  .stamp-img { width: 60px; height: 60px; object-fit: contain; margin: 0 auto; display: block; }
-  .sig-img { max-height: 30px; max-width: 130px; object-fit: contain; margin: 2px auto; display: block; }
-  .auth-note { font-size: 7.5px; font-weight: 900; color: #047857; margin-bottom: 2px; }
-
-  .footer-bar { background: ${escapeHtml(theme.primaryHex)}; color: #fff; border-radius: 7px; padding: 5px 10px; display: flex; justify-content: space-between; align-items: center; font-size: 8.5px; font-weight: 700; margin-top: 4px; }
-  .page-tag { background: rgba(255,255,255,0.18); padding: 1px 6px; border-radius: 4px; }
+  .decl-bar { background: #fffbeb; border: 1px solid #fde68a; border-radius: 6px; padding: 4px 9px; font-size: 7.8px; color: #78350f; }
+  .footer-bar { border-top: 1px solid #cbd5e1; padding-top: 4px; display: flex; justify-content: space-between; align-items: center; font-size: 8px; color: #64748b; font-weight: 600; }
+  .page-tag { border: 1px solid #cbd5e1; background: #f8fafc; color: #0f172a; padding: 1.5px 7px; border-radius: 4px; font-weight: 800; }
 </style>
 </head>
 <body>
 ${page1Html}
-${featurePagesHtml}
+${extraFeaturePagesHtml}
 ${modulePagesHtml}
 ${finalPageHtml}
 </body>
