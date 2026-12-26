@@ -172,83 +172,90 @@ function buildIdCardPrintHtml(card: IdCardDetail): string {
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
   body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #fff; color: #0B1B36; }
   .wrap { display: flex; flex-direction: column; gap: 10mm; align-items: center; padding-top: 8mm; }
-  .card { width: 92mm; height: 58mm; border-radius: 4mm; overflow: hidden; border: 1px solid #d4d4d8; background: #fff; box-shadow: 0 4px 16px rgba(11,27,54,0.12); display: flex; flex-direction: column; justify-content: space-between; }
-  .h-top { padding: 2mm 3.5mm; color: #fff; display: flex; align-items: center; justify-content: space-between; background: linear-gradient(135deg, #07172E 0%, ${escapeHtml(t.accent)} 100%); }
-  .h-logo { width: 7.5mm; height: 7.5mm; border-radius: 1.5mm; background: #fff; padding: 0.8mm; display: flex; align-items: center; justify-content: center; }
-  .h-logo img { width: 100%; height: 100%; object-fit: contain; }
-  .h-body { flex: 1; padding: 2.2mm 3.5mm; display: flex; align-items: center; gap: 3.5mm; }
-  .h-left { width: 32%; display: flex; flex-direction: column; align-items: center; text-align: center; }
-  .h-photo { width: 17mm; height: 17mm; border-radius: 999px; border: 1.5px solid ${escapeHtml(t.accent)}; overflow: hidden; background: #fff; }
+  .card { width: 92mm; height: 58mm; border-radius: 4mm; overflow: hidden; border: 1px solid #d4d4d8; background: #fff; box-shadow: 0 4px 16px rgba(11,27,54,0.12); display: flex; flex-direction: column; justify-content: space-between; position: relative; }
+  .h-bar { height: 1.2mm; background: linear-gradient(90deg, #07172E, #0ea5e9, #10b981); }
+  .h-top { padding: 1.6mm 3.5mm 1mm; display: flex; align-items: center; justify-content: space-between; }
+  .h-body { flex: 1; padding: 1mm 3.5mm; display: flex; align-items: center; gap: 3mm; }
+  .h-left { width: 30%; display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .h-photo { width: 15.5mm; height: 15.5mm; border-radius: 999px; border: 1.5px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,0.2); overflow: hidden; background: #fff; }
   .h-photo img { width: 100%; height: 100%; object-fit: cover; }
-  .h-pill { margin-top: 1mm; padding: 0.6mm 2mm; border-radius: 999px; background: ${escapeHtml(pillBg)}; color: #fff; font-size: 5pt; font-weight: 800; text-transform: uppercase; }
-  .h-right { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 1.5mm 2.5mm; font-size: 6pt; }
-  .lbl { display: block; font-size: 4.5pt; color: #71717a; text-transform: uppercase; font-weight: 700; }
-  .h-foot { background: ${escapeHtml(t.accent)}; color: #fff; padding: 1mm 3.5mm; font-size: 4.8pt; font-weight: 700; text-transform: uppercase; display: flex; justify-content: space-between; }
-  .b-mid { flex: 1; padding: 2mm 3.5mm; display: flex; gap: 3mm; }
-  .b-guide { flex: 1; background: #F3F7FA; border: 0.5px solid #e4e4e7; border-radius: 2mm; padding: 1.8mm; font-size: 5pt; line-height: 1.35; }
-  .b-side { width: 24mm; display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center; }
-  .b-qr { width: 12mm; height: 12mm; border: 0.5px solid #e4e4e7; padding: 0.5mm; border-radius: 1mm; }
-  .b-foot { background: #07172E; color: #e4e4e7; padding: 1.4mm 3.5mm; font-size: 4.8pt; display: flex; justify-content: space-between; border-top: 1.5px solid #10b981; }
+  .h-pill { margin-top: 0.8mm; padding: 0.5mm 2mm; border-radius: 999px; background: ${escapeHtml(pillBg)}; color: #fff; font-size: 4.5pt; font-weight: 800; text-transform: uppercase; }
+  .h-rows { flex: 1; display: flex; flex-direction: column; gap: 0.9mm; font-size: 5pt; }
+  .h-row { display: flex; align-items: center; gap: 1.2mm; }
+  .h-ico { width: 2.8mm; height: 2.8mm; border-radius: 0.6mm; background: ${isDefaultNavy ? "#0B1B36" : escapeHtml(t.accent)}; color: #fff; font-size: 3.6pt; font-weight: 900; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .h-lbl { width: 12mm; font-weight: 700; flex-shrink: 0; }
+  .h-foot { background: linear-gradient(90deg, #07172E 0%, #0B1B36 65%, #059669 100%); color: #fff; padding: 1.1mm 3.5mm; font-size: 4.6pt; font-weight: 700; text-transform: uppercase; display: flex; justify-content: space-between; }
+  .b-mid { flex: 1; padding: 1.2mm 3.5mm; display: flex; gap: 3mm; }
+  .b-guide { flex: 1; background: #F3F7FA; border: 0.5px solid #e4e4e7; border-radius: 0 1.8mm 1.8mm 1.8mm; padding: 1.5mm; font-size: 4.8pt; line-height: 1.32; }
+  .b-side { width: 22mm; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; text-align: center; }
+  .b-foot { background: #07172E; color: #e4e4e7; padding: 1.2mm 3.5mm; font-size: 4.5pt; display: flex; align-items: center; justify-content: space-between; border-top: 1.5px solid #10b981; }
 </style>
 </head>
 <body>
   <div class="wrap">
     <div class="card">
+      <div class="h-bar"></div>
       <div class="h-top">
         <div style="display:flex;align-items:center;gap:2mm;">
-          <div class="h-logo"><img src="${escapeHtml(logoSrc)}" /></div>
+          <img src="${escapeHtml(logoSrc)}" style="width:6.5mm;height:6.5mm;object-fit:contain;" />
           <div>
-            <div style="font-size:7.5pt;font-weight:900;text-transform:uppercase;">${escapeHtml(t.headerTitle)}</div>
-            <div style="font-size:4.8pt;font-weight:700;color:#6ee7b7;text-transform:uppercase;">${escapeHtml(t.headerSubtitle || "OFFICIAL IDENTITY CARD")}</div>
+            <div style="font-size:7pt;font-weight:900;color:#0B1B36;text-transform:uppercase;">${escapeHtml(t.headerTitle || "SAAMPARK")} <sup style="font-size:4pt;">TM</sup></div>
+            <div style="font-size:4.2pt;font-weight:700;color:#52525b;text-transform:uppercase;">${escapeHtml(t.headerSubtitle || "TECHNOLOGY & RESEARCH PRIVATE LIMITED")}</div>
+            <div style="font-size:3.8pt;font-weight:900;"><span style="color:#f97316;">— INNOVATE</span> <span style="color:#0ea5e9;">• DEVELOP</span> <span style="color:#059669;">• GROW —</span></div>
           </div>
         </div>
-        <div style="font-size:5pt;font-family:monospace;">${escapeHtml(card.cardNumber)}</div>
+        <div style="font-size:4.8pt;font-family:monospace;background:#f1f5f9;border:0.4px solid #d4d4d8;padding:0.4mm 1.6mm;border-radius:999px;">${escapeHtml(card.cardNumber)}</div>
       </div>
       <div class="h-body">
         <div class="h-left">
           <div class="h-photo">${photoSrc ? `<img src="${escapeHtml(photoSrc)}" />` : `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-weight:900;background:#1d4ed8;color:#fff;">${escapeHtml(initials)}</div>`}</div>
-          <div style="margin-top:1.2mm;font-size:7pt;font-weight:900;text-transform:uppercase;">${escapeHtml(card.employee.user.fullName)}</div>
-          <div class="h-pill">${escapeHtml(card.designationLabel)}</div>
+          <div style="margin-top:1mm;font-size:6.5pt;font-weight:900;text-transform:uppercase;">${escapeHtml(card.employee.user.fullName)}</div>
+          <div class="h-pill">${escapeHtml(dept || card.designationLabel)}</div>
         </div>
-        <div class="h-right">
-          <div><span class="lbl">Employee ID</span><b>${escapeHtml(card.employee.employeeCode)}</b></div>
-          <div><span class="lbl">Phone</span><b>${escapeHtml(phone)}</b></div>
-          ${dept ? `<div><span class="lbl">Department</span><b>${escapeHtml(dept)}</b></div>` : ""}
-          ${blood ? `<div><span class="lbl">Blood Group</span><b style="color:#dc2626;">${escapeHtml(blood)}</b></div>` : ""}
-          ${valid ? `<div><span class="lbl">Valid Until</span><b>${escapeHtml(valid)}</b></div>` : ""}
-          ${t.frontCustom.slice(0, 3).map((cf) => `<div><span class="lbl">${escapeHtml(cf.label)}</span><b>${escapeHtml(cf.value)}</b></div>`).join("")}
+        <div class="h-rows">
+          <div class="h-row"><span class="h-ico">ID</span><span class="h-lbl">ID No</span><span>:</span><b>${escapeHtml(card.employee.employeeCode)}</b></div>
+          <div class="h-row"><span class="h-ico">PH</span><span class="h-lbl">Phone</span><span>:</span><span>${escapeHtml(phone)}</span></div>
+          <div class="h-row"><span class="h-ico">DG</span><span class="h-lbl">Designation</span><span>:</span><b style="text-transform:uppercase;">${escapeHtml(card.designationLabel)}</b></div>
+          ${blood ? `<div class="h-row"><span class="h-ico" style="background:#dc2626;">BG</span><span class="h-lbl">Blood Grp</span><span>:</span><b style="color:#dc2626;">${escapeHtml(blood)}</b></div>` : ""}
+          ${t.frontCustom.slice(0, 2).map((cf) => `<div class="h-row"><span class="h-ico" style="background:#0284c7;">•</span><span class="h-lbl">${escapeHtml(cf.label)}</span><span>:</span><b>${escapeHtml(cf.value)}</b></div>`).join("")}
         </div>
-        ${t.showQrCode ? `<div style="width:11mm;height:11mm;border:0.5px solid #e4e4e7;padding:0.4mm;border-radius:1mm;align-self:flex-end;"><img src="${card.qrDataUrl}" style="width:100%;height:100%;object-fit:contain;" /></div>` : ""}
+        ${t.showQrCode ? `<div style="text-align:center;"><div style="width:11mm;height:11mm;border:0.5px solid #e4e4e7;padding:0.4mm;border-radius:1mm;"><img src="${card.qrDataUrl}" style="width:100%;height:100%;object-fit:contain;" /></div><div style="font-size:3.6pt;font-weight:900;margin-top:0.4mm;">SCAN FOR CONTACT</div></div>` : ""}
       </div>
       <div class="h-foot">
         <span>${escapeHtml(t.footerNote || "VERIFIED STAFF • AUTHORIZED PERSONNEL")}</span>
-        <span>${escapeHtml(card.employee.branch.name)}</span>
+        <span style="color:#6ee7b7;font-style:italic;">Together We Grow</span>
       </div>
     </div>
 
     <div class="card">
-      <div style="padding:1.8mm 3.5mm;border-bottom:0.5px solid #e4e4e7;display:flex;justify-content:space-between;align-items:center;">
-        <div style="font-size:7pt;font-weight:900;text-transform:uppercase;">${escapeHtml(t.headerTitle)}</div>
-        <div style="font-size:5pt;font-weight:800;background:${escapeHtml(t.accent)};color:#fff;padding:0.5mm 2mm;border-radius:1mm;">GUIDELINES &amp; VERIFY</div>
+      <div style="padding:1.6mm 3.5mm 1mm;border-bottom:0.5px solid #e4e4e7;display:flex;justify-content:space-between;align-items:center;">
+        <div style="display:flex;align-items:center;gap:1.5mm;">
+          <img src="${escapeHtml(logoSrc)}" style="width:5.5mm;height:5.5mm;object-fit:contain;" />
+          <div>
+            <div style="font-size:6.5pt;font-weight:900;text-transform:uppercase;">${escapeHtml(t.headerTitle)}</div>
+            <div style="font-size:3.8pt;font-weight:900;"><span style="color:#f97316;">— INNOVATE</span> <span style="color:#0ea5e9;">• DEVELOP</span> <span style="color:#059669;">• GROW —</span></div>
+          </div>
+        </div>
+        ${valid ? `<div style="font-size:4.4pt;font-weight:800;background:#f1f5f9;border:0.4px solid #d4d4d8;padding:0.4mm 1.5mm;border-radius:1mm;">Valid Until: ${escapeHtml(valid)}</div>` : ""}
       </div>
       <div class="b-mid">
-        <div class="b-guide">
-          <div style="font-weight:800;margin-bottom:0.8mm;">EMPLOYEE GUIDELINES</div>
-          ${t.backInstructions ? `<div>${escapeHtml(t.backInstructions)}</div>` : `<div>✓ Carry this ID card within office premises.</div><div>✓ Non-transferable; report loss to HR.</div>`}
-          ${t.backCustom.map((cf) => `<div>• <b>${escapeHtml(cf.label)}:</b> ${escapeHtml(cf.value)}</div>`).join("")}
+        <div style="flex:1;display:flex;flex-direction:column;">
+          <div style="display:inline-block;background:${escapeHtml(t.accent)};color:#fff;font-size:4.4pt;font-weight:900;padding:0.4mm 1.8mm;border-radius:1mm 1mm 0 0;width:fit-content;">EMPLOYEE GUIDELINES</div>
+          <div class="b-guide">
+            ${t.backInstructions ? `<div>${escapeHtml(t.backInstructions)}</div>` : `<div>✓ Carry this ID card within office premises.</div><div>✓ Non-transferable; report loss to HR.</div>`}
+            ${t.backCustom.map((cf) => `<div>• <b>${escapeHtml(cf.label)}:</b> ${escapeHtml(cf.value)}</div>`).join("")}
+          </div>
         </div>
         <div class="b-side">
-          ${t.showQrCode ? `<img src="${card.qrDataUrl}" class="b-qr" />` : `<div></div>`}
           <div style="width:100%;">
             ${sigSrc ? `<img src="${escapeHtml(sigSrc)}" style="height:5mm;object-fit:contain;margin:0 auto 0.5mm;display:block;" />` : ""}
-            <div style="border-top:0.5px solid #a1a1aa;padding-top:0.5mm;font-size:4.8pt;font-weight:700;">${escapeHtml(t.authorizedSignatory || "Authorized Signatory")}</div>
+            <div style="border-top:0.5px solid #a1a1aa;padding-top:0.5mm;font-size:4.6pt;font-weight:700;">${escapeHtml(t.authorizedSignatory || "Authorized Signatory")}</div>
           </div>
         </div>
       </div>
       <div class="b-foot">
-        <span>${escapeHtml(t.backAddress)}</span>
-        <span>${escapeHtml(website)}</span>
-        <span>${escapeHtml(t.emergencyHelpline)}</span>
+        <span>${escapeHtml(t.backAddress)} • ${escapeHtml(website)} • ${escapeHtml(t.emergencyHelpline)}</span>
+        ${t.showQrCode ? `<img src="${card.qrDataUrl}" style="width:6.5mm;height:6.5mm;background:#fff;padding:0.3mm;border-radius:0.6mm;" />` : ""}
       </div>
     </div>
   </div>

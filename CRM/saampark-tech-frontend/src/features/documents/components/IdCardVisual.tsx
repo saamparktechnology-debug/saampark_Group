@@ -85,39 +85,43 @@ export function IdCardFrontVisual({
     const wClass = compact ? "w-[356px] h-[224px]" : "w-[420px] h-[265px]";
     return (
       <div
-        className={`${wClass} rounded-[16px] overflow-hidden bg-white text-zinc-900 shadow-2xl border border-zinc-200 relative select-none shrink-0 flex flex-col justify-between`}
+        className={`${wClass} rounded-[18px] overflow-hidden bg-white text-zinc-900 shadow-2xl border border-zinc-200 relative select-none shrink-0 flex flex-col justify-between`}
       >
-        {/* Top Accent Header */}
-        <div
-          className="px-4 py-2 text-white flex items-center justify-between gap-2 shrink-0 relative overflow-hidden"
-          style={{ background: `linear-gradient(135deg, #07172E 0%, ${accent} 100%)` }}
-        >
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-lg bg-white p-1 flex items-center justify-center shrink-0 shadow-sm">
-              <img src={logoSrc} alt="Logo" className="w-full h-full object-contain" />
-            </div>
+        {/* Top-left & Bottom-right CRM2 Navy-Emerald Diagonal Accents */}
+        <div className="pointer-events-none absolute -top-8 -left-8 w-24 h-24 rotate-45 bg-gradient-to-br from-[#07172E] via-[#0B1B36] to-emerald-500 opacity-90" />
+        <div className="pointer-events-none absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#07172E] via-sky-500 to-emerald-500" />
+
+        {/* Top Header: Transparent Saampark Logo + INNOVATE • DEVELOP • GROW */}
+        <div className="relative z-10 px-5 pt-2.5 pb-1 flex items-center justify-between gap-2 shrink-0">
+          <div className="flex items-center gap-2 min-w-0 pl-3">
+            <img src={logoSrc} alt="Logo" className="w-7 h-7 object-contain shrink-0" />
             <div className="min-w-0 leading-tight">
-              <div className="text-[11px] font-black tracking-wide uppercase truncate">
-                {data.headerTitle || "SAAMPARK TECHNOLOGY & RESEARCH PVT. LTD."}
+              <div className="flex items-center gap-1">
+                <span className="font-black text-[#0B1B36] text-[10.5px] tracking-tight truncate">
+                  {data.headerTitle || "SAAMPARK"}
+                </span>
+                <span className="text-[5.5px] font-bold text-[#0B1B36] -mt-1">TM</span>
               </div>
-              <div className="text-[7px] font-bold tracking-widest text-emerald-300 uppercase truncate">
-                {data.headerSubtitle || "OFFICIAL IDENTITY CARD"}
+              <div className="text-[5.5px] font-bold text-zinc-600 uppercase tracking-wider truncate">
+                {data.headerSubtitle || "TECHNOLOGY & RESEARCH PRIVATE LIMITED"}
+              </div>
+              <div className="text-[4.8px] font-black uppercase tracking-wider">
+                <span className="text-orange-500">— INNOVATE</span>{" "}
+                <span className="text-sky-500">• DEVELOP</span>{" "}
+                <span className="text-emerald-600">• GROW —</span>
               </div>
             </div>
           </div>
-          <span className="text-[7px] font-mono bg-white/15 px-2 py-0.5 rounded-full shrink-0">
+          <span className="text-[6.5px] font-mono font-bold text-[#0B1B36] bg-slate-100 border border-zinc-200 px-2 py-0.5 rounded-full shrink-0">
             {data.cardNumber}
           </span>
         </div>
 
-        {/* Middle Body */}
-        <div className="flex-1 px-4 py-2.5 flex items-center gap-3.5 min-h-0">
-          {/* Left Photo + Name */}
-          <div className="flex flex-col items-center justify-center w-[34%] shrink-0">
-            <div
-              className="w-[74px] h-[74px] rounded-full overflow-hidden border-[2.5px] shadow-md bg-white flex items-center justify-center"
-              style={{ borderColor: accent }}
-            >
+        {/* Middle Body: Left Photo+Name+Dept | Right Icon-Badged Rows + QR */}
+        <div className="relative z-10 flex-1 px-4 py-1 flex items-center gap-3 min-h-0">
+          {/* Left Photo + Name + Dept Pill */}
+          <div className="flex flex-col items-center justify-center w-[31%] shrink-0">
+            <div className="w-[66px] h-[66px] rounded-full overflow-hidden border-[2.5px] border-white shadow-md bg-white flex items-center justify-center ring-2 ring-[#0B1B36]/15">
               {photoSrc ? (
                 <img src={photoSrc} alt={data.fullName} className="w-full h-full object-cover" />
               ) : (
@@ -126,76 +130,87 @@ export function IdCardFrontVisual({
                 </div>
               )}
             </div>
-            <p className="mt-1.5 text-[10px] font-black text-[#0B1B36] uppercase text-center leading-tight line-clamp-1">
+            <p className="mt-1 text-[9px] font-black text-[#0B1B36] uppercase text-center leading-tight line-clamp-1">
               {data.fullName}
             </p>
             <span
-              className="mt-1 px-2.5 py-0.5 rounded-full text-white font-extrabold text-[7px] uppercase tracking-wider truncate max-w-full"
+              className="mt-0.5 px-2.5 py-0.5 rounded-full text-white font-extrabold text-[6.5px] uppercase tracking-wider truncate max-w-full shadow-xs"
               style={{ backgroundColor: pillBg }}
             >
-              {data.designationLabel || "DESIGNATION"}
+              {dept || data.designationLabel || "DEPARTMENT"}
             </span>
           </div>
 
-          {/* Right Info Grid */}
-          <div className="flex-1 min-w-0 flex flex-col justify-between h-full py-0.5">
-            <div className="grid grid-cols-2 gap-x-2.5 gap-y-1 text-[8px]">
-              <div>
-                <span className="block text-[6.5px] uppercase text-zinc-400 font-bold">Employee ID</span>
-                <strong className="text-[#0B1B36] font-extrabold truncate block">{data.employeeCode}</strong>
-              </div>
-              <div>
-                <span className="block text-[6.5px] uppercase text-zinc-400 font-bold">Phone</span>
-                <strong className="text-[#0B1B36] font-bold truncate block">{data.phone || "—"}</strong>
-              </div>
-              {dept && (
-                <div>
-                  <span className="block text-[6.5px] uppercase text-zinc-400 font-bold">Department</span>
-                  <strong className="text-[#0B1B36] font-bold truncate block">{dept}</strong>
-                </div>
-              )}
-              {blood && (
-                <div>
-                  <span className="block text-[6.5px] uppercase text-zinc-400 font-bold">Blood Group</span>
-                  <strong className="text-rose-600 font-extrabold truncate block">{blood}</strong>
-                </div>
-              )}
-              {valid && (
-                <div>
-                  <span className="block text-[6.5px] uppercase text-zinc-400 font-bold">Valid Until</span>
-                  <strong className="text-[#0B1B36] font-bold truncate block">{valid}</strong>
-                </div>
-              )}
-              {frontCustom.slice(0, 3).map((cf, i) => (
-                <div key={i}>
-                  <span className="block text-[6.5px] uppercase text-zinc-400 font-bold truncate">{cf.label}</span>
-                  <strong className="text-[#0B1B36] font-bold truncate block">{cf.value}</strong>
-                </div>
-              ))}
+          {/* Center Icon-Badged Info Rows */}
+          <div className="flex-1 min-w-0 flex flex-col justify-center gap-[3.5px]">
+            <div className="flex items-center gap-1.5 text-[7.5px] leading-none">
+              <span className="w-3.5 h-3.5 rounded bg-[#0B1B36] text-white flex items-center justify-center shrink-0" style={{ backgroundColor: isDefaultNavy ? "#0B1B36" : accent }}>
+                <BadgeCheck size={8} />
+              </span>
+              <span className="w-[46px] font-bold text-[#0B1B36] shrink-0">ID No</span>
+              <span className="font-bold text-[#0B1B36]">:</span>
+              <span className="font-extrabold text-[#0B1B36] truncate">{data.employeeCode}</span>
             </div>
-
-            {data.showQrCode && (
-              <div className="flex items-center justify-end gap-2 mt-1">
-                <span className="text-[6.5px] uppercase tracking-wider text-zinc-400 font-bold">Scan to Verify</span>
-                <div className="w-10 h-10 bg-white border border-zinc-200 rounded p-0.5 flex items-center justify-center shrink-0">
-                  {data.qrDataUrl ? (
-                    <img src={data.qrDataUrl} alt="QR" className="w-full h-full object-contain" />
-                  ) : (
-                    <QrCode size={24} className="text-[#0B1B36]" />
-                  )}
-                </div>
+            <div className="flex items-center gap-1.5 text-[7.5px] leading-none">
+              <span className="w-3.5 h-3.5 rounded bg-[#0B1B36] text-white flex items-center justify-center shrink-0" style={{ backgroundColor: isDefaultNavy ? "#0B1B36" : accent }}>
+                <Phone size={8} />
+              </span>
+              <span className="w-[46px] font-bold text-[#0B1B36] shrink-0">Phone</span>
+              <span className="font-bold text-[#0B1B36]">:</span>
+              <span className="font-bold text-[#0B1B36] truncate">{data.phone || "—"}</span>
+            </div>
+            <div className="flex items-center gap-1.5 text-[7.5px] leading-none">
+              <span className="w-3.5 h-3.5 rounded bg-[#0B1B36] text-white flex items-center justify-center shrink-0" style={{ backgroundColor: isDefaultNavy ? "#0B1B36" : accent }}>
+                <Users size={8} />
+              </span>
+              <span className="w-[46px] font-bold text-[#0B1B36] shrink-0">Designation</span>
+              <span className="font-bold text-[#0B1B36]">:</span>
+              <span className="font-extrabold text-[#0B1B36] uppercase truncate">{data.designationLabel || "DESIGNATION"}</span>
+            </div>
+            {blood && (
+              <div className="flex items-center gap-1.5 text-[7.5px] leading-none">
+                <span className="w-3.5 h-3.5 rounded bg-rose-600 text-white flex items-center justify-center shrink-0">
+                  <Droplet size={8} />
+                </span>
+                <span className="w-[46px] font-bold text-[#0B1B36] shrink-0">Blood Grp</span>
+                <span className="font-bold text-[#0B1B36]">:</span>
+                <span className="font-extrabold text-rose-600 truncate">{blood}</span>
               </div>
             )}
+            {frontCustom.slice(0, 2).map((cf, i) => (
+              <div key={i} className="flex items-center gap-1.5 text-[7px] leading-none">
+                <span className="w-3.5 h-3.5 rounded bg-sky-600 text-white flex items-center justify-center shrink-0 text-[6px] font-black">•</span>
+                <span className="w-[46px] font-bold text-zinc-500 shrink-0 truncate">{cf.label}</span>
+                <span className="font-bold text-[#0B1B36]">:</span>
+                <span className="font-bold text-[#0B1B36] truncate">{cf.value}</span>
+              </div>
+            ))}
           </div>
+
+          {/* Right QR */}
+          {data.showQrCode && (
+            <div className="flex flex-col items-center justify-center shrink-0">
+              <div className="w-12 h-12 bg-white border border-zinc-200 rounded p-0.5 flex items-center justify-center shadow-2xs">
+                {data.qrDataUrl ? (
+                  <img src={data.qrDataUrl} alt="QR" className="w-full h-full object-contain" />
+                ) : (
+                  <QrCode size={28} className="text-[#0B1B36]" />
+                )}
+              </div>
+              <span className="text-[4.8px] font-black uppercase tracking-wider text-[#0B1B36] mt-0.5">
+                SCAN FOR CONTACT
+              </span>
+            </div>
+          )}
         </div>
 
-        {/* Bottom Footer Strip */}
+        {/* Bottom CRM2 Navy-Emerald Wave Footer */}
         <div
-          className="px-4 py-1 text-white text-[6.5px] font-bold tracking-widest uppercase flex items-center justify-between shrink-0"
-          style={{ backgroundColor: accent }}
+          className="relative z-10 px-4 py-1.5 text-white text-[6px] font-bold tracking-wider uppercase flex items-center justify-between shrink-0"
+          style={{ background: "linear-gradient(90deg, #07172E 0%, #0B1B36 65%, #059669 100%)" }}
         >
           <span className="truncate">{data.footerNote || "VERIFIED STAFF • AUTHORIZED PERSONNEL"}</span>
-          <span className="shrink-0 opacity-80">{data.branchName || "HQ"}</span>
+          <span className="shrink-0 italic font-extrabold text-emerald-300">Together We Grow</span>
         </div>
       </div>
     );
@@ -330,38 +345,52 @@ export function IdCardBackVisual({
     const wClass = compact ? "w-[356px] h-[224px]" : "w-[420px] h-[265px]";
     return (
       <div
-        className={`${wClass} rounded-[16px] overflow-hidden bg-white text-zinc-900 shadow-2xl border border-zinc-200 relative select-none shrink-0 flex flex-col justify-between`}
+        className={`${wClass} rounded-[18px] overflow-hidden bg-white text-zinc-900 shadow-2xl border border-zinc-200 relative select-none shrink-0 flex flex-col justify-between`}
       >
-        {/* Top Row: Brand + Values */}
-        <div className="px-4 pt-2.5 pb-1 flex items-center justify-between gap-2 border-b border-zinc-100 shrink-0">
+        {/* Top Row: Brand + Valid Until */}
+        <div className="px-4 pt-2 pb-1 flex items-center justify-between gap-2 border-b border-zinc-100 shrink-0">
           <div className="flex items-center gap-2 min-w-0">
             <img src={logoSrc} alt="Logo" className="w-6 h-6 object-contain shrink-0" />
             <div className="min-w-0 leading-tight">
               <div className="font-black text-[#0B1B36] text-[9.5px] uppercase truncate">
                 {data.headerTitle || "SAAMPARK TECHNOLOGY & RESEARCH PVT. LTD."}
               </div>
-              <div className="text-[5.5px] font-black uppercase tracking-wider">
-                <span className="text-orange-500">INNOVATE</span> • <span className="text-sky-500">DEVELOP</span> •{" "}
-                <span className="text-emerald-600">GROW</span>
+              <div className="text-[5px] font-black uppercase tracking-wider">
+                <span className="text-orange-500">— INNOVATE</span> • <span className="text-sky-500">DEVELOP</span> •{" "}
+                <span className="text-emerald-600">GROW —</span>
               </div>
             </div>
           </div>
-          <span
-            className="px-2 py-0.5 rounded text-white text-[6.5px] font-black uppercase shrink-0"
-            style={{ backgroundColor: accent }}
-          >
-            Guidelines &amp; Verify
-          </span>
+          {valid && (
+            <span className="text-[6px] font-extrabold text-[#0B1B36] bg-slate-100 border border-zinc-200 px-2 py-0.5 rounded shrink-0">
+              Valid Until: {valid}
+            </span>
+          )}
+        </div>
+
+        {/* Compact Vision / Mission / Values Strip */}
+        <div className="px-4 pt-1 grid grid-cols-3 gap-2 text-[5.5px] shrink-0">
+          <div className="flex items-center gap-1 min-w-0">
+            <span className="w-3.5 h-3.5 rounded-full bg-orange-500 text-white flex items-center justify-center shrink-0"><Lightbulb size={7} /></span>
+            <span className="truncate"><b className="text-[#0B1B36]">Vision:</b> Tech empowerment</span>
+          </div>
+          <div className="flex items-center gap-1 min-w-0">
+            <span className="w-3.5 h-3.5 rounded-full bg-blue-600 text-white flex items-center justify-center shrink-0"><Rocket size={7} /></span>
+            <span className="truncate"><b className="text-[#0B1B36]">Mission:</b> Innovate solutions</span>
+          </div>
+          <div className="flex items-center gap-1 min-w-0">
+            <span className="w-3.5 h-3.5 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0"><Users size={7} /></span>
+            <span className="truncate"><b className="text-[#0B1B36]">Values:</b> Integrity &amp; Growth</span>
+          </div>
         </div>
 
         {/* Middle 2-Column Content */}
-        <div className="flex-1 px-4 py-1.5 grid grid-cols-12 gap-3 min-h-0">
-          {/* Left: Guidelines + Custom Back Fields */}
-          <div className="col-span-8 flex flex-col justify-between min-h-0">
-            <div className="bg-[#F3F7FA] border border-zinc-200 rounded-lg p-2 text-[6.3px] text-zinc-700 space-y-0.5">
-              <div className="font-extrabold text-[#0B1B36] uppercase text-[6.5px] mb-0.5">
-                Employee Guidelines
-              </div>
+        <div className="flex-1 px-4 py-1 grid grid-cols-12 gap-3 min-h-0">
+          <div className="col-span-8 flex flex-col justify-center min-h-0">
+            <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-t-md text-white text-[5.8px] font-black uppercase w-fit" style={{ backgroundColor: accent }}>
+              <FileText size={7} /> Employee Guidelines
+            </div>
+            <div className="bg-[#F3F7FA] border border-zinc-200 rounded-b-lg rounded-tr-lg p-1.5 text-[5.8px] text-zinc-700 space-y-0.5">
               {data.backInstructions ? (
                 <p className="leading-snug line-clamp-3">{data.backInstructions}</p>
               ) : (
@@ -370,7 +399,7 @@ export function IdCardBackVisual({
                   <div>✓ Non-transferable; report loss immediately to HR.</div>
                 </>
               )}
-              {backCustom.slice(0, 3).map((cf, i) => (
+              {backCustom.slice(0, 2).map((cf, i) => (
                 <div key={i} className="flex justify-between pt-0.5 border-t border-zinc-200/70">
                   <span className="text-zinc-500">{cf.label}</span>
                   <strong className="text-[#0B1B36]">{cf.value}</strong>
@@ -379,21 +408,9 @@ export function IdCardBackVisual({
             </div>
           </div>
 
-          {/* Right: Signature + QR */}
-          <div className="col-span-4 flex flex-col items-center justify-between py-0.5">
-            {data.showQrCode ? (
-              <div className="w-12 h-12 bg-white border border-zinc-200 rounded p-0.5 flex items-center justify-center">
-                {data.qrDataUrl ? (
-                  <img src={data.qrDataUrl} alt="QR" className="w-full h-full object-contain" />
-                ) : (
-                  <QrCode size={28} className="text-[#0B1B36]" />
-                )}
-              </div>
-            ) : (
-              <div />
-            )}
+          <div className="col-span-4 flex flex-col items-center justify-end py-0.5">
             <div className="text-center w-full">
-              {sigSrc && <img src={sigSrc} alt="Signature" className="h-5 mx-auto object-contain mb-0.5" />}
+              {sigSrc && <img src={sigSrc} alt="Signature" className="h-6 mx-auto object-contain mb-0.5" />}
               <div className="border-t border-zinc-300 pt-0.5 text-[6px] font-bold text-[#0B1B36] truncate">
                 {data.authorizedSignatory || "Authorized Signatory"}
               </div>
@@ -401,15 +418,24 @@ export function IdCardBackVisual({
           </div>
         </div>
 
-        {/* Bottom Dark Contact Footer */}
+        {/* Bottom Dark Contact Footer + QR */}
         <div
-          className="relative text-white px-4 py-1.5 text-[6px] text-zinc-200 flex items-center justify-between gap-2 shrink-0"
+          className="relative text-white px-4 py-1.5 text-[5.8px] text-zinc-200 flex items-center justify-between gap-2 shrink-0"
           style={{ backgroundColor: "#07172E" }}
         >
           <div className="absolute top-0 left-0 right-0 h-0.5 bg-gradient-to-r from-emerald-500 via-sky-500 to-blue-600" />
-          <span className="truncate flex-1">{data.backAddress || data.branchName || "Head Office"}</span>
-          <span className="shrink-0">{data.websiteUrl || "www.saamparktechnology.com"}</span>
-          <span className="shrink-0 font-bold text-emerald-300">{data.emergencyHelpline || "+91 78118 64966"}</span>
+          <div className="flex-1 min-w-0 truncate">
+            {data.backAddress || data.branchName || "Head Office"} • {data.websiteUrl || "www.saamparktechnology.com"} • {data.emergencyHelpline || "+91 78118 64966"}
+          </div>
+          {data.showQrCode && (
+            <div className="w-7 h-7 bg-white p-0.5 rounded shrink-0 flex items-center justify-center">
+              {data.qrDataUrl ? (
+                <img src={data.qrDataUrl} alt="QR" className="w-full h-full object-contain" />
+              ) : (
+                <QrCode size={16} className="text-[#0B1B36]" />
+              )}
+            </div>
+          )}
         </div>
       </div>
     );
