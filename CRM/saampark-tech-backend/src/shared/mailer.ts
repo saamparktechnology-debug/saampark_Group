@@ -149,8 +149,8 @@ export async function dispatchTenantEmail(
           branchLabel,
           subject: input.subject,
           bodyHtml: input.html,
-          supportEmail: settings?.supportEmail || cfg.fromEmail,
-          websiteUrl: settings?.websiteUrl,
+          supportEmail: settings?.primaryEmail || cfg.fromEmail,
+          websiteUrl: settings?.website,
         });
 
     const transporter = nodemailer.createTransport({
