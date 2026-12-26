@@ -30,7 +30,11 @@ export const listCategories = asyncHandler(async (req, res) => {
       create: cat,
     });
   }
-  const where = p.search ? { OR: [{ name: { contains: p.search } }, { code: { contains: p.search } }] } : {};
+  const standardCodes = STANDARD_LEGAL_CATEGORIES.map((c) => c.code);
+  const where = {
+    code: { in: standardCodes },
+    ...(p.search ? { OR: [{ name: { contains: p.search } }, { code: { contains: p.search } }] } : {}),
+  };
   const [rows, total] = await Promise.all([
     req.tenantDb.legalDocCategory.findMany({ where, include: { defaultService: true }, orderBy: { name: "asc" }, skip: p.skip, take: p.take }),
     req.tenantDb.legalDocCategory.count({ where }),

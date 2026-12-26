@@ -126,7 +126,16 @@ export function LegalServicesIndex() {
   );
   const records = legalRes?.items ?? [];
   const legalSummary = legalRes?.meta.summary;
-  const { data: categories = [] } = useQuery({ queryKey: ["erp-legal-cats", "all"], queryFn: async () => (await apiClient.get<Array<{ id: string; name: string; code: string }>>("/api/legal-services/categories", { all: "true" })).data });
+  const { data: categories = [] } = useQuery({
+    queryKey: ["erp-legal-cats", "all"],
+    queryFn: async () => {
+      const all = (await apiClient.get<Array<{ id: string; name: string; code: string }>>("/api/legal-services/categories", { all: "true" })).data;
+      const allowedOrder = ["LGL-CUSTOM", "LGL-START-BIZ", "LGL-REG", "LGL-LIC", "LGL-IPR", "LGL-TAX", "LGL-CERT"];
+      return all
+        .filter((c) => allowedOrder.includes(c.code))
+        .sort((a, b) => allowedOrder.indexOf(a.code) - allowedOrder.indexOf(b.code));
+    },
+  });
   const { data: clients = [] } = useQuery({ queryKey: ["erp-clients", "all"], queryFn: async () => (await apiClient.get<Array<{ id: string; companyName: string; clientCode: string }>>("/api/crm/clients", { all: "true" })).data });
   const { data: branches = [] } = useQuery({
     queryKey: ["topbar-branches", "all"],
