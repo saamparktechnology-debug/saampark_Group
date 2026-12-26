@@ -341,29 +341,6 @@ export function Topbar() {
             )}
           </div>
 
-          {mounted && (
-            <button
-              type="button"
-              role="switch"
-              aria-checked={resolvedTheme === "dark"}
-              aria-label="Toggle theme"
-              onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
-              className={`relative inline-flex h-7 w-13 shrink-0 items-center rounded-full p-1 transition-colors duration-300 cursor-pointer ${
-                resolvedTheme === "dark"
-                  ? "bg-slate-800 border border-slate-700 shadow-[inset_0_2px_5px_rgba(0,0,0,0.65)]"
-                  : "bg-slate-200/90 border border-slate-300/80 shadow-[inset_0_2px_4px_rgba(15,23,42,0.16)]"
-              }`}
-            >
-              <span
-                className={`inline-block h-5 w-5 rounded-full transition-transform duration-300 ${
-                  resolvedTheme === "dark"
-                    ? "translate-x-6 bg-gradient-to-br from-slate-500 to-slate-700 shadow-[0_2px_6px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.2)]"
-                    : "translate-x-0 bg-gradient-to-br from-white to-slate-100 shadow-[0_2px_6px_rgba(15,23,42,0.22),inset_0_1px_0_rgba(255,255,255,1)]"
-                }`}
-              />
-            </button>
-          )}
-
           <div className="relative pl-1 sm:pl-2 border-l border-border" ref={profileRef}>
             <button
               type="button"
@@ -422,6 +399,32 @@ export function Topbar() {
                       <Settings size={15} className="text-slate-500" />
                       <span>Company Settings</span>
                     </Link>
+                  )}
+
+                  {mounted && (
+                    <div className="flex items-center justify-between px-2.5 py-2 rounded-lg">
+                      <span className="font-semibold text-foreground">Appearance</span>
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={resolvedTheme === "dark"}
+                        aria-label="Toggle theme"
+                        onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
+                        className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition-colors duration-300 cursor-pointer ${
+                          resolvedTheme === "dark"
+                            ? "bg-slate-800 border border-slate-700 shadow-[inset_0_2px_4px_rgba(0,0,0,0.65)]"
+                            : "bg-slate-200/90 border border-slate-300/80 shadow-[inset_0_2px_4px_rgba(15,23,42,0.16)]"
+                        }`}
+                      >
+                        <span
+                          className={`inline-block h-4.5 w-4.5 rounded-full transition-transform duration-300 ${
+                            resolvedTheme === "dark"
+                              ? "translate-x-5 bg-gradient-to-br from-slate-500 to-slate-700 shadow-[0_2px_5px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.2)]"
+                              : "translate-x-0 bg-gradient-to-br from-white to-slate-100 shadow-[0_2px_5px_rgba(15,23,42,0.22),inset_0_1px_0_rgba(255,255,255,1)]"
+                          }`}
+                        />
+                      </button>
+                    </div>
                   )}
                 </div>
 
