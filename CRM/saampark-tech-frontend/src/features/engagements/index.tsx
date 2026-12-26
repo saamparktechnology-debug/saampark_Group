@@ -35,6 +35,7 @@ import { MyDeliverablesTab } from "./components/MyDeliverablesTab";
 import { DigitalMarketingHubView } from "./components/DigitalMarketingHubView";
 
 function isDigitalMarketingEngagement(eng: EngagementRecord): boolean {
+  if (eng.marketingMetaJson?.track === "DIGITAL_MARKETING" || eng.marketingMetaJson?.isDm === true) return true;
   if (eng.domainOrServerMeta?.isComplimentary) return false;
   const slug = (eng.service.category?.slug || "").toLowerCase();
   const catName = (eng.service.category?.name || "").toLowerCase();
@@ -438,7 +439,11 @@ export function EngagementsIndex() {
         </div>
       )}
 
-      <EngagementForm visible={createOpen} onClose={() => setCreateOpen(false)} />
+      <EngagementForm
+        visible={createOpen}
+        onClose={() => setCreateOpen(false)}
+        defaultTrack={tab === "digital-marketing" ? "digital-marketing" : "retainers"}
+      />
     </div>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Send } from "lucide-react";
 import { toast } from "sonner";
 import { AppPopup } from "@/common/components/AppPopup";
@@ -17,6 +17,7 @@ interface LogDmPostModalProps {
   clientName: string;
   deliverables: CycleDeliverableItem[];
   defaultDeliverableId?: string;
+  defaultPlatform?: string;
 }
 
 export function LogDmPostModal({
@@ -25,20 +26,29 @@ export function LogDmPostModal({
   clientName,
   deliverables,
   defaultDeliverableId,
+  defaultPlatform,
 }: LogDmPostModalProps) {
   const logMut = useLogDeliverableProgress();
   const [deliverableId, setDeliverableId] = useState(defaultDeliverableId || deliverables[0]?.id || "");
   const [postTitle, setPostTitle] = useState("");
-  const [platform, setPlatform] = useState("Meta");
+  const [platform, setPlatform] = useState(defaultPlatform || "Meta");
   const [postStatus, setPostStatus] = useState("Posted");
   const [proofUrl, setProofUrl] = useState("");
   const [contentPreview, setContentPreview] = useState("");
   const [views, setViews] = useState(0);
   const [likes, setLikes] = useState(0);
+  const [shares, setShares] = useState(0);
   const [reach, setReach] = useState(0);
   const [leads, setLeads] = useState(0);
   const [remarks, setRemarks] = useState("");
   const [proofFiles, setProofFiles] = useState<File[]>([]);
+
+  useEffect(() => {
+    if (open) {
+      if (defaultPlatform) setPlatform(defaultPlatform);
+      if (defaultDeliverableId) setDeliverableId(defaultDeliverableId);
+    }
+  }, [open, defaultPlatform, defaultDeliverableId]);
 
   const selectedId = deliverableId || deliverables[0]?.id || "";
 
@@ -65,6 +75,7 @@ export function LogDmPostModal({
         contentPreview: contentPreview.trim() || undefined,
         views: Number(views || 0),
         likes: Number(likes || 0),
+        shares: Number(shares || 0),
         reach: Number(reach || 0),
         leads: Number(leads || 0),
       });
@@ -168,7 +179,7 @@ export function LogDmPostModal({
           </div>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3 rounded-sm border border-border bg-muted/20">
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 p-3 rounded-sm border border-border bg-muted/20">
           <div>
             <Label>Views</Label>
             <Input type="number" min={0} value={views} onChange={(e) => setViews(Number(e.target.value || 0))} />
@@ -176,6 +187,10 @@ export function LogDmPostModal({
           <div>
             <Label>Likes</Label>
             <Input type="number" min={0} value={likes} onChange={(e) => setLikes(Number(e.target.value || 0))} />
+          </div>
+          <div>
+            <Label>Shares</Label>
+            <Input type="number" min={0} value={shares} onChange={(e) => setShares(Number(e.target.value || 0))} />
           </div>
           <div>
             <Label>Reach</Label>

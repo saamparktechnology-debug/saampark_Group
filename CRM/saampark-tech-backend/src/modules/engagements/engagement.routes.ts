@@ -59,6 +59,7 @@ router.post("/", requireAdminOrSuperAdmin, validateBody(z.object({
     assignedToUserId: z.string().uuid().optional().nullable(),
     assignedTeamId: z.string().uuid().optional().nullable(),
   })).optional(),
+  marketingMetaJson: z.record(z.unknown()).optional(),
   commissions: z.array(z.object({
     userId: z.string().uuid(),
     roleLabel: z.string().min(2),
@@ -159,9 +160,17 @@ router.patch("/:id/domain-server-meta", requireAdminOrSuperAdmin, validateBody(z
 
 // Update Digital Marketing Metadata (platforms, leads, stage, adSpendBudget, specialNote)
 router.patch("/:id/marketing-meta", requirePermission("SUBSCRIPTIONS", "canEdit"), validateBody(z.object({
+  track: z.string().optional(),
   stage: z.enum(["PENDING", "ACTION", "COMPLETED"]).optional(),
   platforms: z.array(z.string()).optional(),
   adSpendBudget: z.coerce.number().min(0).optional(),
+  targetLocations: z.string().optional().nullable(),
+  socialLinks: z.object({
+    facebook: z.string().optional().nullable(),
+    instagram: z.string().optional().nullable(),
+    youtube: z.string().optional().nullable(),
+    googleBusiness: z.string().optional().nullable(),
+  }).optional(),
   specialNote: z.string().optional().nullable(),
   marketingLeads: z.array(z.object({
     id: z.string(),

@@ -25,7 +25,15 @@ interface CommitmentDraft {
   instructions: string;
 }
 
-export function EngagementForm({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+export function EngagementForm({
+  visible,
+  onClose,
+  defaultTrack = "retainers",
+}: {
+  visible: boolean;
+  onClose: () => void;
+  defaultTrack?: "digital-marketing" | "retainers";
+}) {
   const activeBranchId = useTenantStore((s) => s.activeBranchId);
   const createMut = useCreateEngagement();
   const { data: services = [] } = useServicesList();
@@ -65,10 +73,28 @@ export function EngagementForm({ visible, onClose }: { visible: boolean; onClose
   const [commUserId, setCommUserId] = useState("");
   const [commRate, setCommRate] = useState(5);
   const [commitments, setCommitments] = useState<CommitmentDraft[]>([]);
+  const [isDmMode, setIsDmMode] = useState(defaultTrack === "digital-marketing");
+  const [platforms, setPlatforms] = useState<string[]>(["Facebook", "Instagram", "YouTube", "Meta Ads"]);
+  const [fbUrl, setFbUrl] = useState("");
+  const [igUrl, setIgUrl] = useState("");
+  const [ytUrl, setYtUrl] = useState("");
+  const [targetLocations, setTargetLocations] = useState("");
+  const [adSpendBudget, setAdSpendBudget] = useState(0);
 
   useEffect(() => {
-    if (visible && !branchId) setBranchId(activeBranchId || branches[0]?.id || "");
-  }, [visible, activeBranchId, branches, branchId]);
+    if (visible) {
+      setIsDmMode(defaultTrack === "digital-marketing");
+      if (!branchId) setBranchId(activeBranchId || branches[0]?.id || "");
+      if (defaultTrack === "digital-marketing" && !serviceId && services.length > 0) {
+        const dmSrv = services.find(
+          (s) =>
+            (s.category?.slug || "").toLowerCase() === "digital-marketing" ||
+            /digital\s*marketing|social\s*media|smm|seo/i.test(s.name)
+        );
+        if (dmSrv) setServiceId(dmSrv.id);
+      }
+    }
+  }, [visible, defaultTrack, activeBranchId, branches, branchId, serviceId, services]);
 
   const selectedService = services.find((s) => s.id === serviceId);
   const planOptions = (selectedService?.plans ?? []).map((p) => ({
@@ -157,6 +183,23 @@ export function EngagementForm({ visible, onClose }: { visible: boolean; onClose
         defaultAssignedUserId: assignedUserId || null,
         defaultAssignedTeamId: assignedTeamId || null,
         ...(validCommitments.length > 0 ? { deliverablesOverride: validCommitments } : {}),
+        ...(isDmMode
+          ? {
+              marketingMetaJson: {
+                track: "DIGITAL_MARKETING",
+                isDm: true,
+                stage: "PENDING",
+                platforms,
+                targetLocations: targetLocations.trim() || null,
+                adSpendBudget: Number(adSpendBudget || 0),
+                socialLinks: {
+                  facebook: fbUrl.trim() || null,
+                  instagram: igUrl.trim() || null,
+                  youtube: ytUrl.trim() || null,
+                },
+              },
+            }
+          : {}),
         commissions: commUserId
           ? [{ userId: commUserId, roleLabel: "Marketing Monitor", payoutType: "PERCENTAGE", rateValue: commRate }]
           : undefined,
@@ -209,6 +252,56 @@ export function EngagementForm({ visible, onClose }: { visible: boolean; onClose
         </div>
 
         {/* Step 2: Plan Deliverable Commitments Blueprint */}
+        {isDmMode && (
+          <div className="p-3 rounded-sm border border-primary/30 bg-primary/5 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-extrabold text-primary">
+                Digital Marketing Channels, Social Links &amp; CRM2 Quota Preset
+              </span>
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                onClick={() =>
+                  setCommitments([
+                    { key: `dm-poster-${Date.now()}`, taskMasterId: "", title: "Graphic Posters & Creatives", targetCount: 15, unitLabel: "Posters", assignedToUserId: "", instructions: "" },
+                    { key: `dm-reel-${Date.now()}`, taskMasterId: "", title: "Instagram / YouTube Reels", targetCount: 6, unitLabel: "Reels", assignedToUserId: "", instructions: "" },
+                    { key: `dm-model-${Date.now()}`, taskMasterId: "", title: "Real Model Video Shoot", targetCount: 2, unitLabel: "Videos", assignedToUserId: "", instructions: "" },
+                  ])
+                }
+              >
+                + Load DM Quotas (Posters / Reels / Model Shoot)
+              </Button>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {["Facebook", "Instagram", "YouTube", "Meta Ads", "Google Ads", "LinkedIn"].map((pl) => {
+                const active = platforms.includes(pl);
+                return (
+                  <button
+                    key={pl}
+                    type="button"
+                    onClick={() =>
+                      setPlatforms((prev) => (active ? prev.filter((x) => x !== pl) : [...prev, pl]))
+                    }
+                    className={`px-2.5 py-1 rounded-full text-[11px] font-bold border transition ${
+                      active ? "bg-primary text-white border-primary" : "bg-background text-muted-foreground border-border"
+                    }`}
+                  >
+                    {pl}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <div><Label>Facebook Page URL</Label><Input value={fbUrl} onChange={(e) => setFbUrl(e.target.value)} placeholder="https://facebook.com/..." /></div>
+              <div><Label>Instagram Handle / URL</Label><Input value={igUrl} onChange={(e) => setIgUrl(e.target.value)} placeholder="https://instagram.com/..." /></div>
+              <div><Label>YouTube Channel URL</Label><Input value={ytUrl} onChange={(e) => setYtUrl(e.target.value)} placeholder="https://youtube.com/@..." /></div>
+              <div className="sm:col-span-2"><Label>Target Locations</Label><Input value={targetLocations} onChange={(e) => setTargetLocations(e.target.value)} placeholder="e.g. Kolkata, Midnapore, West Bengal" /></div>
+              <div><Label>Monthly Ad Spend Budget (₹)</Label><Input type="number" min={0} value={adSpendBudget} onChange={(e) => setAdSpendBudget(Number(e.target.value || 0))} /></div>
+            </div>
+          </div>
+        )}
+
         <SectionHeading
           title={`2. Monthly Deliverable Commitments Per Cycle (${commitments.length})`}
           right={

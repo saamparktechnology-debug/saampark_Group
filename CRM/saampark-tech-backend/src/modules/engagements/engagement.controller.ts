@@ -69,6 +69,8 @@ export const listAll = asyncHandler(async (req, res) => {
   });
 
   const isDm = (eng: (typeof allRows)[number]) => {
+    const dmMeta = eng.marketingMetaJson && typeof eng.marketingMetaJson === "object" ? (eng.marketingMetaJson as Record<string, unknown>) : null;
+    if (dmMeta?.track === "DIGITAL_MARKETING" || dmMeta?.isDm === true) return true;
     const meta = eng.domainOrServerMeta && typeof eng.domainOrServerMeta === "object" ? (eng.domainOrServerMeta as Record<string, unknown>) : null;
     if (meta?.isComplimentary === true) return false;
     const slug = (eng.service.category?.slug || "").toLowerCase();
@@ -300,6 +302,7 @@ export const create = asyncHandler(async (req, res) => {
         serviceEndDate,
         paymentClearTargetDate,
         domainOrServerMeta: b.domainOrServerMeta ?? undefined,
+        marketingMetaJson: b.marketingMetaJson ?? undefined,
       },
     });
 

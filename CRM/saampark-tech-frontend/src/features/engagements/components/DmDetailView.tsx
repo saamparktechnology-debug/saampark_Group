@@ -50,7 +50,14 @@ export function DmDetailView({
   const [tab, setTab] = useState("posts");
   const [logModalOpen, setLogModalOpen] = useState(false);
   const [defaultDelId, setDefaultDelId] = useState<string | undefined>(undefined);
+  const [defaultPlatform, setDefaultPlatform] = useState<string>("Meta");
   const [previewPost, setPreviewPost] = useState<DmPostViewItem | null>(null);
+  const [editingSocial, setEditingSocial] = useState(false);
+  const [fbUrl, setFbUrl] = useState("");
+  const [igUrl, setIgUrl] = useState("");
+  const [ytUrl, setYtUrl] = useState("");
+  const [gmbUrl, setGmbUrl] = useState("");
+  const [targetLoc, setTargetLoc] = useState("");
 
   // Add lead inline state
   const [leadName, setLeadName] = useState("");
@@ -285,7 +292,28 @@ export function DmDetailView({
       />
 
       {tab === "posts" && (
-        <div className="card-3d p-4">
+        <div className="card-3d p-4 space-y-3">
+          {canEdit && allDeliverables.length > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-border">
+              <span className="text-xs font-extrabold text-muted-foreground uppercase">Quick Platform Upload / Log:</span>
+              <div className="flex flex-wrap gap-1.5">
+                {["Facebook", "Instagram", "YouTube", "Meta", "LinkedIn"].map((pl) => (
+                  <Button
+                    key={pl}
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => {
+                      setDefaultDelId(allDeliverables[0]?.id);
+                      setDefaultPlatform(pl);
+                      setLogModalOpen(true);
+                    }}
+                  >
+                    <Plus size={12} /> {pl} Post / Upload
+                  </Button>
+                ))}
+              </div>
+            </div>
+          )}
           {allPosts.length === 0 ? (
             <div className="py-10 text-center space-y-2">
               <Sparkles size={24} className="mx-auto text-muted-foreground" />
@@ -401,21 +429,103 @@ export function DmDetailView({
       )}
 
       {tab === "overview" && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <div className="card-3d p-4 space-y-2 text-xs">
-            <div className="text-xs font-extrabold uppercase text-primary">Retainer &amp; Lifecycle Timeline</div>
-            <div className="flex justify-between"><span className="text-muted-foreground">Engagement Code:</span><b className="font-mono">{eng.engagementCode}</b></div>
-            <div className="flex justify-between"><span className="text-muted-foreground">Contract Value:</span><b className="font-mono">₹{Number(eng.totalContractValue || 0).toLocaleString("en-IN")}</b></div>
-            <div className="flex justify-between"><span className="text-muted-foreground">Planned Start:</span><b className="font-mono">{String(eng.serviceStartDate).slice(0, 10)}</b></div>
-            <div className="flex justify-between"><span className="text-muted-foreground">1st Post Published:</span><b className="font-mono">{firstPostDate ? String(firstPostDate).slice(0, 10) : "Awaiting 1st Post"}</b></div>
-            <div className="flex justify-between"><span className="text-muted-foreground">Retainer Expiry:</span><b className="font-mono">{expiryDate ? String(expiryDate).slice(0, 10) : "—"}</b></div>
+        <div className="space-y-3">
+          <div className="card-3d p-4 space-y-3 text-xs">
+            <div className="flex items-center justify-between">
+              <div className="text-xs font-extrabold uppercase text-primary">Social Media Channels &amp; Target Scope (FB / IG / YT / GMB)</div>
+              {canEdit && (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => {
+                    if (!editingSocial) {
+                      setFbUrl(meta.socialLinks?.facebook || "");
+                      setIgUrl(meta.socialLinks?.instagram || "");
+                      setYtUrl(meta.socialLinks?.youtube || "");
+                      setGmbUrl(meta.socialLinks?.googleBusiness || "");
+                      setTargetLoc(meta.targetLocations || "");
+                    }
+                    setEditingSocial((v) => !v);
+                  }}
+                >
+                  {editingSocial ? "Cancel" : "Edit Links"}
+                </Button>
+              )}
+            </div>
+            {editingSocial ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div><span className="text-[11px] font-bold">Facebook Page URL</span><Input value={fbUrl} onChange={(e) => setFbUrl(e.target.value)} placeholder="https://facebook.com/..." /></div>
+                <div><span className="text-[11px] font-bold">Instagram URL</span><Input value={igUrl} onChange={(e) => setIgUrl(e.target.value)} placeholder="https://instagram.com/..." /></div>
+                <div><span className="text-[11px] font-bold">YouTube Channel URL</span><Input value={ytUrl} onChange={(e) => setYtUrl(e.target.value)} placeholder="https://youtube.com/@..." /></div>
+                <div><span className="text-[11px] font-bold">Google Business URL</span><Input value={gmbUrl} onChange={(e) => setGmbUrl(e.target.value)} placeholder="https://g.page/..." /></div>
+                <div className="sm:col-span-2"><span className="text-[11px] font-bold">Target Locations</span><Input value={targetLoc} onChange={(e) => setTargetLoc(e.target.value)} placeholder="Kolkata, West Bengal..." /></div>
+                <div className="sm:col-span-2 flex justify-end">
+                  <Button
+                    size="sm"
+                    isLoading={updateMetaMut.isPending}
+                    onClick={async () => {
+                      await updateMetaMut.mutateAsync({
+                        id: eng.id,
+                        targetLocations: targetLoc || null,
+                        socialLinks: {
+                          facebook: fbUrl || null,
+                          instagram: igUrl || null,
+                          youtube: ytUrl || null,
+                          googleBusiness: gmbUrl || null,
+                        },
+                      });
+                      setEditingSocial(false);
+                      toast.success("Social channel links saved");
+                    }}
+                  >
+                    Save Channels
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                {[
+                  { label: "Facebook", url: meta.socialLinks?.facebook },
+                  { label: "Instagram", url: meta.socialLinks?.instagram },
+                  { label: "YouTube", url: meta.socialLinks?.youtube },
+                  { label: "Google Business", url: meta.socialLinks?.googleBusiness },
+                ].map((ch) => (
+                  <div key={ch.label} className="p-2.5 rounded-sm border border-border bg-muted/20">
+                    <div className="text-[10px] font-bold uppercase text-muted-foreground">{ch.label}</div>
+                    {ch.url ? (
+                      <a href={ch.url} target="_blank" rel="noreferrer" className="text-primary font-bold hover:underline inline-flex items-center gap-1 mt-0.5 truncate max-w-full">
+                        Open Link <ExternalLink size={11} />
+                      </a>
+                    ) : (
+                      <div className="text-muted-foreground mt-0.5">Not linked</div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+            {meta.targetLocations && (
+              <div className="text-[11px] text-muted-foreground">
+                <b className="text-foreground">Target Locations:</b> {meta.targetLocations}
+              </div>
+            )}
           </div>
-          <div className="card-3d p-4 space-y-2 text-xs">
-            <div className="text-xs font-extrabold uppercase text-primary">Client &amp; Billing Summary</div>
-            <div className="flex justify-between"><span className="text-muted-foreground">Client:</span><b>{eng.client.companyName}</b></div>
-            <div className="flex justify-between"><span className="text-muted-foreground">Email:</span><b>{eng.client.email || "—"}</b></div>
-            <div className="flex justify-between"><span className="text-muted-foreground">Phone:</span><b>{eng.client.phone || "—"}</b></div>
-            <div className="flex justify-between"><span className="text-muted-foreground">Installments Paid:</span><b>{eng.installments.filter((i) => i.status === "PAID").length} / {eng.installments.length}</b></div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div className="card-3d p-4 space-y-2 text-xs">
+              <div className="text-xs font-extrabold uppercase text-primary">Retainer &amp; Lifecycle Timeline</div>
+              <div className="flex justify-between"><span className="text-muted-foreground">Engagement Code:</span><b className="font-mono">{eng.engagementCode}</b></div>
+              <div className="flex justify-between"><span className="text-muted-foreground">Contract Value:</span><b className="font-mono">₹{Number(eng.totalContractValue || 0).toLocaleString("en-IN")}</b></div>
+              <div className="flex justify-between"><span className="text-muted-foreground">Planned Start:</span><b className="font-mono">{String(eng.serviceStartDate).slice(0, 10)}</b></div>
+              <div className="flex justify-between"><span className="text-muted-foreground">1st Post Published:</span><b className="font-mono">{firstPostDate ? String(firstPostDate).slice(0, 10) : "Awaiting 1st Post"}</b></div>
+              <div className="flex justify-between"><span className="text-muted-foreground">Retainer Expiry:</span><b className="font-mono">{expiryDate ? String(expiryDate).slice(0, 10) : "—"}</b></div>
+            </div>
+            <div className="card-3d p-4 space-y-2 text-xs">
+              <div className="text-xs font-extrabold uppercase text-primary">Client &amp; Billing Summary</div>
+              <div className="flex justify-between"><span className="text-muted-foreground">Client:</span><b>{eng.client.companyName}</b></div>
+              <div className="flex justify-between"><span className="text-muted-foreground">Email:</span><b>{eng.client.email || "—"}</b></div>
+              <div className="flex justify-between"><span className="text-muted-foreground">Phone:</span><b>{eng.client.phone || "—"}</b></div>
+              <div className="flex justify-between"><span className="text-muted-foreground">Installments Paid:</span><b>{eng.installments.filter((i) => i.status === "PAID").length} / {eng.installments.length}</b></div>
+            </div>
           </div>
         </div>
       )}
@@ -426,6 +536,7 @@ export function DmDetailView({
         clientName={eng.client.companyName}
         deliverables={allDeliverables}
         defaultDeliverableId={defaultDelId}
+        defaultPlatform={defaultPlatform}
       />
       <CreativePreviewModal item={previewPost} onClose={() => setPreviewPost(null)} />
     </div>

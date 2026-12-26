@@ -36,11 +36,20 @@ export interface MarketingLeadItem {
 }
 
 export interface MarketingMeta {
+  track?: string;
+  isDm?: boolean;
   stage?: "PENDING" | "ACTION" | "COMPLETED";
   firstPostDate?: string;
   retainerExpiryDate?: string;
   platforms?: string[];
   adSpendBudget?: number;
+  targetLocations?: string | null;
+  socialLinks?: {
+    facebook?: string | null;
+    instagram?: string | null;
+    youtube?: string | null;
+    googleBusiness?: string | null;
+  };
   specialNote?: string | null;
   totalViews?: number;
   totalLikes?: number;
