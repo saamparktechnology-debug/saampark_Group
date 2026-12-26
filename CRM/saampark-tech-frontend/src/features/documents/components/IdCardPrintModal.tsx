@@ -301,14 +301,13 @@ function buildIdCardPrintHtml(card: IdCardDetail): string {
         ${photoSrc ? `<img src="${escapeHtml(photoSrc)}" />` : `<div class="photo-fb">${escapeHtml(initials)}</div>`}
       </div>
       <div class="f-name">${escapeHtml(card.employee.user.fullName)}</div>
-      <div class="f-pill">${escapeHtml(card.designationLabel)}</div>
+      <div class="f-pill">${escapeHtml(dept || card.designationLabel)}</div>
       <div class="f-grid">
         <div>${escapeHtml(card.employee.employeeCode)}</div>
         <div>${escapeHtml(phone)}</div>
         <div style="text-transform:uppercase;font-weight:800;">${escapeHtml(card.designationLabel)}</div>
       </div>
       ${t.showQrCode ? `<div class="f-qr"><img src="${card.qrDataUrl}" /></div>` : ""}
-      ${(dept || blood || valid || t.frontCustom.length > 0) ? `<div class="f-meta">${dept ? `<span class="f-chip" style="color:#3730a3;">${escapeHtml(dept)}</span>` : ""}${blood ? `<span class="f-chip" style="color:#be123c;">Blood: ${escapeHtml(blood)}</span>` : ""}${valid ? `<span class="f-chip">Valid: ${escapeHtml(valid)}</span>` : ""}${t.frontCustom.slice(0, 2).map((cf) => `<span class="f-chip">${escapeHtml(cf.label)}: ${escapeHtml(cf.value)}</span>`).join("")}</div>` : ""}
     </div>
 
     <div class="card back">
@@ -327,6 +326,14 @@ function buildIdCardPrintHtml(card: IdCardDetail): string {
         <div class="b-val-row"><div class="b-dot" style="background:#059669;">★</div><div><b>Our Values —</b><br/>Integrity | Innovation | Growth | Customer Success</div></div>
       </div>
       <div class="b-guide">
+        <div style="background:#f8fafc;border:0.5px solid #e4e4e7;border-radius:1.5mm;padding:1.2mm 1.8mm;margin-bottom:1.2mm;display:grid;grid-template-columns:1fr 1fr;gap:0.6mm 2mm;font-size:4.4pt;">
+          <div><span style="color:#71717a;">ID No:</span> <b>${escapeHtml(card.employee.employeeCode)}</b></div>
+          <div><span style="color:#71717a;">Ph:</span> <b>${escapeHtml(phone)}</b></div>
+          <div><span style="color:#71717a;">Desig:</span> <b>${escapeHtml(card.designationLabel)}</b></div>
+          ${dept ? `<div><span style="color:#71717a;">Dept:</span> <b>${escapeHtml(dept)}</b></div>` : ""}
+          ${blood ? `<div><span style="color:#71717a;">Blood:</span> <b style="color:#be123c;">${escapeHtml(blood)}</b></div>` : ""}
+          ${valid ? `<div><span style="color:#71717a;">Expiry:</span> <b>${escapeHtml(valid)}</b></div>` : ""}
+        </div>
         <div class="b-tab">Employee Guidelines</div>
         <div class="b-box">
           <div>✓ Carry this ID card at all times within office premises.</div>

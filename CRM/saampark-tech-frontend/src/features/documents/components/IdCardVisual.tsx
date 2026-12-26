@@ -75,20 +75,6 @@ export function IdCardFrontVisual({
   const dept = data.showDepartment && data.departmentLabel?.trim() ? data.departmentLabel.trim() : "";
   const blood = data.showBloodGroup && data.bloodGroup?.trim() ? data.bloodGroup.trim() : "";
   const valid = data.showValidUntil && data.validUntil ? formatShortDate(data.validUntil) : "";
-  const defaultOrgNames = [
-    "SAAMPARK GROUP",
-    "SAAMPARK",
-    "SAAMPARK TECHNOLOGY & RESEARCH PRIVATE LIMITED",
-    "SAAMPARK TECHNOLOGY & RESEARCH PVT LTD",
-    "SAAMPARK TECHNOLOGY & RESEARCH PVT. LTD.",
-  ];
-  const isCustomOrg = Boolean(data.headerTitle.trim() && !defaultOrgNames.includes(data.headerTitle.trim().toUpperCase()));
-  const isCustomSub = Boolean(
-    data.headerSubtitle.trim() &&
-      !["OFFICIAL IDENTITY CARD", "TECHNOLOGY & RESEARCH PRIVATE LIMITED"].includes(data.headerSubtitle.trim().toUpperCase())
-  );
-  const isCustomLogo = Boolean(data.customLogoUrl && !data.customLogoUrl.includes("saampark-logo.png"));
-  const hasCustomHeader = isCustomOrg || isCustomSub || isCustomLogo;
   const logoSrc = data.customLogoUrl ? resolveUploadUrl(data.customLogoUrl) : "/saampark-logo.png";
   const photoSrc = data.photoUrl ? resolveUploadUrl(data.photoUrl) : "";
   const initials = (data.fullName || "SA").slice(0, 2).toUpperCase();
@@ -213,7 +199,7 @@ export function IdCardFrontVisual({
     );
   }
 
-  // PORTRAIT (CRM2 Graphic Canvas + Full Studio Customizations)
+  // PORTRAIT (Clean CRM2 Graphic Canvas — no top overlay box, no bottom QR overlap)
   const wClass = compact ? "w-[290px] h-[435px]" : "w-[310px] h-[465px]";
   return (
     <div
@@ -225,21 +211,6 @@ export function IdCardFrontVisual({
         backgroundRepeat: "no-repeat",
       }}
     >
-      {/* Custom Logo / Header Overlay only when customized, fully opaque white so template header never peeks through */}
-      {hasCustomHeader && (
-        <div className="absolute top-0 left-0 right-0 h-[18.2%] bg-white px-4 pt-2 pb-1 flex items-center gap-2.5 border-b border-zinc-100">
-          <img src={logoSrc} alt="Logo" className="w-8 h-8 object-contain shrink-0" />
-          <div className="min-w-0 leading-tight">
-            <div className="text-[9.5px] font-black uppercase truncate" style={{ color: accent }}>
-              {data.headerTitle || "SAAMPARK"}
-            </div>
-            <div className="text-[6.5px] font-bold text-zinc-500 uppercase tracking-wider truncate">
-              {data.headerSubtitle || "OFFICIAL IDENTITY CARD"}
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* Circular Photo */}
       <div
         className="absolute left-1/2 -translate-x-1/2 rounded-full overflow-hidden border-[3px] border-white shadow-md bg-white"
@@ -257,14 +228,14 @@ export function IdCardFrontVisual({
       {/* Employee Name */}
       <div
         className="absolute left-0 right-0 text-center px-4 flex items-center justify-center"
-        style={{ top: "51.2%", height: "4%" }}
+        style={{ top: "51.0%", height: "4%" }}
       >
-        <h3 className="text-[12.5px] font-black text-[#0B1B36] tracking-tight uppercase truncate">
+        <h3 className="text-[11.5px] font-black text-[#0B1B36] tracking-tight uppercase truncate">
           {data.fullName}
         </h3>
       </div>
 
-      {/* Designation Pill (respects Theme Accent Color when changed) */}
+      {/* Green Pill = Department (falls back to Designation if Department empty) */}
       <div
         className="absolute left-1/2 -translate-x-1/2 flex items-center justify-center pointer-events-none rounded-full"
         style={{
@@ -274,54 +245,22 @@ export function IdCardFrontVisual({
           backgroundColor: isDefaultNavy ? "transparent" : accent,
         }}
       >
-        <span className="text-white font-extrabold text-[8px] uppercase tracking-wider truncate px-2">
-          {data.designationLabel || "EMPLOYEE DESIGNATION"}
+        <span className="text-white font-extrabold text-[7.5px] uppercase tracking-wider truncate px-2">
+          {dept || data.designationLabel || "DEPARTMENT"}
         </span>
       </div>
 
-      {/* Primary 3-Row Info Grid */}
+      {/* Primary 3-Row Info Grid (ID No, Phone, Designation) */}
       <div
         className="absolute pointer-events-none flex flex-col justify-between"
         style={{ left: "44.5%", top: "61.0%", width: "50%", height: "10.0%" }}
       >
-        <div className="text-[9px] font-bold text-[#0B1B36] truncate leading-none">{data.employeeCode}</div>
-        <div className="text-[9px] font-bold text-[#0B1B36] truncate leading-none">{data.phone || "—"}</div>
-        <div className="text-[8.5px] font-extrabold text-[#0B1B36] uppercase truncate leading-none">
+        <div className="text-[8.5px] font-bold text-[#0B1B36] truncate leading-none">{data.employeeCode}</div>
+        <div className="text-[8.5px] font-bold text-[#0B1B36] truncate leading-none">{data.phone || "—"}</div>
+        <div className="text-[8px] font-extrabold text-[#0B1B36] uppercase truncate leading-none">
           {data.designationLabel || "DESIGNATION"}
         </div>
       </div>
-
-      {/* Optional Metadata Chips (opaque white pill over SCAN FOR CONTACT area so no text collides) */}
-      {(dept || blood || valid || frontCustom.length > 0) && (
-        <div
-          className="absolute left-[14%] right-[14%] bg-white rounded-md py-0.5 px-1 flex flex-wrap items-center justify-center gap-1 shadow-2xs"
-          style={{ top: data.showQrCode ? "84.6%" : "74.5%" }}
-        >
-          {dept && (
-            <span className="px-1.5 py-0.5 rounded bg-indigo-50 border border-indigo-200 text-indigo-800 text-[6px] font-extrabold uppercase truncate max-w-[110px]">
-              {dept}
-            </span>
-          )}
-          {blood && (
-            <span className="px-1.5 py-0.5 rounded bg-rose-50 border border-rose-200 text-rose-700 text-[6px] font-extrabold">
-              Blood: {blood}
-            </span>
-          )}
-          {valid && (
-            <span className="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-[#0B1B36] text-[6px] font-bold">
-              Valid: {valid}
-            </span>
-          )}
-          {frontCustom.slice(0, 2).map((cf, i) => (
-            <span
-              key={i}
-              className="px-1.5 py-0.5 rounded bg-blue-50 border border-blue-200 text-[#0B1B36] text-[6px] font-bold truncate max-w-[110px]"
-            >
-              {cf.label}: {cf.value}
-            </span>
-          ))}
-        </div>
-      )}
 
       {/* QR Code */}
       {data.showQrCode && (
@@ -336,16 +275,6 @@ export function IdCardFrontVisual({
           )}
         </div>
       )}
-
-      {/* Footer Strip Note if customized */}
-      {data.footerNote &&
-        data.footerNote.trim().toUpperCase() !== "VERIFIED STAFF • AUTHORIZED PERSONNEL" && (
-          <div className="absolute bottom-[1.5%] left-[6%] right-[6%] text-center">
-            <span className="inline-block px-2 py-0.5 rounded-full bg-black/55 text-white text-[6px] font-bold tracking-wider uppercase truncate max-w-full">
-              {data.footerNote}
-            </span>
-          </div>
-        )}
     </div>
   );
 }
@@ -362,6 +291,9 @@ export function IdCardBackVisual({
   const logoSrc = data.customLogoUrl ? resolveUploadUrl(data.customLogoUrl) : "/saampark-logo.png";
   const sigSrc = data.signatureImageUrl ? resolveUploadUrl(data.signatureImageUrl) : "";
   const backCustom = data.customFields.filter((f) => f.side === "BACK" && (f.label.trim() || f.value.trim()));
+  const dept = data.showDepartment && data.departmentLabel?.trim() ? data.departmentLabel.trim() : "";
+  const blood = data.showBloodGroup && data.bloodGroup?.trim() ? data.bloodGroup.trim() : "";
+  const valid = data.showValidUntil && data.validUntil ? formatShortDate(data.validUntil) : "";
 
   if (isHorizontal) {
     const wClass = compact ? "w-[356px] h-[224px]" : "w-[420px] h-[265px]";
@@ -511,6 +443,14 @@ export function IdCardBackVisual({
       </div>
 
       <div className="px-4 shrink-0">
+        <div className="bg-slate-50 border border-zinc-200 rounded-lg px-2 py-1.5 mb-1.5 grid grid-cols-2 gap-x-2 gap-y-0.5 text-[5.8px]">
+          <div className="truncate"><span className="text-zinc-500">ID No:</span> <strong className="text-[#0B1B36]">{data.employeeCode}</strong></div>
+          <div className="truncate"><span className="text-zinc-500">Ph:</span> <strong className="text-[#0B1B36]">{data.phone || "—"}</strong></div>
+          <div className="truncate"><span className="text-zinc-500">Desig:</span> <strong className="text-[#0B1B36] uppercase">{data.designationLabel || "—"}</strong></div>
+          {dept && <div className="truncate"><span className="text-zinc-500">Dept:</span> <strong className="text-[#0B1B36] uppercase">{dept}</strong></div>}
+          {blood && <div className="truncate"><span className="text-zinc-500">Blood:</span> <strong className="text-rose-600">{blood}</strong></div>}
+          {valid && <div className="truncate"><span className="text-zinc-500">Expiry:</span> <strong className="text-[#0B1B36]">{valid}</strong></div>}
+        </div>
         <div
           className="inline-flex items-center gap-1 px-2 py-0.5 rounded-t-md text-white text-[6.5px] font-black uppercase tracking-wider"
           style={{ backgroundColor: accent }}
