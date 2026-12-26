@@ -153,6 +153,7 @@ export function TasksIndex() {
       invalidateAll();
       toast.success("Task status updated");
     },
+    onError: (e) => toast.error(e instanceof Error ? e.message : "Could not update task status"),
     onSettled: () => setCompletingId(null),
   });
 

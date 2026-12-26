@@ -145,7 +145,7 @@ router.patch("/tasks/:id", requirePermission("TASKS", "canEdit"), validateBody(z
   dueDate: z.string().optional().nullable(),
 })), projectController.updateTasks);
 
-router.patch("/tasks/:id/status", requirePermission("TASKS", "canEdit"), validateBody(z.object({ status: z.nativeEnum(TaskStatus) })), projectController.updateTasksStatus);
+router.patch("/tasks/:id/status", requirePermission("TASKS", "canView"), validateBody(z.object({ status: z.nativeEnum(TaskStatus) })), projectController.updateTasksStatus);
 
 router.delete("/tasks/:id", requirePermission("TASKS", "canDelete"), projectController.deleteTasks);
 

@@ -568,7 +568,7 @@ export async function getUnifiedTasksFeed(
       isLocked: false,
       progressLabel: `${p.progressPercent}%`,
       href: `/projects/${p.id}`,
-      assignee: p.assignments[0]?.user ?? null,
+      assignee: (targetUserId ? p.assignments.find((a) => a.user?.id === targetUserId)?.user : null) ?? p.assignments[0]?.user ?? null,
       canQuickComplete: false,
     });
   }
