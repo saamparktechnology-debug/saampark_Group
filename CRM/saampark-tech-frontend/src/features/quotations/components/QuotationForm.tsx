@@ -1,10 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery } from "@tanstack/react-query";
-import { Plus } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
+import { SearchableSelect } from "@/common/components/SearchableSelect";
+import { INDIAN_STATE_OPTIONS } from "@/common/constants/indianStates";
 import { toast } from "sonner";
 import { apiClient } from "@/common/utility/apiClient";
 import { AppPopup } from "@/common/components/AppPopup";
@@ -30,6 +32,31 @@ export function QuotationForm({ visible, editId, fromInvoiceId, onClose }: { vis
   const createMut = useCreateQuotation();
   const updateMut = useUpdateQuotation();
   const { data: editDetail } = useQuotationById(visible && editId ? editId : null);
+
+  const [useCustomClient, setUseCustomClient] = useState(false);
+  const [customClient, setCustomClient] = useState({
+    companyName: "",
+    primaryContact: "",
+    designation: "",
+    phone: "",
+    email: "",
+    address: "",
+    city: "",
+    state: "West Bengal",
+    pincode: "",
+    gstin: "",
+  });
+  const [expectedDays, setExpectedDays] = useState("15 Working Days");
+  const [deadlineDate, setDeadlineDate] = useState("");
+  const [thingsProvideText, setThingsProvideText] = useState(
+    "Complete Source Code & Live Deployment\nSSL Certificate & Basic Server Setup\n1-Year Free Technical Support & Bug Fixes\nAdmin Training & User Documentation"
+  );
+  const [thingsNeedText, setThingsNeedText] = useState(
+    "Company Logo & Brand Guidelines\nDomain & Hosting / Cloud Credentials\nBusiness Content, Photos & Service List\n50% Advance Payment Confirmation"
+  );
+  const [modules, setModules] = useState<Array<{ title: string; details: string }>>([
+    { title: "Core UI/UX & Responsive Frontend", details: "Mobile-first responsive screens, brand theme, dashboard & navigation." },
+  ]);
   const { data: sourceInvoices = [] } = useQuery({
     queryKey: ["erp-invoices-for-quote"],
     enabled: visible && !editId,
@@ -138,8 +165,17 @@ export function QuotationForm({ visible, editId, fromInvoiceId, onClose }: { vis
         discountType?: "FLAT" | "PERCENTAGE";
         discountValue?: number | string;
         termsNotes?: string | null;
+        proposalMetaJson?: {
+          customClient?: typeof customClient | null;
+          expectedDays?: string;
+          deadlineDate?: string;
+          thingsWeProvide?: string[];
+          thingsWeNeed?: string[];
+          modules?: Array<{ title: string; details: string }>;
+          featureDetails?: string[];
+        } | null;
         items: Array<{
-          serviceId: string;
+          serviceId?: string | null;
           planId?: string | null;
           description: string;
           billingCycle?: "ONE_TIME" | "MONTHLY" | "QUARTERLY" | "HALF_YEARLY" | "YEARLY";
@@ -151,6 +187,30 @@ export function QuotationForm({ visible, editId, fromInvoiceId, onClose }: { vis
           gstRate?: number | string;
         }>;
       };
+      const meta = raw.proposalMetaJson || {};
+      if (meta.customClient?.companyName) {
+        setUseCustomClient(true);
+        setCustomClient({
+          companyName: meta.customClient.companyName || "",
+          primaryContact: meta.customClient.primaryContact || "",
+          designation: meta.customClient.designation || "",
+          phone: meta.customClient.phone || "",
+          email: meta.customClient.email || "",
+          address: meta.customClient.address || "",
+          city: meta.customClient.city || "",
+          state: meta.customClient.state || "West Bengal",
+          pincode: meta.customClient.pincode || "",
+          gstin: meta.customClient.gstin || "",
+        });
+      } else {
+        setUseCustomClient(false);
+      }
+      if (meta.expectedDays !== undefined) setExpectedDays(meta.expectedDays || "");
+      if (meta.deadlineDate !== undefined) setDeadlineDate(meta.deadlineDate || "");
+      if (Array.isArray(meta.thingsWeProvide)) setThingsProvideText(meta.thingsWeProvide.join("\n"));
+      if (Array.isArray(meta.thingsWeNeed)) setThingsNeedText(meta.thingsWeNeed.join("\n"));
+      if (Array.isArray(meta.modules) && meta.modules.length > 0) setModules(meta.modules);
+
       reset({
         docType: editDetail.docType,
         billingType: editDetail.billingType,
@@ -164,10 +224,11 @@ export function QuotationForm({ visible, editId, fromInvoiceId, onClose }: { vis
         discountType: raw.discountType === "PERCENTAGE" ? "PERCENTAGE" : "FLAT",
         discountValue: Number(raw.discountValue || 0),
         termsNotes: raw.termsNotes || "",
-        items: (raw.items ?? []).map((it) => ({
-          serviceId: it.serviceId,
+        items: (raw.items ?? []).map((it, idx) => ({
+          serviceId: it.serviceId || "",
           planId: it.planId || "",
           description: it.description,
+          details: meta.featureDetails?.[idx] || "",
           billingCycle: it.billingCycle || "ONE_TIME",
           durationCycles: Math.max(1, Number(it.durationCycles || 1)),
           advanceCycles: Number(it.advanceCycles || 0),
@@ -227,11 +288,33 @@ export function QuotationForm({ visible, editId, fromInvoiceId, onClose }: { vis
 
   const onSubmit = async (values: QuotationFormValues) => {
     try {
+      const cleanLines = (txt: string) => txt.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+      const proposalMetaJson = {
+        customClient: useCustomClient && customClient.companyName.trim() ? { ...customClient, gstin: values.billingType === "NON_GST" ? "" : customClient.gstin } : null,
+        expectedDays: expectedDays.trim() || undefined,
+        deadlineDate: deadlineDate || undefined,
+        thingsWeProvide: cleanLines(thingsProvideText),
+        thingsWeNeed: cleanLines(thingsNeedText),
+        modules: modules.filter((m) => m.title.trim() || m.details.trim()),
+        featureDetails: values.items.map((it) => it.details?.trim() || ""),
+      };
+      const payloadValues = {
+        ...values,
+        clientId: useCustomClient ? null : (values.clientId || null),
+        leadId: useCustomClient ? null : (values.leadId || null),
+        proposalMetaJson,
+        items: values.items.map((it) => ({
+          ...it,
+          serviceId: it.serviceId || null,
+          planId: it.planId || null,
+          gstRate: values.billingType === "NON_GST" ? 0 : it.gstRate,
+        })),
+      };
       if (editId) {
-        await updateMut.mutateAsync({ id: editId, values });
+        await updateMut.mutateAsync({ id: editId, values: payloadValues });
         toast.success("Quotation revised & updated");
       } else {
-        const created = await createMut.mutateAsync(values);
+        const created = await createMut.mutateAsync(payloadValues);
         toast.success(
           values.invoiceId
             ? `${created.quotationNo} created & back-linked to invoice!`
@@ -336,12 +419,22 @@ export function QuotationForm({ visible, editId, fromInvoiceId, onClose }: { vis
             </div>
           )}
           <div>
-            <Label>Client (Existing)</Label>
+            <Label className="flex items-center justify-between">
+              <span>{useCustomClient ? "Custom Client Mode" : "Client (Existing)"}</span>
+              <button
+                type="button"
+                onClick={() => setUseCustomClient((v) => !v)}
+                className="text-[11px] font-bold text-primary hover:underline cursor-pointer"
+              >
+                {useCustomClient ? "Use Existing Client / Lead" : "+ Custom Client"}
+              </button>
+            </Label>
             <FormSearchableSelect
               name="clientId"
               control={control}
+              isDisabled={useCustomClient}
               options={clients.map((c) => ({ value: c.id, label: c.companyName, badge: c.clientCode }))}
-              placeholder="Search client..."
+              placeholder={useCustomClient ? "Using custom client below..." : "Search client..."}
             />
           </div>
           <div>
@@ -349,6 +442,7 @@ export function QuotationForm({ visible, editId, fromInvoiceId, onClose }: { vis
             <FormSearchableSelect
               name="leadId"
               control={control}
+              isDisabled={useCustomClient}
               options={leads.map((l) => ({ value: l.id, label: l.businessName, badge: l.leadCode }))}
               placeholder="Search lead..."
             />
@@ -356,6 +450,14 @@ export function QuotationForm({ visible, editId, fromInvoiceId, onClose }: { vis
           <div>
             <Label required>Valid Until</Label>
             <Input type="date" {...register("validUntil")} />
+          </div>
+          <div>
+            <Label>Expected Delivery (Days)</Label>
+            <Input value={expectedDays} onChange={(e) => setExpectedDays(e.target.value)} placeholder="e.g. 15 Working Days" />
+          </div>
+          <div>
+            <Label>Target Deadline (Optional)</Label>
+            <Input type="date" value={deadlineDate} onChange={(e) => setDeadlineDate(e.target.value)} />
           </div>
           <div className="grid grid-cols-2 gap-2">
             <div>
@@ -374,11 +476,56 @@ export function QuotationForm({ visible, editId, fromInvoiceId, onClose }: { vis
           </div>
         </div>
 
+        {useCustomClient && (
+          <div className="p-3.5 rounded-xl border border-blue-200 dark:border-blue-800 bg-blue-50/40 dark:bg-blue-950/20 space-y-2.5 text-xs">
+            <p className="font-extrabold text-primary">Custom Client / Prospect Details (Printed on Page 1)</p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+              <div><Label required>Company / Client Name</Label><Input value={customClient.companyName} onChange={(e) => setCustomClient((p) => ({ ...p, companyName: e.target.value }))} placeholder="Shree Ganesh Traders" /></div>
+              <div><Label>Contact Person</Label><Input value={customClient.primaryContact} onChange={(e) => setCustomClient((p) => ({ ...p, primaryContact: e.target.value }))} placeholder="Subhajit Roy" /></div>
+              <div>
+                <Label>Designation</Label>
+                <SearchableSelect
+                  value={customClient.designation}
+                  onChange={(val) => setCustomClient((p) => ({ ...p, designation: val }))}
+                  placeholder="Select designation..."
+                  options={[
+                    { value: "Proprietor", label: "Proprietor" },
+                    { value: "Founder", label: "Founder" },
+                    { value: "Managing Director", label: "Managing Director" },
+                    { value: "CEO", label: "CEO" },
+                    { value: "Director", label: "Director" },
+                    { value: "Manager", label: "Manager" },
+                    { value: "Partner", label: "Partner" },
+                    { value: "Other", label: "Other" },
+                  ]}
+                />
+              </div>
+              <div><Label>Phone / WhatsApp</Label><Input value={customClient.phone} onChange={(e) => setCustomClient((p) => ({ ...p, phone: e.target.value }))} placeholder="+91 9830012345" /></div>
+              <div><Label>Email</Label><Input type="email" value={customClient.email} onChange={(e) => setCustomClient((p) => ({ ...p, email: e.target.value }))} placeholder="client@company.com" /></div>
+              <div><Label>City</Label><Input value={customClient.city} onChange={(e) => setCustomClient((p) => ({ ...p, city: e.target.value }))} placeholder="Kolkata" /></div>
+              <div>
+                <Label>State</Label>
+                <SearchableSelect
+                  options={INDIAN_STATE_OPTIONS}
+                  value={customClient.state}
+                  onChange={(val) => setCustomClient((p) => ({ ...p, state: val }))}
+                  placeholder="Select State..."
+                  isClearable={false}
+                />
+              </div>
+              {billingType === "GST" && (
+                <div><Label>Client GSTIN</Label><Input value={customClient.gstin} onChange={(e) => setCustomClient((p) => ({ ...p, gstin: e.target.value.toUpperCase() }))} placeholder="19ABCDE1234F1Z5" maxLength={15} /></div>
+              )}
+              <div className="sm:col-span-2 lg:col-span-4"><Label>Full Address</Label><Input value={customClient.address} onChange={(e) => setCustomClient((p) => ({ ...p, address: e.target.value }))} placeholder="Building / Street / Area / Pincode" /></div>
+            </div>
+          </div>
+        )}
+
         <SectionHeading
-          title="Line Items"
+          title="Features &amp; Pricing (Page 2+)"
           right={
             <Button size="sm" variant="secondary" onClick={() => append({ ...emptyQuotationItem, gstRate: billingType === "NON_GST" ? 0 : 18 })}>
-              <Plus size={13} /> Add Item
+              <Plus size={13} /> Add Feature
             </Button>
           }
         />
@@ -387,13 +534,13 @@ export function QuotationForm({ visible, editId, fromInvoiceId, onClose }: { vis
           <table className="w-full text-xs">
             <thead className="bg-muted border-b border-border">
               <tr>
-                <th className="p-2 text-left">Service *</th>
+                <th className="p-2 text-left">Catalog (Optional)</th>
                 <th className="p-2 text-left">Plan</th>
-                <th className="p-2 text-left">Description *</th>
+                <th className="p-2 text-left">Feature Title &amp; Details *</th>
                 <th className="p-2 text-left">Cycles</th>
                 <th className="p-2 text-left">Unit Price</th>
                 <th className="p-2 text-left">Setup Fee</th>
-                <th className="p-2 text-left">GST %</th>
+                {billingType === "GST" && <th className="p-2 text-left">GST %</th>}
                 <th className="p-2 text-right">Line Total</th>
                 <th className="p-2 text-center">Del</th>
               </tr>
@@ -416,8 +563,55 @@ export function QuotationForm({ visible, editId, fromInvoiceId, onClose }: { vis
           </table>
         </div>
 
+        <SectionHeading
+          title="Project Modules &amp; Technical Breakdown (Next Page(s) After Features)"
+          right={
+            <Button size="sm" variant="secondary" onClick={() => setModules((prev) => [...prev, { title: "", details: "" }])}>
+              <Plus size={13} /> Add Module
+            </Button>
+          }
+        />
+        <div className="space-y-2">
+          {modules.map((mod, idx) => (
+            <div key={idx} className="grid grid-cols-1 sm:grid-cols-[240px_1fr_36px] gap-2 items-start p-2.5 rounded-sm border border-border bg-muted/20">
+              <Input
+                value={mod.title}
+                onChange={(e) => setModules((prev) => prev.map((m, i) => (i === idx ? { ...m, title: e.target.value } : m)))}
+                placeholder={`Module #${idx + 1} Name (e.g. Admin Panel)`}
+              />
+              <Input
+                value={mod.details}
+                onChange={(e) => setModules((prev) => prev.map((m, i) => (i === idx ? { ...m, details: e.target.value } : m)))}
+                placeholder="Module details, sub-features & deliverables..."
+              />
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="text-danger"
+                disabled={modules.length <= 1}
+                onClick={() => setModules((prev) => prev.filter((_, i) => i !== idx))}
+              >
+                <Trash2 size={14} />
+              </Button>
+            </div>
+          ))}
+        </div>
+
+        <SectionHeading title="Deliverables &amp; Client Prerequisites (Page 1)" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <Label>Things We Will Provide (One per line)</Label>
+            <Textarea rows={4} value={thingsProvideText} onChange={(e) => setThingsProvideText(e.target.value)} />
+          </div>
+          <div>
+            <Label>Things We Need From Client (One per line)</Label>
+            <Textarea rows={4} value={thingsNeedText} onChange={(e) => setThingsNeedText(e.target.value)} />
+          </div>
+        </div>
+
         <div>
-          <Label>Terms &amp; Notes</Label>
+          <Label>Terms &amp; Notes (Last Page)</Label>
           <Textarea {...register("termsNotes")} />
         </div>
       </form>

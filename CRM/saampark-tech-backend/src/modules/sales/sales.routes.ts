@@ -7,6 +7,7 @@ import { validateBody } from "../../shared/middleware/validate";
 import * as salesController from "./sales.controller";
 
 const router = Router();
+const optUuid = z.preprocess((v) => (v === "" ? null : v), z.string().uuid().optional().nullable());
 
 // --- Public Email Action Links (Client Accept / Revise / Reject from Email) ---
 router.get("/public/quotations/:token", salesController.getPublicQuotations);
@@ -27,18 +28,19 @@ router.post("/quotations", requirePermission("QUOTATIONS", "canCreate"), validat
   docType: z.nativeEnum(SalesDocType).default(SalesDocType.QUOTATION),
   billingType: z.nativeEnum(BillingTaxType).default(BillingTaxType.GST),
   branchId: z.string().uuid(),
-  subBranchId: z.string().uuid().optional().nullable(),
-  billingProfileId: z.string().uuid().optional().nullable(),
-  leadId: z.string().uuid().optional().nullable(),
-  clientId: z.string().uuid().optional().nullable(),
-  invoiceId: z.string().uuid().optional().nullable(),
+  subBranchId: optUuid,
+  billingProfileId: optUuid,
+  leadId: optUuid,
+  clientId: optUuid,
+  invoiceId: optUuid,
   validUntil: z.string(),
   discountType: z.nativeEnum(DiscountType).default(DiscountType.FLAT),
   discountValue: z.coerce.number().min(0).default(0),
   termsNotes: z.string().optional(),
+  proposalMetaJson: z.record(z.unknown()).optional().nullable(),
   items: z.array(z.object({
-    serviceId: z.string().uuid(),
-    planId: z.string().uuid().optional().nullable(),
+    serviceId: optUuid,
+    planId: optUuid,
     description: z.string().min(2),
     billingCycle: z.nativeEnum(BillingCycleUnit).default(BillingCycleUnit.ONE_TIME),
     durationCycles: z.coerce.number().int().positive().default(1),
@@ -66,10 +68,11 @@ router.patch("/quotations/:id", requirePermission("QUOTATIONS", "canEdit"), vali
   discountType: z.nativeEnum(DiscountType).optional(),
   discountValue: z.coerce.number().min(0).optional(),
   termsNotes: z.string().optional().nullable(),
+  proposalMetaJson: z.record(z.unknown()).optional().nullable(),
   status: z.nativeEnum(QuotationStatus).optional(),
   items: z.array(z.object({
-    serviceId: z.string().uuid(),
-    planId: z.string().uuid().optional().nullable(),
+    serviceId: optUuid,
+    planId: optUuid,
     description: z.string().min(2),
     billingCycle: z.nativeEnum(BillingCycleUnit).default(BillingCycleUnit.ONE_TIME),
     durationCycles: z.coerce.number().int().positive().default(1),

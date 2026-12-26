@@ -1,9 +1,10 @@
 import { z } from "zod";
 
 export const quotationItemSchema = z.object({
-  serviceId: z.string().uuid("Pick a service"),
+  serviceId: z.string().optional().nullable(),
   planId: z.string().optional().nullable(),
-  description: z.string().min(2, "Description required"),
+  description: z.string().min(2, "Feature title / description required"),
+  details: z.string().optional(),
   billingCycle: z.enum(["ONE_TIME", "MONTHLY", "QUARTERLY", "HALF_YEARLY", "YEARLY"]),
   durationCycles: z.number().int().positive(),
   advanceCycles: z.number().int().min(0),
@@ -45,6 +46,7 @@ export interface QuotationRecord {
   publicActionToken: string;
   publicVerifyToken: string;
   termsNotes: string | null;
+  proposalMetaJson?: QuotationProposalMeta | null;
   client?: { id: string; companyName: string; email: string | null } | null;
   lead?: { id: string; businessName: string; email: string | null } | null;
   invoices?: Array<{ id: string; invoiceNo: string; status: string }>;
@@ -52,4 +54,25 @@ export interface QuotationRecord {
   comments?: Array<{ id: string; authorType: string; authorName: string; actionTaken: string | null; message: string; createdAt: string }>;
   verifyUrl?: string;
   qrDataUrl?: string;
+}
+
+export interface QuotationProposalMeta {
+  customClient?: {
+    companyName?: string;
+    primaryContact?: string;
+    designation?: string;
+    phone?: string;
+    email?: string;
+    address?: string;
+    city?: string;
+    state?: string;
+    pincode?: string;
+    gstin?: string;
+  } | null;
+  expectedDays?: string;
+  deadlineDate?: string;
+  thingsWeProvide?: string[];
+  thingsWeNeed?: string[];
+  modules?: Array<{ title: string; details: string }>;
+  featureDetails?: string[];
 }

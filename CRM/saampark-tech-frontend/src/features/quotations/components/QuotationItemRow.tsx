@@ -68,7 +68,7 @@ const QuotationItemRowBase: FC<Props> = ({
           name={`items.${index}.serviceId`}
           control={control}
           options={serviceOptions}
-          placeholder="Select service..."
+          placeholder="Optional catalog..."
           onOptionSelect={(opt) => {
             const srv = services.find((s) => s.id === opt?.value);
             if (!srv) return;
@@ -96,8 +96,9 @@ const QuotationItemRowBase: FC<Props> = ({
           }}
         />
       </td>
-      <td className="p-1.5 min-w-[180px]">
-        <Input {...register(`items.${index}.description`)} placeholder="Line description" />
+      <td className="p-1.5 min-w-[230px] space-y-1">
+        <Input {...register(`items.${index}.description`)} placeholder="Feature name / title *" />
+        <Input {...register(`items.${index}.details`)} placeholder="Feature details & scope (optional)" className="text-[11px] h-7" />
       </td>
       <td className="p-1.5 w-20">
         <Input type="number" min={1} {...register(`items.${index}.durationCycles`, { valueAsNumber: true })} />
@@ -108,16 +109,17 @@ const QuotationItemRowBase: FC<Props> = ({
       <td className="p-1.5 w-24">
         <Input type="number" step="0.01" min={0} {...register(`items.${index}.setupFee`, { valueAsNumber: true })} />
       </td>
-      <td className="p-1.5 w-20">
-        <Input
-          type="number"
-          step="0.01"
-          min={0}
-          max={28}
-          disabled={billingType === "NON_GST"}
-          {...register(`items.${index}.gstRate`, { valueAsNumber: true })}
-        />
-      </td>
+      {billingType === "GST" && (
+        <td className="p-1.5 w-20">
+          <Input
+            type="number"
+            step="0.01"
+            min={0}
+            max={28}
+            {...register(`items.${index}.gstRate`, { valueAsNumber: true })}
+          />
+        </td>
+      )}
       <td className="p-1.5 w-28 text-right font-mono font-bold text-foreground">
         ₹{lineTotal.toLocaleString("en-IN", { maximumFractionDigits: 2 })}
       </td>

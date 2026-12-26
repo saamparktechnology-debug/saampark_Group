@@ -964,6 +964,7 @@ model Quotation {
   acceptedByIp      String?
   clientRemarks     String?         @db.Text
   termsNotes        String?         @db.Text
+  proposalMetaJson  Json?
   deletedAt         DateTime?
   deletedById       String?
   createdAt         DateTime        @default(now())
@@ -983,7 +984,7 @@ model Quotation {
 model QuotationItem {
   id              String           @id @default(uuid())
   quotationId     String
-  serviceId       String
+  serviceId       String?
   planId          String?
   description     String
   billingCycle    BillingCycleUnit
@@ -996,9 +997,9 @@ model QuotationItem {
   lineTotal       Decimal          @db.Decimal(12, 2)
   customTasksJson Json?
 
-  quotation Quotation     @relation(fields: [quotationId], references: [id], onDelete: Cascade)
-  service   ServiceMaster @relation(fields: [serviceId], references: [id])
-  plan      ServicePlan?  @relation(fields: [planId], references: [id])
+  quotation Quotation      @relation(fields: [quotationId], references: [id], onDelete: Cascade)
+  service   ServiceMaster? @relation(fields: [serviceId], references: [id])
+  plan      ServicePlan?   @relation(fields: [planId], references: [id])
 }
 
 model QuotationComment {

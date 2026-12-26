@@ -6,6 +6,7 @@ export const emptyQuotationItem = {
   serviceId: "",
   planId: "",
   description: "",
+  details: "",
   billingCycle: "ONE_TIME" as const,
   durationCycles: 1,
   advanceCycles: 0,

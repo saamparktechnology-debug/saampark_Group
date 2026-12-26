@@ -145,7 +145,7 @@ export const createQuotations = asyncHandler(async (req, res) => {
   let taxAmount = 0;
 
   const computedItems = items.map((it: {
-    serviceId: string; planId?: string | null; description: string; billingCycle: BillingCycleUnit;
+    serviceId?: string | null; planId?: string | null; description: string; billingCycle: BillingCycleUnit;
     durationCycles: number; advanceCycles: number; unitPrice: number; setupFee: number;
     discountAmount: number; gstRate: number; customTasksJson?: Array<Record<string, unknown>>;
   }) => {
@@ -156,6 +156,8 @@ export const createQuotations = asyncHandler(async (req, res) => {
     taxAmount = round2(taxAmount + itemTax);
     return {
       ...it,
+      serviceId: it.serviceId || null,
+      planId: it.planId || null,
       gstRate: rate,
       lineTotal: round2(Math.max(0, gross) + itemTax),
     };
@@ -197,6 +199,7 @@ export const createQuotations = asyncHandler(async (req, res) => {
         status: needsApproval ? QuotationStatus.PENDING_APPROVAL : linkedInv ? QuotationStatus.ACCEPTED : QuotationStatus.DRAFT,
         ...(linkedInv ? { acceptedAt: new Date(), acceptedBySource: `ISSUED_AGAINST_${linkedInv.invoiceNo}` } : {}),
         termsNotes: header.termsNotes || (linkedInv ? `Issued against Invoice ${linkedInv.invoiceNo}` : undefined),
+        proposalMetaJson: header.proposalMetaJson ?? undefined,
         items: { create: computedItems },
       },
       include: { items: true },
@@ -383,7 +386,7 @@ export const updateQuotations = asyncHandler(async (req, res) => {
     subtotal = 0;
     taxAmount = 0;
     computedItems = b.items.map((it: {
-      serviceId: string; planId?: string | null; description: string; billingCycle: BillingCycleUnit;
+      serviceId?: string | null; planId?: string | null; description: string; billingCycle: BillingCycleUnit;
       durationCycles: number; advanceCycles: number; unitPrice: number; setupFee: number;
       discountAmount: number; gstRate: number;
     }) => {
@@ -392,7 +395,7 @@ export const updateQuotations = asyncHandler(async (req, res) => {
       const itemTax = round2((Math.max(0, gross) * rate) / 100);
       subtotal = round2(subtotal + Math.max(0, gross));
       taxAmount = round2(taxAmount + itemTax);
-      return { ...it, gstRate: rate, lineTotal: round2(Math.max(0, gross) + itemTax) };
+      return { ...it, serviceId: it.serviceId || null, planId: it.planId || null, gstRate: rate, lineTotal: round2(Math.max(0, gross) + itemTax) };
     });
   }
 
@@ -410,6 +413,7 @@ export const updateQuotations = asyncHandler(async (req, res) => {
         ...(b.validUntil ? { validUntil: new Date(b.validUntil) } : {}),
         discountType: effDiscType,
         discountValue: effDiscVal,
+        ...(b.proposalMetaJson !== undefined ? { proposalMetaJson: b.proposalMetaJson } : {}),
         discountAmount: discAmt,
         subtotal,
         taxAmount,
