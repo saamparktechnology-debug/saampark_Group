@@ -106,13 +106,13 @@ function wrapSaamparkTenantEmailHtml(params: {
     return `<!DOCTYPE html>
 <html lang="en">
 <head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /></head>
-<body style="margin:0;padding:0;background:#ecfeff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0f172a;">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:linear-gradient(180deg,#cffafe 0%,#f5f3ff 100%);padding:30px 12px;">
+<body style="margin:0;padding:0;background:#e2e8f0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0f172a;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:linear-gradient(180deg,#dbe4ee 0%,#eef2f6 65%,#e2e8f0 100%);padding:34px 12px;">
     <tr>
       <td align="center">
-        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:630px;background:#ffffff;border-radius:20px;overflow:hidden;border:1px solid #a5f3fc;border-bottom:5px solid #0891b2;box-shadow:0 22px 48px rgba(8,145,178,0.16);">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:630px;background:#ffffff;border-radius:22px;overflow:hidden;border:1px solid #cbd5e1;border-bottom:6px solid #0f766e;box-shadow:0 26px 54px rgba(15,23,42,0.16),0 8px 20px rgba(15,23,42,0.08);">
           <tr>
-            <td style="background:linear-gradient(135deg,#090d1f 0%,#0e7490 55%,#6d28d9 100%);padding:24px 28px;">
+            <td style="background:linear-gradient(135deg,#090d16 0%,#111c33 52%,#0f766e 100%);padding:26px 30px;border-bottom:3px solid #2dd4bf;">
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
                 <tr>
                   <td valign="middle" style="width:52px;"><img src="${logoSrc}" alt="Saampark" style="height:44px;width:auto;display:block;" /></td>
@@ -153,13 +153,13 @@ function wrapSaamparkTenantEmailHtml(params: {
     return `<!DOCTYPE html>
 <html lang="en">
 <head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /></head>
-<body style="margin:0;padding:0;background:#fffbeb;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0f172a;">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:linear-gradient(180deg,#fef3c7 0%,#fffbeb 100%);padding:30px 12px;">
+<body style="margin:0;padding:0;background:#e2e8f0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0f172a;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:linear-gradient(180deg,#dbe4ee 0%,#eef2f6 65%,#e2e8f0 100%);padding:34px 12px;">
     <tr>
       <td align="center">
-        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:610px;background:#ffffff;border-radius:18px;overflow:hidden;border:1px solid #fde68a;border-top:6px solid #d97706;box-shadow:0 20px 44px rgba(217,119,6,0.14);">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:610px;background:#ffffff;border-radius:22px;overflow:hidden;border:1px solid #cbd5e1;border-bottom:6px solid #b45309;box-shadow:0 26px 54px rgba(15,23,42,0.16),0 8px 20px rgba(15,23,42,0.08);">
           <tr>
-            <td style="background:linear-gradient(135deg,#1c1917 0%,#78350f 65%,#b45309 100%);padding:22px 28px;">
+            <td style="background:linear-gradient(135deg,#18181b 0%,#451a03 58%,#b45309 100%);padding:24px 28px;border-bottom:3px solid #f59e0b;">
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
                 <tr>
                   <td valign="middle" style="width:50px;"><img src="${logoSrc}" alt="Saampark" style="height:42px;width:auto;display:block;" /></td>
@@ -200,13 +200,13 @@ function wrapSaamparkTenantEmailHtml(params: {
     return `<!DOCTYPE html>
 <html lang="en">
 <head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /></head>
-<body style="margin:0;padding:0;background:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0f172a;">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:linear-gradient(180deg,#e2e8f0 0%,#f8fafc 100%);padding:30px 12px;">
+<body style="margin:0;padding:0;background:#e2e8f0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0f172a;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:linear-gradient(180deg,#dbe4ee 0%,#eef2f6 65%,#e2e8f0 100%);padding:34px 12px;">
     <tr>
       <td align="center">
-        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:620px;background:#ffffff;border-radius:20px;overflow:hidden;border:1px solid #cbd5e1;border-bottom:5px solid #0284c7;box-shadow:0 22px 48px rgba(15,23,42,0.14);">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:620px;background:#ffffff;border-radius:22px;overflow:hidden;border:1px solid #cbd5e1;border-bottom:6px solid #0369a1;box-shadow:0 26px 54px rgba(15,23,42,0.16),0 8px 20px rgba(15,23,42,0.08);">
           <tr>
-            <td style="background:linear-gradient(135deg,#0f172a 0%,#1e293b 55%,#0369a1 100%);padding:24px 28px;">
+            <td style="background:linear-gradient(135deg,#090d16 0%,#0f2347 55%,#0369a1 100%);padding:25px 28px;border-bottom:3px solid #38bdf8;">
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
                 <tr>
                   <td valign="middle" style="width:52px;"><img src="${logoSrc}" alt="Saampark" style="height:44px;width:auto;display:block;" /></td>
@@ -247,11 +247,11 @@ function wrapSaamparkTenantEmailHtml(params: {
     return `<!DOCTYPE html>
 <html lang="en">
 <head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /></head>
-<body style="margin:0;padding:0;background:#f0f9ff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0f172a;">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f0f9ff;padding:30px 12px;">
+<body style="margin:0;padding:0;background:#e2e8f0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0f172a;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:linear-gradient(180deg,#dbe4ee 0%,#eef2f6 65%,#e2e8f0 100%);padding:34px 12px;">
     <tr>
       <td align="center">
-        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #bae6fd;border-left:7px solid #0284c7;box-shadow:0 18px 40px rgba(2,132,199,0.12);">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;background:#ffffff;border-radius:20px;overflow:hidden;border:1px solid #cbd5e1;border-left:7px solid #0284c7;border-bottom:5px solid #0369a1;box-shadow:0 24px 48px rgba(15,23,42,0.15),0 8px 18px rgba(15,23,42,0.07);">
           <tr>
             <td style="padding:20px 26px;border-bottom:1px solid #e0f2fe;background:#ffffff;">
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
@@ -292,22 +292,22 @@ function wrapSaamparkTenantEmailHtml(params: {
     return `<!DOCTYPE html>
 <html lang="en">
 <head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /></head>
-<body style="margin:0;padding:0;background:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0f172a;">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:linear-gradient(180deg,#e2e8f0 0%,#f8fafc 100%);padding:30px 12px;">
+<body style="margin:0;padding:0;background:#e2e8f0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0f172a;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:linear-gradient(180deg,#dbe4ee 0%,#eef2f6 65%,#e2e8f0 100%);padding:34px 12px;">
     <tr>
       <td align="center">
-        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;background:#ffffff;border-radius:18px;overflow:hidden;border:1px solid #cbd5e1;border-top:6px solid #1e3a8a;box-shadow:0 18px 42px rgba(30,58,138,0.12);">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:610px;background:#ffffff;border-radius:22px;overflow:hidden;border:1px solid #cbd5e1;border-bottom:6px solid #1e3a8a;box-shadow:0 26px 54px rgba(15,23,42,0.16),0 8px 20px rgba(15,23,42,0.08);">
           <tr>
-            <td style="padding:20px 26px;border-bottom:1px solid #e2e8f0;background:#f8fafc;">
+            <td style="background:linear-gradient(135deg,#0a1628 0%,#172554 55%,#1e40af 100%);padding:22px 28px;border-bottom:3px solid #60a5fa;">
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
                 <tr>
-                  <td valign="middle" style="width:48px;"><img src="${logoSrc}" alt="Saampark" style="height:40px;width:auto;display:block;" /></td>
-                  <td valign="middle" style="padding-left:10px;">
-                    <div style="font-size:13px;font-weight:800;color:#1e3a8a;text-transform:uppercase;">${params.companyName}</div>
-                    ${params.branchLabel ? `<div style="margin-top:3px;font-size:11px;font-weight:700;color:#1d4ed8;">Branch: ${params.branchLabel}</div>` : ""}
+                  <td valign="middle" style="width:48px;"><img src="${logoSrc}" alt="Saampark" style="height:42px;width:auto;display:block;" /></td>
+                  <td valign="middle" style="padding-left:12px;">
+                    <div style="font-size:13.5px;font-weight:800;color:#ffffff;text-transform:uppercase;">${params.companyName}</div>
+                    ${branchPillDark}
                   </td>
                   <td align="right" valign="middle">
-                    <span style="display:inline-block;background:#dbeafe;color:#1e40af;padding:5px 11px;border-radius:999px;font-size:10px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;">HR &amp; Compliance</span>
+                    <span style="display:inline-block;background:rgba(255,255,255,0.15);border:1px solid rgba(147,197,253,0.45);color:#eff6ff;padding:5px 12px;border-radius:999px;font-size:10px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;">HR &amp; Compliance</span>
                   </td>
                 </tr>
               </table>
@@ -337,13 +337,13 @@ function wrapSaamparkTenantEmailHtml(params: {
     return `<!DOCTYPE html>
 <html lang="en">
 <head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /></head>
-<body style="margin:0;padding:0;background:#f0fdfa;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0f172a;">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:linear-gradient(180deg,#ccfbf1 0%,#f0fdfa 100%);padding:30px 12px;">
+<body style="margin:0;padding:0;background:#e2e8f0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0f172a;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:linear-gradient(180deg,#dbe4ee 0%,#eef2f6 65%,#e2e8f0 100%);padding:34px 12px;">
     <tr>
       <td align="center">
-        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:610px;background:#ffffff;border-radius:20px;overflow:hidden;border:1px solid #99f6e4;border-bottom:5px solid #0d9488;box-shadow:0 20px 44px rgba(13,148,136,0.14);">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:610px;background:#ffffff;border-radius:22px;overflow:hidden;border:1px solid #cbd5e1;border-bottom:6px solid #0f766e;box-shadow:0 26px 54px rgba(15,23,42,0.16),0 8px 20px rgba(15,23,42,0.08);">
           <tr>
-            <td style="background:linear-gradient(135deg,#134e4a 0%,#0f766e 55%,#14b8a6 100%);padding:22px 28px;">
+            <td style="background:linear-gradient(135deg,#042f2e 0%,#115e59 55%,#0d9488 100%);padding:24px 28px;border-bottom:3px solid #5eead4;">
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
                 <tr>
                   <td valign="middle" style="width:50px;"><img src="${logoSrc}" alt="Saampark" style="height:42px;width:auto;display:block;" /></td>
@@ -384,13 +384,13 @@ function wrapSaamparkTenantEmailHtml(params: {
     return `<!DOCTYPE html>
 <html lang="en">
 <head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /></head>
-<body style="margin:0;padding:0;background:#ecfdf5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0f172a;">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:linear-gradient(180deg,#d1fae5 0%,#f0fdf4 100%);padding:30px 12px;">
+<body style="margin:0;padding:0;background:#e2e8f0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0f172a;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:linear-gradient(180deg,#dbe4ee 0%,#eef2f6 65%,#e2e8f0 100%);padding:34px 12px;">
     <tr>
       <td align="center">
-        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:610px;background:#ffffff;border-radius:20px;overflow:hidden;border:1px solid #a7f3d0;border-bottom:5px solid #059669;box-shadow:0 22px 48px rgba(5,150,105,0.16);">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:610px;background:#ffffff;border-radius:22px;overflow:hidden;border:1px solid #cbd5e1;border-bottom:6px solid #047857;box-shadow:0 26px 54px rgba(15,23,42,0.16),0 8px 20px rgba(15,23,42,0.08);">
           <tr>
-            <td style="background:linear-gradient(135deg,#064e3b 0%,#047857 55%,#10b981 100%);padding:24px 28px;">
+            <td style="background:linear-gradient(135deg,#022c22 0%,#064e3b 55%,#059669 100%);padding:25px 28px;border-bottom:3px solid #34d399;">
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
                 <tr>
                   <td valign="middle" style="width:52px;"><img src="${logoSrc}" alt="Saampark" style="height:44px;width:auto;display:block;" /></td>
@@ -431,11 +431,11 @@ function wrapSaamparkTenantEmailHtml(params: {
     return `<!DOCTYPE html>
 <html lang="en">
 <head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /></head>
-<body style="margin:0;padding:0;background:#eef5f4;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0f172a;">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#eef5f4;padding:28px 12px;">
+<body style="margin:0;padding:0;background:#e2e8f0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0f172a;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:linear-gradient(180deg,#dbe4ee 0%,#eef2f6 65%,#e2e8f0 100%);padding:34px 12px;">
     <tr>
       <td align="center">
-        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:630px;background:#ffffff;border-radius:18px;overflow:hidden;border:1px solid #99f6e4;border-top:6px solid #0f766e;box-shadow:0 20px 44px rgba(15,118,110,0.12);">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:630px;background:#ffffff;border-radius:22px;overflow:hidden;border:1px solid #cbd5e1;border-top:7px solid #0f2347;border-bottom:5px solid #0f766e;box-shadow:0 26px 54px rgba(15,23,42,0.16),0 8px 20px rgba(15,23,42,0.08);">
           <tr>
             <td style="padding:22px 28px 18px;border-bottom:1px solid #ccfbf1;background:#ffffff;">
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
@@ -479,13 +479,13 @@ function wrapSaamparkTenantEmailHtml(params: {
     return `<!DOCTYPE html>
 <html lang="en">
 <head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /></head>
-<body style="margin:0;padding:0;background:#eef2ff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0f172a;">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:linear-gradient(180deg,#e0e7ff 0%,#f5f3ff 100%);padding:30px 12px;">
+<body style="margin:0;padding:0;background:#e2e8f0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0f172a;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:linear-gradient(180deg,#dbe4ee 0%,#eef2f6 65%,#e2e8f0 100%);padding:34px 12px;">
     <tr>
       <td align="center">
-        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:620px;background:#ffffff;border-radius:20px;overflow:hidden;border:1px solid #c7d2fe;border-bottom:5px solid #6d28d9;box-shadow:0 22px 48px rgba(67,56,202,0.16);">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:620px;background:#ffffff;border-radius:22px;overflow:hidden;border:1px solid #cbd5e1;border-bottom:6px solid #4338ca;box-shadow:0 26px 54px rgba(15,23,42,0.16),0 8px 20px rgba(15,23,42,0.08);">
           <tr>
-            <td style="background:linear-gradient(135deg,#1e1b4b 0%,#4338ca 55%,#7c3aed 100%);padding:26px 28px;">
+            <td style="background:linear-gradient(135deg,#0f172a 0%,#1e1b4b 55%,#312e81 100%);padding:26px 28px;border-bottom:3px solid #f59e0b;">
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
                 <tr>
                   <td valign="middle" style="width:52px;">
@@ -524,11 +524,11 @@ function wrapSaamparkTenantEmailHtml(params: {
     return `<!DOCTYPE html>
 <html lang="en">
 <head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /></head>
-<body style="margin:0;padding:0;background:#fff1f2;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0f172a;">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#fff1f2;padding:30px 12px;">
+<body style="margin:0;padding:0;background:#e2e8f0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0f172a;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:linear-gradient(180deg,#dbe4ee 0%,#eef2f6 65%,#e2e8f0 100%);padding:34px 12px;">
     <tr>
       <td align="center">
-        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #fecdd3;border-left:7px solid #e11d48;box-shadow:0 18px 40px rgba(225,29,72,0.12);">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;background:#ffffff;border-radius:20px;overflow:hidden;border:1px solid #cbd5e1;border-left:7px solid #be123c;border-bottom:5px solid #9f1239;box-shadow:0 24px 48px rgba(15,23,42,0.15),0 8px 18px rgba(15,23,42,0.07);">
           <tr>
             <td style="padding:20px 26px;border-bottom:1px solid #ffe4e6;background:#ffffff;">
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
@@ -571,13 +571,13 @@ function wrapSaamparkTenantEmailHtml(params: {
     return `<!DOCTYPE html>
 <html lang="en">
 <head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /></head>
-<body style="margin:0;padding:0;background:#fff7ed;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0f172a;">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:linear-gradient(180deg,#fff7ed 0%,#fdf2f8 100%);padding:32px 12px;">
+<body style="margin:0;padding:0;background:#e2e8f0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0f172a;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:linear-gradient(180deg,#dbe4ee 0%,#eef2f6 65%,#e2e8f0 100%);padding:34px 12px;">
     <tr>
       <td align="center">
-        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:580px;background:#ffffff;border-radius:24px;overflow:hidden;border:2px solid #fbcfe8;box-shadow:0 24px 50px rgba(219,39,119,0.16);">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:580px;background:#ffffff;border-radius:24px;overflow:hidden;border:1px solid #cbd5e1;border-bottom:6px solid #9d174d;box-shadow:0 26px 54px rgba(15,23,42,0.16),0 8px 20px rgba(15,23,42,0.08);">
           <tr>
-            <td style="background:linear-gradient(135deg,#831843 0%,#db2777 55%,#f59e0b 100%);padding:28px 28px 24px;text-align:center;">
+            <td style="background:linear-gradient(135deg,#2e1065 0%,#701a75 52%,#be185d 100%);padding:28px 28px 24px;text-align:center;border-bottom:3px solid #f59e0b;">
               <img src="${logoSrc}" alt="Saampark" style="height:46px;width:auto;display:block;margin:0 auto 10px;" />
               <div style="color:#fef3c7;font-size:11px;font-weight:800;letter-spacing:0.18em;text-transform:uppercase;">Special Celebration</div>
               <div style="color:#ffffff;font-size:15px;font-weight:800;margin-top:4px;text-transform:uppercase;">${params.companyName}</div>

@@ -173,11 +173,11 @@ export function wrapSaamparkEmailHtml(params: {
     return `<!DOCTYPE html>
 <html lang="en">
 <head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /></head>
-<body style="margin:0;padding:0;background:#ecfdf5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0f172a;">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#ecfdf5;padding:32px 12px;">
+<body style="margin:0;padding:0;background:#e2e8f0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0f172a;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:linear-gradient(180deg,#dbe4ee 0%,#eef2f6 65%,#e2e8f0 100%);padding:34px 12px;">
     <tr>
       <td align="center">
-        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:580px;background:#ffffff;border-radius:18px;overflow:hidden;border:1px solid #a7f3d0;border-top:6px solid #059669;box-shadow:0 18px 40px rgba(5,150,105,0.12);">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:580px;background:#ffffff;border-radius:22px;overflow:hidden;border:1px solid #cbd5e1;border-top:6px solid #047857;border-bottom:5px solid #065f46;box-shadow:0 26px 54px rgba(15,23,42,0.16),0 8px 20px rgba(15,23,42,0.08);">
           <tr>
             <td style="padding:20px 28px;border-bottom:1px solid #d1fae5;">
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
@@ -227,9 +227,9 @@ export function wrapSaamparkEmailHtml(params: {
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:linear-gradient(180deg,#dbeafe 0%,#f1f5f9 100%);padding:30px 12px;">
     <tr>
       <td align="center">
-        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:610px;background:#ffffff;border-radius:20px;overflow:hidden;border:1px solid #cbd5e1;border-bottom:5px solid #1d4ed8;box-shadow:0 22px 48px rgba(15,23,42,0.14);">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:610px;background:#ffffff;border-radius:22px;overflow:hidden;border:1px solid #cbd5e1;border-bottom:6px solid #1e3a8a;box-shadow:0 26px 54px rgba(15,23,42,0.16),0 8px 20px rgba(15,23,42,0.08);">
           <tr>
-            <td style="background:linear-gradient(135deg,#060f24 0%,#0f2347 52%,#1d4ed8 100%);padding:24px 28px;">
+            <td style="background:linear-gradient(135deg,#090d16 0%,#0f2347 52%,#1e3a8a 100%);padding:25px 28px;border-bottom:3px solid #60a5fa;">
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
                 <tr>
                   <td valign="middle" style="width:54px;">
