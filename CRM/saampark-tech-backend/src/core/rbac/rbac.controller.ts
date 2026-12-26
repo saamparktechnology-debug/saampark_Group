@@ -73,25 +73,73 @@ export const upsertPermissions = asyncHandler(async (req, res) => {
   return sendSuccess(res, saved, "Role permissions updated");
 });
 
+export async function fetchGroupCompanyRolesMap(companyId?: string | null) {
+  const map = new Map<string, { roleName: string | null; roleSlug: string | null; avatarUrl: string | null }>();
+  if (!companyId || companyId === "dev-local-tech") return map;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 3000);
+  try {
+    const resp = await fetch(`${env.GROUP_API_URL}/api/users/internal/by-company/${encodeURIComponent(companyId)}`, {
+      headers: { "x-internal-sso-secret": env.INTERNAL_SSO_SECRET },
+      signal: ctrl.signal,
+    });
+    if (!resp.ok) return map;
+    const json = (await resp.json().catch(() => null)) as {
+      success?: boolean;
+      data?: Array<{
+        id: string;
+        avatarUrl?: string | null;
+        isSuperAdmin?: boolean;
+        companyRoles?: Array<{ role?: { name?: string; slug?: string } | null }>;
+      }>;
+    } | null;
+    for (const u of json?.data ?? []) {
+      const r = u.companyRoles?.[0]?.role;
+      map.set(u.id, {
+        roleName: r?.name || (u.isSuperAdmin ? "Super Admin" : null),
+        roleSlug: r?.slug || (u.isSuperAdmin ? "super-admin" : null),
+        avatarUrl: u.avatarUrl ?? null,
+      });
+    }
+  } catch {
+    // non-fatal fallback if Group API is temporarily unreachable
+  } finally {
+    clearTimeout(timer);
+  }
+  return map;
+}
+
 export const listUsers = asyncHandler(async (req, res) => {
   const p = parsePagination(req, { defaultLimit: 15 });
   const where = p.search ? { OR: [{ fullName: { contains: p.search } }, { email: { contains: p.search } }] } : {};
-  const [rows, total] = await Promise.all([
-    req.tenantDb.tenantUserRef.findMany({
-      where,
-      include: {
-        branchAccess: { include: { branch: { select: { id: true, branchCode: true, name: true } }, subBranch: { select: { id: true, subBranchCode: true, name: true } } }, orderBy: [{ isDefault: "desc" }] },
-        employeeProfile: { select: { id: true, employeeCode: true, employeeCategory: true, workMode: true, branchId: true, subBranchId: true, dateOfBirth: true, kycStatus: true, kycRejectionReason: true, panNumber: true, aadhaarMasked: true, bankName: true, bankBranchName: true, bankAccountHolderName: true, bankIfsc: true, employmentType: true, departmentId: true, designationId: true, department: { select: { name: true } }, designation: { select: { title: true } }, shiftId: true, dateOfJoining: true, documents: { select: { id: true, docType: true, title: true, fileUrl: true, verificationStatus: true } } } },
-        partnerProfile: { select: { id: true, partnerCode: true } },
-        _count: { select: { permissionOverrides: true } },
-      },
-      orderBy: { fullName: "asc" },
-      skip: p.skip,
-      take: p.take,
-    }),
-    req.tenantDb.tenantUserRef.count({ where }),
+  const [[rows, total], groupRoleMap] = await Promise.all([
+    Promise.all([
+      req.tenantDb.tenantUserRef.findMany({
+        where,
+        include: {
+          branchAccess: { include: { branch: { select: { id: true, branchCode: true, name: true } }, subBranch: { select: { id: true, subBranchCode: true, name: true } } }, orderBy: [{ isDefault: "desc" }] },
+          employeeProfile: { select: { id: true, employeeCode: true, employeeCategory: true, workMode: true, branchId: true, subBranchId: true, dateOfBirth: true, kycStatus: true, kycRejectionReason: true, panNumber: true, aadhaarMasked: true, bankName: true, bankBranchName: true, bankAccountHolderName: true, bankIfsc: true, employmentType: true, departmentId: true, designationId: true, department: { select: { name: true } }, designation: { select: { title: true } }, shiftId: true, dateOfJoining: true, documents: { select: { id: true, docType: true, title: true, fileUrl: true, verificationStatus: true } } } },
+          partnerProfile: { select: { id: true, partnerCode: true } },
+          _count: { select: { permissionOverrides: true } },
+        },
+        orderBy: { fullName: "asc" },
+        skip: p.skip,
+        take: p.take,
+      }),
+      req.tenantDb.tenantUserRef.count({ where }),
+    ]),
+    fetchGroupCompanyRolesMap(req.tenantInfo?.id),
   ]);
-  return sendPaginated(res, rows, total, p);
+  const enriched = rows.map((u) => {
+    const g = groupRoleMap.get(u.masterUserId);
+    return {
+      ...u,
+      avatarUrl: u.avatarUrl || g?.avatarUrl || null,
+      roleName: g?.roleName || (u.isSuperAdmin ? "Super Admin" : null),
+      roleSlug: g?.roleSlug || (u.isSuperAdmin ? "super-admin" : null),
+    };
+  });
+  return sendPaginated(res, enriched, total, p);
 });
 
 export const getUsersBranchAccess = asyncHandler(async (req, res) => {

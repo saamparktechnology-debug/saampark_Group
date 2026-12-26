@@ -10,6 +10,7 @@ import { AppError } from "../../shared/errors";
 import { computeLineTax, nextDocumentNumber, round2 } from "../../shared/finance";
 import { getFinancialYear, parseFinancialYearRange } from "../../shared/date";
 import { dispatchTenantEmail } from "../../shared/mailer";
+import { fetchGroupCompanyRolesMap } from "../../core/rbac/rbac.controller";
 import { env } from "../../config/env";
 import { assertBranchAccess, buildBranchOnlyWhere, buildBranchScopeWhere } from "../../shared/middleware/branchScope";
 import { FALLBACK_TICKET_ROLE_SLUGS } from "../../config/constants";
@@ -906,6 +907,7 @@ export const getById = asyncHandler(async (req, res) => {
           user: {
             select: {
               id: true,
+              masterUserId: true,
               fullName: true,
               email: true,
               avatarUrl: true,
@@ -964,6 +966,17 @@ export const getById = asyncHandler(async (req, res) => {
       (a) => a.isActive && (a.userId === req.user!.sub || (a.teamId ? teamIds.has(a.teamId) : false))
     );
     if (!hasAccess) throw new AppError(403, "You are not assigned to this project");
+  }
+
+  const groupRoleMap = await fetchGroupCompanyRolesMap(req.tenantInfo?.id);
+  for (const a of project.assignments) {
+    if (a.user) {
+      const g = groupRoleMap.get(a.user.masterUserId);
+      if (g) {
+        if (!a.user.avatarUrl && g.avatarUrl) a.user.avatarUrl = g.avatarUrl;
+        (a.user as typeof a.user & { roleName?: string | null }).roleName = g.roleName;
+      }
+    }
   }
 
   const invoices = await req.tenantDb.invoice.findMany({

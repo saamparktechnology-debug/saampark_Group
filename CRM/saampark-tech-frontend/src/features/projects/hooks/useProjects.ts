@@ -27,6 +27,7 @@ export interface ProjectAssignmentItem {
     email?: string;
     avatarUrl?: string | null;
     isSuperAdmin?: boolean;
+    roleName?: string | null;
     employeeProfile?: {
       department?: { name: string } | null;
       designation?: { title: string } | null;

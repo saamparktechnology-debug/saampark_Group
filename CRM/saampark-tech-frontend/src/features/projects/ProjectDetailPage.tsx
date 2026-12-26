@@ -91,7 +91,7 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
   const { data: users = [] } = useQuery({
     queryKey: ["rbac-users"],
     enabled: isAdmin,
-    queryFn: async () => (await apiClient.get<Array<{ id: string; fullName: string; email: string; avatarUrl?: string | null; isSuperAdmin?: boolean; employeeProfile?: { department?: { name: string } | null; designation?: { title: string } | null; documents?: Array<{ docType: string; fileUrl: string }> } | null }>>("/api/rbac/users", { all: "true" })).data,
+    queryFn: async () => (await apiClient.get<Array<{ id: string; fullName: string; email: string; avatarUrl?: string | null; isSuperAdmin?: boolean; roleName?: string | null; employeeProfile?: { department?: { name: string } | null; designation?: { title: string } | null; documents?: Array<{ docType: string; fileUrl: string }> } | null }>>("/api/rbac/users", { all: "true" })).data,
   });
   const { data: teams = [] } = useQuery({
     queryKey: ["rbac-teams"],
@@ -165,7 +165,7 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
     if (/sales|bd|business/.test(d)) return "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800";
     if (/design|creative|video|ui|ux|media/.test(d)) return "bg-pink-50 text-pink-700 border-pink-200 dark:bg-pink-950/60 dark:text-pink-300 dark:border-pink-800";
     if (/account|finance|bill/.test(d)) return "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800";
-    if (/hr|human|admin|oper/.test(d)) return "bg-teal-50 text-teal-700 border-teal-200 dark:bg-teal-950/60 dark:text-teal-300 dark:border-teal-800";
+    if (/hr|human|admin|oper|coord/.test(d)) return "bg-teal-50 text-teal-700 border-teal-200 dark:bg-teal-950/60 dark:text-teal-300 dark:border-teal-800";
     if (/legal|compliance/.test(d)) return "bg-cyan-50 text-cyan-700 border-cyan-200 dark:bg-cyan-950/60 dark:text-cyan-300 dark:border-cyan-800";
     if (/super\s*admin/.test(d)) return "bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-950/60 dark:text-sky-300 dark:border-sky-800";
     return "bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700";
@@ -173,18 +173,18 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
 
   const userOptions = users.map((u) => {
     const dept = u.employeeProfile?.department?.name;
-    const desig = u.employeeProfile?.designation?.title;
+    const desig = u.roleName || u.employeeProfile?.designation?.title;
     const deptLabel =
       dept && desig && dept.toLowerCase() !== desig.toLowerCase()
         ? `${dept} • ${desig}`
-        : dept || desig || (u.isSuperAdmin ? "Super Admin" : undefined);
+        : desig || dept || (u.isSuperAdmin ? "Super Admin" : undefined);
     const photo = u.avatarUrl || u.employeeProfile?.documents?.find((d) => d.docType === "PASSPORT_PHOTO")?.fileUrl || null;
     return {
       value: u.id,
       label: u.fullName,
       subtitle: u.email,
       badge: deptLabel,
-      badgeClassName: deptBadgeClass(dept || desig || (u.isSuperAdmin ? "Super Admin" : undefined)),
+      badgeClassName: deptBadgeClass(desig || dept || (u.isSuperAdmin ? "Super Admin" : undefined)),
       avatarUrl: photo ? resolveUploadUrl(photo) : null,
     };
   });
@@ -651,7 +651,7 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
               ) : (
                 activeAssignments.map((a) => {
                   const uDept = a.user?.employeeProfile?.department?.name;
-                  const uDesig = a.user?.employeeProfile?.designation?.title;
+                  const uDesig = a.user?.roleName || a.user?.employeeProfile?.designation?.title;
                   const uBadge =
                     uDept && uDesig && uDept.toLowerCase() !== uDesig.toLowerCase()
                       ? `${uDept} • ${uDesig}`
