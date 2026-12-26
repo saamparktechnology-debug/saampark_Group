@@ -12,7 +12,7 @@ export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
 const WIDTH_TOKEN_RE = /^(?:[a-z]+:)*(?:w-|min-w-|max-w-|flex-|shrink-|grow-)/;
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(
-  ({ className, wrapperClassName, type = "text", leftIcon, rightIcon, ...props }, ref) => {
+  ({ className, wrapperClassName, type = "text", leftIcon, rightIcon, onFocus, onInput, ...props }, ref) => {
     const tokens = (className || "").split(/\s+/).filter(Boolean);
     const widthClasses = tokens.filter((t) => WIDTH_TOKEN_RE.test(t));
     const innerClasses = tokens.filter((t) => !WIDTH_TOKEN_RE.test(t));
@@ -35,6 +35,18 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             innerClasses.join(" ")
           )}
           {...props}
+          onFocus={(e) => {
+            if (type === "number" && e.currentTarget.value === "0") {
+              e.currentTarget.select();
+            }
+            onFocus?.(e);
+          }}
+          onInput={(e) => {
+            if (type === "number" && /^0+(?=\d)/.test(e.currentTarget.value)) {
+              e.currentTarget.value = e.currentTarget.value.replace(/^0+(?=\d)/, "");
+            }
+            onInput?.(e);
+          }}
         />
         {rightIcon && (
           <span className="absolute right-3 flex items-center">{rightIcon}</span>
