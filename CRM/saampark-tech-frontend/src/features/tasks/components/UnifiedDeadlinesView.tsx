@@ -5,7 +5,6 @@ import Link from "next/link";
 import type { ColumnDef } from "@tanstack/react-table";
 import { CheckCircle2, Clock, ExternalLink, Lock } from "lucide-react";
 import { DataTable } from "@/common/components/DataTable";
-import { resolveUploadUrl } from "@/common/utility/apiClient";
 import type { ServerTablePaginationBinding } from "@/common/hooks/useServerTableState";
 import { StatusBadge } from "@/common/components/StatusBadge";
 import { UserAvatar } from "@/common/components/UserAvatar";
@@ -112,48 +111,13 @@ export function UnifiedDeadlinesView({
       {
         id: "assignee",
         header: "Assigned To",
-        cell: ({ row }) => {
-          const list = row.original.assignees && row.original.assignees.length > 0
-            ? row.original.assignees
-            : row.original.assignee
-              ? [row.original.assignee]
-              : [];
-          if (list.length <= 1) {
-            return (
-              <UserAvatar
-                name={list[0]?.fullName}
-                avatarUrl={list[0]?.avatarUrl}
-                size="sm"
-              />
-            );
-          }
-          return (
-            <div className="flex items-center -space-x-2 hover:space-x-1 transition-all duration-150">
-              {list.map((u, idx) => {
-                const initials = u.fullName
-                  .split(/\s+/)
-                  .filter(Boolean)
-                  .slice(0, 2)
-                  .map((p) => p[0]?.toUpperCase() || "")
-                  .join("") || "?";
-                const photoUrl = u.avatarUrl ? resolveUploadUrl(u.avatarUrl) : "";
-                return (
-                  <div key={u.id || idx} className="relative group/av">
-                    <div
-                      title={u.fullName}
-                      className="w-7 h-7 rounded-full ring-2 ring-white dark:ring-slate-900 bg-gradient-to-br from-blue-600 to-indigo-600 text-white text-[10px] font-bold flex items-center justify-center overflow-hidden shadow-xs transition-transform group-hover/av:scale-110 group-hover/av:z-20"
-                    >
-                      {photoUrl ? <img src={photoUrl} alt={u.fullName} className="w-full h-full object-cover" /> : <span>{initials}</span>}
-                    </div>
-                    <div className="pointer-events-none opacity-0 group-hover/av:opacity-100 transition-opacity duration-150 absolute bottom-full left-1/2 -translate-x-1/2 mb-1 z-40 whitespace-nowrap rounded bg-slate-900 text-white px-2 py-1 text-[10.5px] font-semibold shadow-md">
-                      {u.fullName}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          );
-        },
+        cell: ({ row }) => (
+          <UserAvatar
+            name={row.original.assignee?.fullName}
+            avatarUrl={row.original.assignee?.avatarUrl}
+            size="sm"
+          />
+        ),
       },
       {
         accessorKey: "dueDate",
