@@ -652,11 +652,12 @@ export const createDeliverablesLog = asyncHandler(async (req, res) => {
       const bodyText = isNowCompleted
         ? `All ${totalTarget} deliverables for ${eng.engagementCode} (${eng.service.name}) are now completed. Total Reach: ${agg.reach.toLocaleString("en-IN")}, Views: ${agg.views.toLocaleString("en-IN")}, Leads: ${agg.leads}.`
         : `Your Digital Marketing retainer (${eng.engagementCode}) is now in ACTION! First deliverable "${parsed.postTitle || del.title}" has been published on ${parsed.platform || "Meta"}.`;
-      dispatchMultiChannelMessage({
-        companyName: "SAAMPARK TECHNOLOGY & RESEARCH PRIVATE LIMITED",
-        branchName: eng.branch?.name,
+      dispatchMultiChannelMessage(req.tenantDb, {
+        branchId: eng.branchId,
+        subBranchId: eng.subBranchId,
         toEmail: eng.client.email,
         toPhone: eng.client.phone,
+        recipientName: eng.client.companyName,
         subject: titleText,
         emailHtml: `<div style="font-family:sans-serif;padding:16px;"><h2>${titleText}</h2><p>Hi ${eng.client.companyName},</p><p>${bodyText}</p><p>Regards,<br/>Saampark Digital Marketing Team</p></div>`,
         whatsappMessage: `${titleText}\n${bodyText}`,
