@@ -168,9 +168,9 @@ export function buildQuotationPrintHtml(q: QuotationPrintModel, theme: BillingMo
     </div>
   `;
 
-  // Chunk Features (6 per page) and Modules (6 per page)
-  const FEATURES_PER_PAGE = 6;
-  const MODULES_PER_PAGE = 6;
+  // Chunk Features (9 per page) and Modules (9 per page) so 7-9 items stay on 1 A4 page
+  const FEATURES_PER_PAGE = 9;
+  const MODULES_PER_PAGE = 9;
   const featurePages: Array<typeof q.items> = [];
   for (let i = 0; i < q.items.length; i += FEATURES_PER_PAGE) {
     featurePages.push(q.items.slice(i, i + FEATURES_PER_PAGE));
@@ -228,6 +228,32 @@ export function buildQuotationPrintHtml(q: QuotationPrintModel, theme: BillingMo
           <div class="need-card">
             <div class="card-lbl" style="color:#b45309;">⚡ THINGS WE NEED FROM CLIENT</div>
             ${needList.length > 0 ? `<ul class="bullet-list">${needList.map((x) => `<li>${escapeHtml(x)}</li>`).join("")}</ul>` : `<p class="muted">Brand assets, domain/hosting access &amp; kickoff sign-off.</p>`}
+          </div>
+        </div>
+
+        <div class="scope-snapshot">
+          <div class="snap-item">
+            <span class="snap-lbl">INCLUDED FEATURES</span>
+            <strong class="snap-val">${q.items.length} Deliverable${q.items.length === 1 ? "" : "s"}</strong>
+          </div>
+          <div class="snap-item">
+            <span class="snap-lbl">PROJECT MODULES</span>
+            <strong class="snap-val">${modulesList.length} Module${modulesList.length === 1 ? "" : "s"}</strong>
+          </div>
+          <div class="snap-item">
+            <span class="snap-lbl">ESTIMATED INVESTMENT</span>
+            <strong class="snap-val mono" style="color:${escapeHtml(theme.primaryHex)};">${formatInr(q.grandTotal)}</strong>
+          </div>
+          <div class="snap-item">
+            <span class="snap-lbl">DELIVERY TIMELINE</span>
+            <strong class="snap-val">${escapeHtml(q.meta.expectedDays || "15 Working Days")}</strong>
+          </div>
+        </div>
+
+        <div class="exec-note">
+          <div class="card-lbl" style="color:#0f172a;">PROPOSAL STRUCTURE &amp; EXECUTION COMMITMENT</div>
+          <div style="font-size:9.5px;color:#334155;line-height:1.5;">
+            This technical &amp; commercial proposal outlines the complete feature breakdown, module architecture, investment summary, and delivery milestones prepared exclusively for <b>${escapeHtml(q.party.companyName || "Valued Client")}</b>. Dedicated engineering, QA testing, and post-launch support are included as detailed in the following pages.
           </div>
         </div>
       </div>
@@ -372,7 +398,9 @@ export function buildQuotationPrintHtml(q: QuotationPrintModel, theme: BillingMo
             .map((l) => `<div>${escapeHtml(l)}</div>`)
             .join("")}
         </div>
+      </div>
 
+      <div class="bottom-anchor">
         <div class="sig-grid">
           <div class="sig-col">
             <div style="padding-top:34px;">
@@ -395,8 +423,8 @@ export function buildQuotationPrintHtml(q: QuotationPrintModel, theme: BillingMo
             </div>
           </div>
         </div>
+        ${renderFooter(currentPage, totalPages)}
       </div>
-      ${renderFooter(currentPage, totalPages)}
     </div>
   `;
 
@@ -462,15 +490,22 @@ export function buildQuotationPrintHtml(q: QuotationPrintModel, theme: BillingMo
 
   .items-wrap { border: 1px solid ${escapeHtml(theme.borderTintHex)}; border-radius: 8px; overflow: hidden; }
   table { width: 100%; border-collapse: collapse; }
-  .items-wrap thead th { background: ${escapeHtml(theme.primaryHex)}; color: #fff; font-size: 8.8px; text-transform: uppercase; padding: 7px 8px; font-weight: 800; }
-  .items-wrap tbody td { padding: 7px 8px; border-bottom: 1px solid #e2e8f0; vertical-align: top; font-size: 9.5px; }
+  .items-wrap thead th { background: ${escapeHtml(theme.primaryHex)}; color: #fff; font-size: 8.6px; text-transform: uppercase; padding: 6px 8px; font-weight: 800; }
+  .items-wrap tbody td { padding: 5.5px 8px; border-bottom: 1px solid #e2e8f0; vertical-align: top; font-size: 9.3px; }
 
-  .modules-stack { display: flex; flex-direction: column; gap: 7px; }
-  .module-card { border: 1px solid #cbd5e1; border-left: 4px solid ${escapeHtml(theme.primaryHex)}; border-radius: 8px; padding: 8px 11px; background: #f8fafc; }
-  .module-head { display: flex; align-items: center; gap: 8px; margin-bottom: 3px; }
-  .module-num { background: ${escapeHtml(theme.primaryHex)}; color: #fff; font-size: 8px; font-weight: 900; padding: 2px 7px; border-radius: 99px; }
-  .module-title { font-size: 11px; font-weight: 800; color: #0f172a; }
-  .module-body { font-size: 9.5px; color: #334155; line-height: 1.45; }
+  .modules-stack { display: flex; flex-direction: column; gap: 5.5px; }
+  .module-card { border: 1px solid #cbd5e1; border-left: 4px solid ${escapeHtml(theme.primaryHex)}; border-radius: 8px; padding: 6.5px 10px; background: #f8fafc; }
+  .module-head { display: flex; align-items: center; gap: 8px; margin-bottom: 2px; }
+  .module-num { background: ${escapeHtml(theme.primaryHex)}; color: #fff; font-size: 7.8px; font-weight: 900; padding: 1.5px 7px; border-radius: 99px; }
+  .module-title { font-size: 10.5px; font-weight: 800; color: #0f172a; }
+  .module-body { font-size: 9.2px; color: #334155; line-height: 1.4; }
+
+  .scope-snapshot { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .snap-item { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; }
+  .snap-lbl { font-size: 7.5px; font-weight: 900; color: #64748b; letter-spacing: 0.05em; text-transform: uppercase; }
+  .snap-val { font-size: 11px; font-weight: 900; color: #0f172a; }
+  .exec-note { background: #f8fafc; border: 1px solid #e2e8f0; border-left: 4px solid ${escapeHtml(theme.primaryHex)}; border-radius: 8px; padding: 9px 11px; }
+  .bottom-anchor { display: flex; flex-direction: column; gap: 6px; margin-top: auto; }
 
   .lower-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; align-items: stretch; }
   .left-stack { display: flex; flex-direction: column; gap: 7px; }
