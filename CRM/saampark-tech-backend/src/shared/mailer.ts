@@ -78,10 +78,16 @@ function wrapSaamparkTenantEmailHtml(params: {
   const subLower = params.subject.toLowerCase();
 
   const isBirthday = code.includes("BIRTHDAY") || subLower.includes("birthday");
-  const isReminder = code.includes("REMINDER") || subLower.includes("due reminder") || subLower.includes("overdue");
   const isReceipt = code.includes("RECEIPT") || subLower.includes("payment receipt") || subLower.includes("payment received");
+  const isRenewal = code.includes("RENEWAL") || code.includes("DOMAIN") || code.includes("HOSTING") || code.includes("SSL") || code.includes("AMC") || subLower.includes("renewal") || subLower.includes("expir");
+  const isReminder = !isRenewal && (code.includes("REMINDER") || subLower.includes("due reminder") || subLower.includes("overdue"));
   const isInvoice = !isReceipt && (code.includes("INVOICE") || subLower.includes("invoice"));
-  const isProposal = code.includes("PROPOSAL") || code.includes("QUOTATION") || subLower.includes("proposal");
+  const isProposal = code.includes("PROPOSAL") || code.includes("QUOTATION") || subLower.includes("proposal") || subLower.includes("quotation");
+  const isDigitalMarketing = code.includes("DIGITAL_MARKETING") || code.includes("CAMPAIGN") || code.includes("SEO") || code.includes("SMM") || code.includes("DELIVERABLE") || code.includes("ENGAGEMENT") || code.includes("MARKETING") || subLower.includes("digital marketing") || subLower.includes("campaign") || subLower.includes("performance report");
+  const isProject = code.includes("PROJECT") || code.includes("MILESTONE") || code.includes("CERTIFICATE") || code.includes("TASK") || subLower.includes("milestone") || subLower.includes("certificate");
+  const isTicket = code.includes("TICKET") || code.includes("SUPPORT") || subLower.includes("ticket");
+  const isHrPayroll = code.includes("PAYSLIP") || code.includes("SALARY") || code.includes("PAYROLL") || code.includes("LEAVE") || code.includes("KYC") || subLower.includes("payslip") || subLower.includes("kyc");
+  const isOrder = code.includes("ORDER") || code.includes("ENQUIRY") || code.includes("STOREFRONT") || subLower.includes("order") || subLower.includes("enquiry");
   const isOtp = code.includes("OTP") || subLower.includes("otp");
   const isWelcome = code.includes("WELCOME") || subLower.includes("welcome");
 
@@ -94,6 +100,284 @@ function wrapSaamparkTenantEmailHtml(params: {
   const branchPillDark = params.branchLabel
     ? `<div style="margin-top:6px;display:inline-block;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,0.16);border:1px solid rgba(255,255,255,0.3);color:#f0f9ff;font-size:10.5px;font-weight:700;">Branch: ${params.branchLabel}</div>`
     : "";
+
+  if (isDigitalMarketing) {
+    // Layout F: Digital Marketing & Growth Analytics Card (Dark Cyan-Violet Command Header)
+    return `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /></head>
+<body style="margin:0;padding:0;background:#ecfeff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0f172a;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:linear-gradient(180deg,#cffafe 0%,#f5f3ff 100%);padding:30px 12px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:630px;background:#ffffff;border-radius:20px;overflow:hidden;border:1px solid #a5f3fc;border-bottom:5px solid #0891b2;box-shadow:0 22px 48px rgba(8,145,178,0.16);">
+          <tr>
+            <td style="background:linear-gradient(135deg,#090d1f 0%,#0e7490 55%,#6d28d9 100%);padding:24px 28px;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                <tr>
+                  <td valign="middle" style="width:52px;"><img src="${logoSrc}" alt="Saampark" style="height:44px;width:auto;display:block;" /></td>
+                  <td valign="middle" style="padding-left:12px;">
+                    <div style="font-size:10px;font-weight:800;letter-spacing:0.16em;text-transform:uppercase;color:#67e8f9;">Digital Marketing • Growth Desk</div>
+                    <div style="color:#ffffff;font-size:14px;font-weight:800;text-transform:uppercase;margin-top:2px;">${params.companyName}</div>
+                    ${branchPillDark}
+                  </td>
+                  <td align="right" valign="middle">
+                    <span style="display:inline-block;background:rgba(255,255,255,0.14);border:1px solid rgba(103,232,249,0.45);color:#ecfeff;padding:6px 12px;border-radius:999px;font-size:10px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;">Campaign Report</span>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:26px 28px 22px;font-size:14px;line-height:1.65;color:#1e293b;">
+              <div style="font-size:18px;font-weight:800;color:#0e7490;margin-bottom:14px;">${params.subject}</div>
+              ${params.bodyHtml}
+            </td>
+          </tr>
+          <tr>
+            <td style="background:#f0fdfa;border-top:1px solid #cffafe;padding:15px 28px;text-align:center;font-size:11.5px;color:#0e7490;">
+              <div style="font-weight:700;">${params.companyName}${params.branchLabel ? ` • ${params.branchLabel}` : ""}</div>
+              <div style="margin-top:4px;">Growth &amp; Campaign Desk: <a href="mailto:${params.supportEmail}" style="color:#0891b2;text-decoration:none;font-weight:700;">${params.supportEmail}</a> • <a href="${site}" style="color:#0891b2;text-decoration:none;font-weight:700;">${site.replace(/^https?:\/\//i, "")}</a></div>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+  }
+
+  if (isRenewal) {
+    // Layout G: Domain, Hosting, SSL & AMC Renewal Shield Card (Amber-Charcoal)
+    return `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /></head>
+<body style="margin:0;padding:0;background:#fffbeb;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0f172a;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:linear-gradient(180deg,#fef3c7 0%,#fffbeb 100%);padding:30px 12px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:610px;background:#ffffff;border-radius:18px;overflow:hidden;border:1px solid #fde68a;border-top:6px solid #d97706;box-shadow:0 20px 44px rgba(217,119,6,0.14);">
+          <tr>
+            <td style="background:linear-gradient(135deg,#1c1917 0%,#78350f 65%,#b45309 100%);padding:22px 28px;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                <tr>
+                  <td valign="middle" style="width:50px;"><img src="${logoSrc}" alt="Saampark" style="height:42px;width:auto;display:block;" /></td>
+                  <td valign="middle" style="padding-left:12px;">
+                    <div style="font-size:10px;font-weight:800;letter-spacing:0.16em;text-transform:uppercase;color:#fcd34d;">Infrastructure &amp; Renewal Alert</div>
+                    <div style="color:#ffffff;font-size:14px;font-weight:800;text-transform:uppercase;margin-top:2px;">${params.companyName}</div>
+                    ${branchPillDark}
+                  </td>
+                  <td align="right" valign="middle">
+                    <span style="display:inline-block;background:#fef3c7;color:#92400e;padding:6px 12px;border-radius:999px;font-size:10px;font-weight:900;letter-spacing:0.08em;text-transform:uppercase;">Renewal Due</span>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:26px 28px 22px;font-size:14px;line-height:1.65;color:#1e293b;">
+              <div style="font-size:17.5px;font-weight:800;color:#92400e;margin-bottom:14px;">${params.subject}</div>
+              ${params.bodyHtml}
+            </td>
+          </tr>
+          <tr>
+            <td style="background:#fffbeb;border-top:1px solid #fde68a;padding:15px 28px;text-align:center;font-size:11.5px;color:#92400e;">
+              <div style="font-weight:700;">${params.companyName}${params.branchLabel ? ` • ${params.branchLabel}` : ""}</div>
+              <div style="margin-top:4px;">Support: <a href="mailto:${params.supportEmail}" style="color:#b45309;text-decoration:none;font-weight:700;">${params.supportEmail}</a> • <a href="${site}" style="color:#b45309;text-decoration:none;font-weight:700;">${site.replace(/^https?:\/\//i, "")}</a></div>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+  }
+
+  if (isProject) {
+    // Layout H: Project Milestone, Handover & Completion Certificate Card (Royal Slate & Gold)
+    return `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /></head>
+<body style="margin:0;padding:0;background:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0f172a;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:linear-gradient(180deg,#e2e8f0 0%,#f8fafc 100%);padding:30px 12px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:620px;background:#ffffff;border-radius:20px;overflow:hidden;border:1px solid #cbd5e1;border-bottom:5px solid #0284c7;box-shadow:0 22px 48px rgba(15,23,42,0.14);">
+          <tr>
+            <td style="background:linear-gradient(135deg,#0f172a 0%,#1e293b 55%,#0369a1 100%);padding:24px 28px;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                <tr>
+                  <td valign="middle" style="width:52px;"><img src="${logoSrc}" alt="Saampark" style="height:44px;width:auto;display:block;" /></td>
+                  <td valign="middle" style="padding-left:12px;">
+                    <div style="font-size:10px;font-weight:800;letter-spacing:0.16em;text-transform:uppercase;color:#7dd3fc;">Project Delivery &amp; Milestones</div>
+                    <div style="color:#ffffff;font-size:14px;font-weight:800;text-transform:uppercase;margin-top:2px;">${params.companyName}</div>
+                    ${branchPillDark}
+                  </td>
+                  <td align="right" valign="middle">
+                    <span style="display:inline-block;background:linear-gradient(135deg,#f59e0b,#d97706);color:#ffffff;padding:6px 12px;border-radius:999px;font-size:10px;font-weight:900;letter-spacing:0.08em;text-transform:uppercase;">Delivery Desk</span>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:26px 28px 22px;font-size:14px;line-height:1.65;color:#1e293b;">
+              <div style="font-size:18px;font-weight:800;color:#0f172a;margin-bottom:14px;">${params.subject}</div>
+              ${params.bodyHtml}
+            </td>
+          </tr>
+          <tr>
+            <td style="background:#f8fafc;border-top:1px solid #e2e8f0;padding:15px 28px;text-align:center;font-size:11.5px;color:#475569;">
+              <div style="font-weight:700;color:#0f172a;">${params.companyName}${params.branchLabel ? ` • ${params.branchLabel}` : ""}</div>
+              <div style="margin-top:4px;">Support: <a href="mailto:${params.supportEmail}" style="color:#0284c7;text-decoration:none;font-weight:700;">${params.supportEmail}</a> • <a href="${site}" style="color:#0284c7;text-decoration:none;font-weight:700;">${site.replace(/^https?:\/\//i, "")}</a></div>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+  }
+
+  if (isTicket) {
+    // Layout I: Helpdesk & Support Ticket Update Card (Sky-Blue Left Stripe)
+    return `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /></head>
+<body style="margin:0;padding:0;background:#f0f9ff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0f172a;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f0f9ff;padding:30px 12px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #bae6fd;border-left:7px solid #0284c7;box-shadow:0 18px 40px rgba(2,132,199,0.12);">
+          <tr>
+            <td style="padding:20px 26px;border-bottom:1px solid #e0f2fe;background:#ffffff;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                <tr>
+                  <td valign="middle" style="width:48px;"><img src="${logoSrc}" alt="Saampark" style="height:40px;width:auto;display:block;" /></td>
+                  <td valign="middle" style="padding-left:10px;">
+                    <div style="font-size:13px;font-weight:800;color:#0c4a6e;text-transform:uppercase;">${params.companyName}</div>
+                    ${params.branchLabel ? `<div style="margin-top:3px;font-size:11px;font-weight:700;color:#0284c7;">Branch: ${params.branchLabel}</div>` : ""}
+                  </td>
+                  <td align="right" valign="middle">
+                    <span style="display:inline-block;background:#e0f2fe;color:#0369a1;border:1px solid #7dd3fc;padding:5px 11px;border-radius:999px;font-size:10px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;">Support Ticket</span>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:24px 26px;font-size:14px;line-height:1.65;color:#1e293b;">
+              <div style="font-size:17px;font-weight:800;color:#0c4a6e;margin-bottom:12px;">${params.subject}</div>
+              ${params.bodyHtml}
+            </td>
+          </tr>
+          <tr>
+            <td style="background:#f0f9ff;border-top:1px solid #e0f2fe;padding:14px 26px;text-align:center;font-size:11.5px;color:#0369a1;">
+              ${params.companyName} • <a href="mailto:${params.supportEmail}" style="color:#0284c7;text-decoration:none;font-weight:700;">${params.supportEmail}</a> • <a href="${site}" style="color:#0284c7;text-decoration:none;font-weight:700;">${site.replace(/^https?:\/\//i, "")}</a>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+  }
+
+  if (isHrPayroll) {
+    // Layout J: HR, Payroll, Payslip & KYC Verification Card (Corporate Navy-Emerald)
+    return `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /></head>
+<body style="margin:0;padding:0;background:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0f172a;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:linear-gradient(180deg,#e2e8f0 0%,#f8fafc 100%);padding:30px 12px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;background:#ffffff;border-radius:18px;overflow:hidden;border:1px solid #cbd5e1;border-top:6px solid #1e3a8a;box-shadow:0 18px 42px rgba(30,58,138,0.12);">
+          <tr>
+            <td style="padding:20px 26px;border-bottom:1px solid #e2e8f0;background:#f8fafc;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                <tr>
+                  <td valign="middle" style="width:48px;"><img src="${logoSrc}" alt="Saampark" style="height:40px;width:auto;display:block;" /></td>
+                  <td valign="middle" style="padding-left:10px;">
+                    <div style="font-size:13px;font-weight:800;color:#1e3a8a;text-transform:uppercase;">${params.companyName}</div>
+                    ${params.branchLabel ? `<div style="margin-top:3px;font-size:11px;font-weight:700;color:#1d4ed8;">Branch: ${params.branchLabel}</div>` : ""}
+                  </td>
+                  <td align="right" valign="middle">
+                    <span style="display:inline-block;background:#dbeafe;color:#1e40af;padding:5px 11px;border-radius:999px;font-size:10px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;">HR &amp; Compliance</span>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:24px 26px;font-size:14px;line-height:1.65;color:#1e293b;">
+              <div style="font-size:17px;font-weight:800;color:#1e3a8a;margin-bottom:12px;">${params.subject}</div>
+              ${params.bodyHtml}
+            </td>
+          </tr>
+          <tr>
+            <td style="background:#f1f5f9;border-top:1px solid #e2e8f0;padding:14px 26px;text-align:center;font-size:11.5px;color:#475569;">
+              ${params.companyName} • <a href="mailto:${params.supportEmail}" style="color:#1e3a8a;text-decoration:none;font-weight:700;">${params.supportEmail}</a> • <a href="${site}" style="color:#1e3a8a;text-decoration:none;font-weight:700;">${site.replace(/^https?:\/\//i, "")}</a>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+  }
+
+  if (isOrder) {
+    // Layout K: Storefront Order & Enquiry Confirmation Card (Teal-Emerald)
+    return `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /></head>
+<body style="margin:0;padding:0;background:#f0fdfa;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0f172a;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:linear-gradient(180deg,#ccfbf1 0%,#f0fdfa 100%);padding:30px 12px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:610px;background:#ffffff;border-radius:20px;overflow:hidden;border:1px solid #99f6e4;border-bottom:5px solid #0d9488;box-shadow:0 20px 44px rgba(13,148,136,0.14);">
+          <tr>
+            <td style="background:linear-gradient(135deg,#134e4a 0%,#0f766e 55%,#14b8a6 100%);padding:22px 28px;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                <tr>
+                  <td valign="middle" style="width:50px;"><img src="${logoSrc}" alt="Saampark" style="height:42px;width:auto;display:block;" /></td>
+                  <td valign="middle" style="padding-left:12px;">
+                    <div style="font-size:10px;font-weight:800;letter-spacing:0.16em;text-transform:uppercase;color:#99f6e4;">Order &amp; Enquiry Desk</div>
+                    <div style="color:#ffffff;font-size:14px;font-weight:800;text-transform:uppercase;margin-top:2px;">${params.companyName}</div>
+                    ${branchPillDark}
+                  </td>
+                  <td align="right" valign="middle">
+                    <span style="display:inline-block;background:#ffffff;color:#0f766e;padding:6px 12px;border-radius:999px;font-size:10px;font-weight:900;letter-spacing:0.08em;text-transform:uppercase;">Confirmed</span>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:26px 28px 22px;font-size:14px;line-height:1.65;color:#1e293b;">
+              <div style="font-size:17.5px;font-weight:800;color:#134e4a;margin-bottom:14px;">${params.subject}</div>
+              ${params.bodyHtml}
+            </td>
+          </tr>
+          <tr>
+            <td style="background:#f0fdfa;border-top:1px solid #ccfbf1;padding:15px 28px;text-align:center;font-size:11.5px;color:#0f766e;">
+              <div style="font-weight:700;">${params.companyName}${params.branchLabel ? ` • ${params.branchLabel}` : ""}</div>
+              <div style="margin-top:4px;">Support: <a href="mailto:${params.supportEmail}" style="color:#0f766e;text-decoration:none;font-weight:700;">${params.supportEmail}</a> • <a href="${site}" style="color:#0f766e;text-decoration:none;font-weight:700;">${site.replace(/^https?:\/\//i, "")}</a></div>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+  }
 
   if (isReceipt) {
     // Layout R: Confirmed Payment Receipt (Emerald-Green 3D Verified Receipt Card)
@@ -468,7 +752,7 @@ export async function dispatchTenantEmail(
           branchLabel,
           subject: input.subject,
           bodyHtml: input.html,
-          supportEmail: "support@saampark.com",
+          supportEmail: "support@saamparktechnology.com",
           websiteUrl: "https://saamparktechnology.com",
           templateCode: input.templateCode,
           logoSrc: imgSrc,

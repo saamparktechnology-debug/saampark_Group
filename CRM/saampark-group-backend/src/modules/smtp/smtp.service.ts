@@ -107,7 +107,7 @@ export function wrapSaamparkEmailHtml(params: {
   logoSrc?: string;
 }) {
   const co = params.companyName || "Saampark Technology & Research Private Limited";
-  const support = "support@saampark.com";
+  const support = "support@saamparktechnology.com";
   const logoSrc = params.logoSrc || "https://crm.saamparktechnology.com/saampark-logo.png";
   const subLower = params.subject.toLowerCase();
 

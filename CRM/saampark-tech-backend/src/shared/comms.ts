@@ -18,6 +18,11 @@ export async function dispatchMultiChannelMessage(
     entityType?: string;
     entityId?: string;
     sentByUserId?: string | null;
+    templateName?: string;
+    templateParams?: string[];
+    documentUrl?: string;
+    documentFilename?: string;
+    imageUrl?: string;
   }
 ): Promise<{ emailSent: boolean; whatsappSent: boolean }> {
   let emailSent = false;
@@ -58,6 +63,11 @@ export async function dispatchMultiChannelMessage(
       branchId: params.branchId,
       contactName: params.recipientName,
       contactEmail: params.toEmail,
+      templateName: params.templateName,
+      templateParams: params.templateParams,
+      documentUrl: params.documentUrl,
+      documentFilename: params.documentFilename,
+      imageUrl: params.imageUrl,
     });
   }
 
