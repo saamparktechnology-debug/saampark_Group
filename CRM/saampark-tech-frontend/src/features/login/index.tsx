@@ -150,8 +150,12 @@ export function DirectCompanyLoginIndex() {
             <h1 className={`text-2xl font-extrabold tracking-tight ${isDark ? "text-white" : "text-slate-800"}`}>
               Welcome
             </h1>
-            <p className={`text-xs font-medium mt-0.5 ${isDark ? "text-slate-300" : "text-slate-500"}`}>
-              {companyTitle} • Admin, Staff &amp; Client Login
+            <p
+              className={`text-[10.5px] sm:text-[11px] font-bold whitespace-nowrap tracking-tight mt-1 ${
+                isDark ? "text-slate-300" : "text-slate-500"
+              }`}
+            >
+              Saampark Technology And Research Private Limited
             </p>
           </div>
         </div>
