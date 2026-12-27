@@ -174,10 +174,34 @@ export const createEmployees = asyncHandler(async (req, res) => {
 
 // --- 5m Geofence + Live Selfie Attendance Punch (Website & Mobile App) ---
 export const punchAttendance = asyncHandler(async (req, res) => {
-  const emp = await req.tenantDb.employeeProfile.findUnique({
+  let emp = await req.tenantDb.employeeProfile.findUnique({
     where: { userId: req.user!.sub },
     include: { branch: true, subBranch: true, shift: true },
   });
+  if (!emp && !req.user!.linkedClientId) {
+    const access = await req.tenantDb.userBranchAccess.findFirst({
+      where: { userId: req.user!.sub },
+      select: { branchId: true, subBranchId: true },
+    });
+    const fallbackBranch = access?.branchId
+      ? { id: access.branchId }
+      : await req.tenantDb.branch.findFirst({ where: { isActive: true }, select: { id: true } });
+    if (fallbackBranch) {
+      const code = `EMP-${req.user!.sub.slice(0, 6).toUpperCase()}`;
+      emp = await req.tenantDb.employeeProfile.create({
+        data: {
+          userId: req.user!.sub,
+          employeeCode: code,
+          branchId: fallbackBranch.id,
+          subBranchId: access?.subBranchId ?? null,
+          dateOfJoining: new Date(),
+          requireSelfieAttendance: false,
+          requireOfficeGeofence: false,
+        },
+        include: { branch: true, subBranch: true, shift: true },
+      });
+    }
+  }
   if (!emp) throw new AppError(404, "Employee profile not linked to this login");
 
   const punchType = (req.body.punchType as PunchType) || PunchType.CHECK_IN;
