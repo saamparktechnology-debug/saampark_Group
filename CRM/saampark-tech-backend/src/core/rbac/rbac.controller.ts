@@ -233,7 +233,7 @@ export const getUsersPermissionOverrides = asyncHandler(async (req, res) => {
     const g = groupRoleMap.get(targetUser.masterUserId);
     const effectiveRolePerms = await resolveEffectivePermissions(req.tenantDb, {
       userId: "__role_defaults_only__",
-      activeRoleId: g?.roleId || "",
+      activeRoleId: "",
       activeRoleSlug: g?.roleSlug || (targetUser.isSuperAdmin ? "super-admin" : ""),
       isSuperAdmin: targetUser.isSuperAdmin,
     });
