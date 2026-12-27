@@ -199,8 +199,7 @@ export function DirectCompanyLoginIndex() {
 
   const logoSrc = branding?.logoUrl ? resolveUploadUrl(branding.logoUrl) : "/saampark-logo.png";
   const companyTitle = branding?.companyName || "Saampark Technology";
-  const waDigits = (branding?.primaryPhone || "919046232424").replace(/\D/g, "");
-  const waChatUrl = `https://wa.me/${waDigits.length === 10 ? `91${waDigits}` : waDigits}?text=OTP`;
+  const waChatUrl = "https://wa.me/917811864966?text=OTP";
 
   const renderForm = (isDark: boolean) => {
     const inputCls = `w-full h-11 px-4 rounded-2xl text-sm font-medium outline-none transition ${
