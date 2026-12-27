@@ -214,7 +214,7 @@ export function DirectCompanyLoginIndex() {
 
     return (
       <div
-        className={`absolute inset-0 flex flex-col justify-between p-7 sm:p-8 rounded-[35px] ${
+        className={`absolute inset-0 flex flex-col justify-between p-6 sm:px-7 sm:py-6 rounded-[35px] ${
           isDark ? "bg-[#141c2f] border border-white/10" : "bg-[#e7ebf0]"
         }`}
         style={{
@@ -506,7 +506,7 @@ export function DirectCompanyLoginIndex() {
           style={{
             transformStyle: "preserve-3d",
             transform: flipped ? "rotateY(180deg)" : "rotateY(0deg)",
-            minHeight: "550px",
+            minHeight: "460px",
           }}
         >
           {renderForm(false)}
