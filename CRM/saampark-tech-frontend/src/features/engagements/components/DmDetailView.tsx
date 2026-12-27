@@ -205,22 +205,23 @@ export function DmDetailView({
     const headers = ["Cycle", "Date", "Platform", "Post Title", "Deliverable", "Status", "Views", "Likes", "Reach", "Leads", "Post URL", "Notes"];
     const rows = allHistory.map(({ cycle, deliverable, log }) => {
       const m = log.metricsJson || {};
+      const dateStr = log.loggedAt
+        ? new Date(log.loggedAt).toLocaleDateString("en-IN", { day: "2-digit", month: "2-digit", year: "numeric" })
+        : "-";
       return [
-        cycle,
-        new Date(log.loggedAt).toLocaleDateString("en-IN"),
-        m.platform || "Meta",
-        m.postTitle || deliverable,
-        deliverable,
-        m.postStatus || "Posted",
-        Number(m.views || 0),
-        Number(m.likes || 0),
-        Number(m.reach || 0),
-        Number(m.leads || 0),
-        log.proofUrl || "",
-        log.remarks || "",
-      ]
-        .map(esc)
-        .join(",");
+        esc(cycle),
+        `="${dateStr}"`,
+        esc(m.platform || "Meta"),
+        esc(m.postTitle || deliverable),
+        esc(deliverable),
+        esc(m.postStatus || "Posted"),
+        esc(Number(m.views || 0)),
+        esc(Number(m.likes || 0)),
+        esc(Number(m.reach || 0)),
+        esc(Number(m.leads || 0)),
+        esc(log.proofUrl || ""),
+        esc(log.remarks || ""),
+      ].join(",");
     });
     const csv = "\uFEFF" + [headers.map(esc).join(","), ...rows].join("\n");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
