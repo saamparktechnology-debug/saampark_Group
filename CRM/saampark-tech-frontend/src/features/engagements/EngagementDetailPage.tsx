@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { apiClient, resolveUploadUrl } from "@/common/utility/apiClient";
+import { toStaffDropdownOptions } from "@/common/utility/userOptions";
 import { SearchableSelect } from "@/common/components/SearchableSelect";
 import { StatusBadge } from "@/common/components/StatusBadge";
 import { Tabs } from "@/common/components/Tabs";
@@ -224,7 +225,7 @@ export function EngagementDetailPage({ engagementId }: { engagementId: string })
   };
 
   const taskOptions = taskMasters.map((t) => ({ value: t.id, label: t.name, badge: t.code, subtitle: `Unit: ${t.defaultUnitLabel}` }));
-  const userOptions = users.map((u) => ({ value: u.id, label: u.fullName, subtitle: u.email }));
+  const userOptions = toStaffDropdownOptions(users);
 
   const kanbanCols = [
     { id: "PENDING", title: "To Do / Pending", items: cycleDeliverables.filter((d) => d.status === "PENDING"), accent: "border-t-slate-400" },

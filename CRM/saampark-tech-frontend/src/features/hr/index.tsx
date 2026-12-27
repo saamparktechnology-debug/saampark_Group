@@ -1,5 +1,7 @@
 "use client";
 
+import { toStaffDropdownOptions } from "@/common/utility/userOptions";
+
 import { useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -382,7 +384,7 @@ export function HrIndex() {
 
       <AppPopup visible={empOpen} onClose={() => setEmpOpen(false)} title="Create Employee Profile" size="lg" footer={<><Button onClick={() => createEmpMut.mutate()} isLoading={createEmpMut.isPending}>Create Employee</Button><Button variant="secondary" onClick={() => setEmpOpen(false)}>Cancel</Button></>}>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div><Label required>Tenant User</Label><SearchableSelect options={users.map((u) => ({ value: u.id, label: u.fullName, subtitle: u.email }))} value={eUserId} onChange={setEUserId} placeholder="Search user..." /></div>
+          <div><Label required>Tenant User</Label><SearchableSelect options={toStaffDropdownOptions(users)} value={eUserId} onChange={setEUserId} placeholder="Search user..." /></div>
           <div>
             <Label required>Branch</Label>
             <SearchableSelect

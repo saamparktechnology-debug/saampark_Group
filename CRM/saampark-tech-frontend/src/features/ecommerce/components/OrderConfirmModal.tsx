@@ -1,5 +1,7 @@
 "use client";
 
+import { toStaffDropdownOptions } from "@/common/utility/userOptions";
+
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -527,7 +529,7 @@ export function OrderConfirmModal({
               <SearchableSelect
                 value={assignedToUserId}
                 onChange={setAssignedToUserId}
-                options={users.map((u) => ({ value: u.id, label: u.fullName, subtitle: u.email }))}
+                options={toStaffDropdownOptions(users)}
                 placeholder="Assign owner to Project/DM/Legal..."
               />
             </div>

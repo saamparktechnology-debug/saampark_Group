@@ -6,6 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { apiClient } from "@/common/utility/apiClient";
+import { toStaffDropdownOptions } from "@/common/utility/userOptions";
 import { AppPopup } from "@/common/components/AppPopup";
 import { LoadOverlay } from "@/common/components/LoadOverlay";
 import { DuplicateWarningBanner } from "@/common/components/DuplicateWarningBanner";
@@ -160,7 +161,7 @@ export function ClientForm({
   };
 
   const branchOptions = branches.map((b) => ({ value: b.id, label: b.name, badge: b.branchCode }));
-  const userOptions = users.map((u) => ({ value: u.id, label: u.fullName, subtitle: u.email }));
+  const userOptions = toStaffDropdownOptions(users);
 
   return (
     <AppPopup

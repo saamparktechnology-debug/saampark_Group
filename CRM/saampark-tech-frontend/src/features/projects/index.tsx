@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { apiClient, resolveUploadUrl } from "@/common/utility/apiClient";
+import { toStaffDropdownOptions } from "@/common/utility/userOptions";
 import { DataTable } from "@/common/components/DataTable";
 import { KpiCard } from "@/common/components/KpiCard";
 import { RowActions } from "@/common/components/RowActions";
@@ -109,7 +110,7 @@ export function ProjectsIndex() {
   const [tProjId, setTProjId] = useState("");
   const [tUserId, setTUserId] = useState("");
 
-  const userOptions = users.map((u) => ({ value: u.id, label: u.fullName, subtitle: u.email }));
+  const userOptions = toStaffDropdownOptions(users);
 
   const activeCount = projects.filter((p) => p.status !== "COMPLETED" && p.status !== "CANCELLED").length;
   const completedCount = projects.filter((p) => p.status === "COMPLETED").length;

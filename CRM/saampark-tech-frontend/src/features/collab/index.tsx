@@ -1,5 +1,7 @@
 "use client";
 
+import { toStaffDropdownOptions } from "@/common/utility/userOptions";
+
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Calendar, FolderArchive, MessageCircle, Plus, RotateCcw, Send, Trash2, Upload } from "lucide-react";
@@ -151,7 +153,7 @@ export function CollabIndex() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
           <div className="card-3d p-4 space-y-2.5">
             <p className="text-xs font-extrabold inline-flex items-center gap-1.5"><MessageCircle size={13} className="text-primary" /> Send Internal Message</p>
-            <div><Label required>Recipient</Label><SearchableSelect options={users.map((u) => ({ value: u.id, label: u.fullName, subtitle: u.email }))} value={msgToId} onChange={setMsgToId} placeholder="Search colleague..." /></div>
+            <div><Label required>Recipient</Label><SearchableSelect options={toStaffDropdownOptions(users)} value={msgToId} onChange={setMsgToId} placeholder="Search colleague..." /></div>
             <div><Label required>Message</Label><Textarea value={msgBody} onChange={(e) => setMsgBody(e.target.value)} placeholder="Write message..." /></div>
             <Button size="sm" onClick={() => sendMsgMut.mutate()} isLoading={sendMsgMut.isPending} disabled={!msgToId || !msgBody.trim()}><Send size={13} /> Send Message</Button>
           </div>

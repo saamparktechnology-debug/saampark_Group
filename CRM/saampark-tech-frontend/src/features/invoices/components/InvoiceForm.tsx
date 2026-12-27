@@ -1,5 +1,7 @@
 "use client";
 
+import { toStaffDropdownOptions } from "@/common/utility/userOptions";
+
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -1140,7 +1142,7 @@ export function InvoiceForm({
               </Button>
               {showAssigneeBox && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-2.5 rounded-xl bg-surface border border-border">
-                  <div><Label>Assign Delivery Task / Project To (Staff — Shows on Their Screen)</Label><FormSearchableSelect name="deliveryAssigneeUserId" control={control} options={users.map((u) => ({ value: u.id, label: u.fullName, subtitle: u.email }))} placeholder="Pick responsible staff member..." /></div>
+                  <div><Label>Assign Delivery Task / Project To (Staff — Shows on Their Screen)</Label><FormSearchableSelect name="deliveryAssigneeUserId" control={control} options={toStaffDropdownOptions(users)} placeholder="Pick responsible staff member..." /></div>
                   <div><Label>Or Assign To Team Pod</Label><FormSearchableSelect name="deliveryAssigneeTeamId" control={control} options={teams.map((t) => ({ value: t.id, label: t.name }))} placeholder="Optional team pod..." /></div>
                   <div><Label>Service / Plan Start Date (Can Be Future)</Label><Input type="date" {...register("serviceStartDate")} /></div>
                 </div>
@@ -1519,7 +1521,7 @@ export function InvoiceForm({
                 <FormSearchableSelect
                   name="referredByUserId"
                   control={control}
-                  options={users.map((u) => ({ value: u.id, label: u.fullName, subtitle: u.email }))}
+                  options={toStaffDropdownOptions(users)}
                   placeholder="Search user / partner..."
                 />
               </div>

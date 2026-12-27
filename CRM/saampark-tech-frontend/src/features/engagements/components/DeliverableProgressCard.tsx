@@ -1,5 +1,7 @@
 "use client";
 
+import { toStaffDropdownOptions } from "@/common/utility/userOptions";
+
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import {
   CheckCircle2,
@@ -366,7 +368,7 @@ export function DeliverableProgressCard({
           <div>
             <Label>Assign Staff Member</Label>
             <SearchableSelect
-              options={users.map((u) => ({ value: u.id, label: u.fullName, subtitle: u.email }))}
+              options={toStaffDropdownOptions(users)}
               value={selUserId}
               onChange={setSelUserId}
               placeholder="Search employee..."

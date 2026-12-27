@@ -6,6 +6,7 @@ import Link from "next/link";
 import { AlertTriangle, CheckCircle2, Handshake, Plus, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { apiClient } from "@/common/utility/apiClient";
+import { toStaffDropdownOptions } from "@/common/utility/userOptions";
 import { Tabs } from "@/common/components/Tabs";
 import { PaginationBar } from "@/common/components/PaginationBar";
 import { useServerTableState } from "@/common/hooks/useServerTableState";
@@ -223,7 +224,7 @@ export function PartnersIndex() {
 
       <AppPopup visible={open} onClose={() => setOpen(false)} title="Save Partner / Referrer Profile" size="md" footer={<><Button onClick={() => saveMut.mutate()} isLoading={saveMut.isPending} disabled={!userId}>Save Partner</Button><Button variant="secondary" onClick={() => setOpen(false)}>Cancel</Button></>}>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div className="sm:col-span-2"><Label required>User Account</Label><SearchableSelect options={users.map((u) => ({ value: u.id, label: u.fullName, subtitle: u.email }))} value={userId} onChange={setUserId} placeholder="Search user..." /></div>
+          <div className="sm:col-span-2"><Label required>User Account</Label><SearchableSelect options={toStaffDropdownOptions(users)} value={userId} onChange={setUserId} placeholder="Search user..." /></div>
           <div><Label>Agency / Firm Name</Label><Input value={agency} onChange={(e) => setAgency(e.target.value)} /></div>
           <div><Label>Default Commission %</Label><Input type="number" value={rate} onChange={(e) => setRate(Number(e.target.value))} /></div>
           <div className="sm:col-span-2"><Label>UPI ID for Payouts</Label><Input value={upiId} onChange={(e) => setUpiId(e.target.value)} placeholder="partner@okaxis" /></div>

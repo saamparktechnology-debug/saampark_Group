@@ -1,5 +1,7 @@
 "use client";
 
+import { toStaffDropdownOptions } from "@/common/utility/userOptions";
+
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import type { ColumnDef } from "@tanstack/react-table";
@@ -315,7 +317,7 @@ export function TasksIndex() {
               <SearchableSelect
                 value={staffFilter}
                 onChange={setStaffFilter}
-                options={users.map((u) => ({ value: u.id, label: u.fullName, subtitle: u.email }))}
+                options={toStaffDropdownOptions(users)}
                 placeholder="All Staff (Filter Member)..."
               />
             </div>
@@ -487,7 +489,7 @@ export function TasksIndex() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <Label>Assign To Staff</Label>
-              <SearchableSelect value={assignedToId} onChange={setAssignedToId} options={users.map((u) => ({ value: u.id, label: u.fullName, subtitle: u.email }))} placeholder="Select staff member..." />
+              <SearchableSelect value={assignedToId} onChange={setAssignedToId} options={toStaffDropdownOptions(users)} placeholder="Select staff member..." />
             </div>
             <div>
               <Label>Deadline / Target Date</Label>

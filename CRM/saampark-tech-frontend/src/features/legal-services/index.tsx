@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { apiClient, resolveUploadUrl } from "@/common/utility/apiClient";
+import { toStaffDropdownOptions } from "@/common/utility/userOptions";
 import { DataTable } from "@/common/components/DataTable";
 import { useServerTableState } from "@/common/hooks/useServerTableState";
 import { usePaginatedApi } from "@/common/hooks/usePaginatedApi";
@@ -383,7 +384,7 @@ export function LegalServicesIndex() {
           <div><Label>Registration / File No</Label><Input value={regNo} onChange={(e) => setRegNo(e.target.value)} className="font-mono" /></div>
           <div><Label required>Due / Expiry Date</Label><Input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} /></div>
           <div><Label>Renewal Frequency</Label><SearchableSelect isClearable={false} value={freq} onChange={setFreq} options={[{ value: "MONTHLY", label: "Monthly" }, { value: "QUARTERLY", label: "Quarterly" }, { value: "YEARLY", label: "Yearly" }, { value: "ONE_TIME", label: "One-Time" }]} /></div>
-          <div><Label>Assigned Compliance Specialist</Label><SearchableSelect options={users.map((u) => ({ value: u.id, label: u.fullName }))} value={assignedTo} onChange={setAssignedTo} placeholder="Search staff..." /></div>
+          <div><Label>Assigned Compliance Specialist</Label><SearchableSelect options={toStaffDropdownOptions(users)} value={assignedTo} onChange={setAssignedTo} placeholder="Search staff..." /></div>
         </div>
       </AppPopup>
 
@@ -393,7 +394,7 @@ export function LegalServicesIndex() {
             <div className="sm:col-span-2"><Label required>Filing / License Title</Label><Input value={editLegal.title} onChange={(e) => setEditLegal({ ...editLegal, title: e.target.value })} /></div>
             <div><Label>Registration / File No</Label><Input value={editLegal.registrationOrFileNo} onChange={(e) => setEditLegal({ ...editLegal, registrationOrFileNo: e.target.value })} className="font-mono" /></div>
             <div><Label required>Due / Expiry Date</Label><Input type="date" value={editLegal.dueOrExpiryDate} onChange={(e) => setEditLegal({ ...editLegal, dueOrExpiryDate: e.target.value })} /></div>
-            <div className="sm:col-span-2"><Label>Reassign Specialist (Optional)</Label><SearchableSelect options={users.map((u) => ({ value: u.id, label: u.fullName }))} value={editLegal.assignedToUserId} onChange={(val) => setEditLegal({ ...editLegal, assignedToUserId: val })} placeholder="Keep existing or pick new..." /></div>
+            <div className="sm:col-span-2"><Label>Reassign Specialist (Optional)</Label><SearchableSelect options={toStaffDropdownOptions(users)} value={editLegal.assignedToUserId} onChange={(val) => setEditLegal({ ...editLegal, assignedToUserId: val })} placeholder="Keep existing or pick new..." /></div>
           </div>
         )}
       </AppPopup>

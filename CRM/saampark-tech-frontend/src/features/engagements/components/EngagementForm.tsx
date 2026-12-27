@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { apiClient } from "@/common/utility/apiClient";
+import { toStaffDropdownOptions } from "@/common/utility/userOptions";
 import { AppPopup } from "@/common/components/AppPopup";
 import { SearchableSelect } from "@/common/components/SearchableSelect";
 import { SectionHeading } from "@/common/components/SectionHeading";
@@ -159,7 +160,7 @@ export function EngagementForm({
     subtitle: `Unit: ${t.defaultUnitLabel}`,
   }));
 
-  const userOptions = users.map((u) => ({ value: u.id, label: u.fullName, subtitle: u.email }));
+  const userOptions = toStaffDropdownOptions(users);
 
   const handlePlanChange = (val: string) => {
     setPlanId(val);

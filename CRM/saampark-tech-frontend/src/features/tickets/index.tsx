@@ -1,5 +1,7 @@
 "use client";
 
+import { toStaffDropdownOptions } from "@/common/utility/userOptions";
+
 import { useMemo, useState } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -481,7 +483,7 @@ export function TicketsIndex() {
                       value={activeTicket.assignedToId || ""}
                       onChange={(val) => assignTicketMut.mutate({ id: activeTicket.id, assignedToId: val || null })}
                       placeholder="Assign owner..."
-                      options={staffUsers.map((u) => ({ value: u.id, label: u.fullName, subtitle: u.email }))}
+                      options={toStaffDropdownOptions(staffUsers)}
                     />
                   </div>
                 )}
