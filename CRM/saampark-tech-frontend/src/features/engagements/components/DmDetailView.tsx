@@ -9,6 +9,7 @@ import {
   CheckCircle2,
   Clapperboard,
   Clock,
+  Download,
   ExternalLink,
   Eye,
   FileText,
@@ -571,8 +572,8 @@ export function DmDetailView({
         <div className="card-3d p-4 space-y-3">
           {canEdit && allDeliverables.length > 0 && (
             <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-border">
-              <span className="text-xs font-extrabold text-muted-foreground uppercase">Quick Platform Upload / Log:</span>
-              <div className="flex flex-wrap gap-1.5">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-xs font-extrabold text-muted-foreground uppercase mr-1">Quick Log:</span>
                 {["Facebook", "Instagram", "YouTube", "Meta", "LinkedIn"].map((pl) => (
                   <Button
                     key={pl}
@@ -584,10 +585,103 @@ export function DmDetailView({
                       setLogModalOpen(true);
                     }}
                   >
-                    <Plus size={12} /> {pl} Post / Upload
+                    <Plus size={12} /> {pl}
                   </Button>
                 ))}
               </div>
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => {
+                  const allHistory = eng.serviceCycles.flatMap((cyc) =>
+                    cyc.deliverables.flatMap((d) =>
+                      (d.logs ?? []).map((log) => ({
+                        cycle: cyc.cycleLabel,
+                        deliverable: d.title,
+                        log,
+                      }))
+                    )
+                  );
+                  if (allHistory.length === 0) {
+                    toast.error("No history to export yet");
+                    return;
+                  }
+                  const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+                  const headers = ["Cycle", "Date", "Platform", "Post Title", "Deliverable", "Status", "Views", "Likes", "Reach", "Leads", "Post URL", "Notes"];
+                  const rows = allHistory.map(({ cycle, deliverable, log }) => {
+                    const m = log.metricsJson || {};
+                    return [
+                      cycle,
+                      new Date(log.loggedAt).toLocaleDateString("en-IN"),
+                      m.platform || "Meta",
+                      m.postTitle || deliverable,
+                      deliverable,
+                      m.postStatus || "Posted",
+                      Number(m.views || 0),
+                      Number(m.likes || 0),
+                      Number(m.reach || 0),
+                      Number(m.leads || 0),
+                      m.postLink || "",
+                      log.workSummary || "",
+                    ].map(esc).join(",");
+                  });
+                  const csv = "\uFEFF" + [headers.map(esc).join(","), ...rows].join("\n");
+                  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement("a");
+                  a.href = url;
+                  a.download = `${eng.client.companyName.replace(/[^a-z0-9]/gi, "_")}_DM_History.csv`;
+                  a.click();
+                  URL.revokeObjectURL(url);
+                  toast.success("History exported for Excel");
+                }}
+              >
+                <Download size={12} /> Export All History (Excel)
+              </Button>
+            </div>
+          )}
+          {!canEdit && allPosts.length > 0 && (
+            <div className="flex justify-end pb-2 border-b border-border">
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => {
+                  const allHistory = eng.serviceCycles.flatMap((cyc) =>
+                    cyc.deliverables.flatMap((d) =>
+                      (d.logs ?? []).map((log) => ({ cycle: cyc.cycleLabel, deliverable: d.title, log }))
+                    )
+                  );
+                  const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+                  const headers = ["Cycle", "Date", "Platform", "Post Title", "Deliverable", "Status", "Views", "Likes", "Reach", "Leads", "Post URL", "Notes"];
+                  const rows = allHistory.map(({ cycle, deliverable, log }) => {
+                    const m = log.metricsJson || {};
+                    return [
+                      cycle,
+                      new Date(log.loggedAt).toLocaleDateString("en-IN"),
+                      m.platform || "Meta",
+                      m.postTitle || deliverable,
+                      deliverable,
+                      m.postStatus || "Posted",
+                      Number(m.views || 0),
+                      Number(m.likes || 0),
+                      Number(m.reach || 0),
+                      Number(m.leads || 0),
+                      m.postLink || "",
+                      log.workSummary || "",
+                    ].map(esc).join(",");
+                  });
+                  const csv = "\uFEFF" + [headers.map(esc).join(","), ...rows].join("\n");
+                  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement("a");
+                  a.href = url;
+                  a.download = `${eng.client.companyName.replace(/[^a-z0-9]/gi, "_")}_DM_History.csv`;
+                  a.click();
+                  URL.revokeObjectURL(url);
+                }}
+              >
+                <Download size={12} /> Export All History (Excel)
+              </Button>
             </div>
           )}
           {allPosts.length === 0 ? (
@@ -599,46 +693,76 @@ export function DmDetailView({
               </div>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-              {allPosts.map((item) => {
-                const m = item.log.metricsJson || {};
-                const img =
-                  m.contentPreview ||
-                  item.log.proofAttachmentsJson?.find((a) => a.mediaType === "image")?.url;
-                return (
-                  <div
-                    key={item.log.id}
-                    onClick={() => setPreviewPost(item)}
-                    className="border border-border rounded-sm p-3 hover:border-primary/60 cursor-pointer transition bg-card space-y-2"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <Badge tone="blue">{m.platform || "Meta"}</Badge>
-                        <div className="text-xs font-extrabold text-foreground mt-1">
-                          {m.postTitle || item.deliverableTitle}
-                        </div>
-                        <div className="text-[10px] text-muted-foreground">
-                          {item.deliverableTitle} • {new Date(item.log.loggedAt).toLocaleDateString("en-IN")}
-                        </div>
-                      </div>
-                      <Badge tone={m.postStatus === "Posted" ? "emerald" : "amber"}>
-                        {m.postStatus || "Posted"}
-                      </Badge>
-                    </div>
-                    {img && (
-                      <div className="h-32 rounded-sm overflow-hidden border border-border bg-muted/20 flex items-center justify-center">
-                        <img src={resolveUploadUrl(img)} alt={m.postTitle || "Creative"} className="h-full w-full object-cover" />
-                      </div>
-                    )}
-                    <div className="flex items-center justify-between text-[10px] text-muted-foreground pt-1 border-t border-border">
-                      <span><Eye size={10} className="inline mr-0.5" />{Number(m.views || 0).toLocaleString("en-IN")}</span>
-                      <span><Heart size={10} className="inline mr-0.5" />{Number(m.likes || 0).toLocaleString("en-IN")}</span>
-                      <span><Share2 size={10} className="inline mr-0.5" />{Number(m.reach || 0).toLocaleString("en-IN")}</span>
-                      <span className="text-emerald-600 font-bold"><Users size={10} className="inline mr-0.5" />{Number(m.leads || 0)}</span>
-                    </div>
-                  </div>
-                );
-              })}
+            <div className="overflow-x-auto border border-border rounded-sm">
+              <table className="w-full text-xs">
+                <thead className="bg-muted/60 border-b border-border text-[10.5px] uppercase tracking-wider text-muted-foreground">
+                  <tr>
+                    <th className="py-2 px-3 text-left">#</th>
+                    <th className="py-2 px-3 text-left">Date</th>
+                    <th className="py-2 px-3 text-left">Platform</th>
+                    <th className="py-2 px-3 text-left">Title / Creative</th>
+                    <th className="py-2 px-3 text-left">Deliverable</th>
+                    <th className="py-2 px-3 text-left">Status</th>
+                    <th className="py-2 px-3 text-right">Views</th>
+                    <th className="py-2 px-3 text-right">Likes</th>
+                    <th className="py-2 px-3 text-right">Reach</th>
+                    <th className="py-2 px-3 text-right">Leads</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border/70">
+                  {allPosts.map((item, idx) => {
+                    const m = item.log.metricsJson || {};
+                    const img =
+                      m.contentPreview ||
+                      item.log.proofAttachmentsJson?.find((a) => a.mediaType === "image")?.url;
+                    const { Icon, color } = getDeliverableVisual(item.deliverableTitle, idx);
+                    return (
+                      <tr
+                        key={item.log.id}
+                        onClick={() => setPreviewPost(item)}
+                        className="hover:bg-muted/40 cursor-pointer transition"
+                      >
+                        <td className="py-2 px-3 font-mono text-muted-foreground">{idx + 1}</td>
+                        <td className="py-2 px-3 font-mono whitespace-nowrap">
+                          {new Date(item.log.loggedAt).toLocaleDateString("en-IN")}
+                        </td>
+                        <td className="py-2 px-3">
+                          <Badge tone="blue">{m.platform || "Meta"}</Badge>
+                        </td>
+                        <td className="py-2 px-3 font-bold text-foreground">
+                          <div className="flex items-center gap-2">
+                            {img && (
+                              <img
+                                src={resolveUploadUrl(img)}
+                                alt={m.postTitle || "Creative"}
+                                className="w-7 h-7 rounded object-cover border border-border shrink-0"
+                              />
+                            )}
+                            <span className="truncate max-w-[220px]">{m.postTitle || item.deliverableTitle}</span>
+                          </div>
+                        </td>
+                        <td className="py-2 px-3">
+                          <div className="inline-flex items-center gap-1.5 text-muted-foreground">
+                            <Icon size={12} style={{ color }} />
+                            <span>{item.deliverableTitle}</span>
+                          </div>
+                        </td>
+                        <td className="py-2 px-3">
+                          <Badge tone={m.postStatus === "Posted" ? "emerald" : "amber"}>
+                            {m.postStatus || "Posted"}
+                          </Badge>
+                        </td>
+                        <td className="py-2 px-3 text-right font-mono">{Number(m.views || 0).toLocaleString("en-IN")}</td>
+                        <td className="py-2 px-3 text-right font-mono">{Number(m.likes || 0).toLocaleString("en-IN")}</td>
+                        <td className="py-2 px-3 text-right font-mono">{Number(m.reach || 0).toLocaleString("en-IN")}</td>
+                        <td className="py-2 px-3 text-right font-mono font-bold text-emerald-600">
+                          {Number(m.leads || 0).toLocaleString("en-IN")}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
           )}
         </div>
