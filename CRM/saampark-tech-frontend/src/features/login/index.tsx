@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { AlertCircle, ArrowLeftRight, ExternalLink, Eye, EyeOff, Lock, ShieldCheck } from "lucide-react";
+import { AlertCircle, ArrowLeftRight, ExternalLink, Eye, EyeOff } from "lucide-react";
 import { toast } from "sonner";
 import { apiClient, getTenantDomain, resolveUploadUrl } from "@/common/utility/apiClient";
 import {
@@ -23,7 +23,7 @@ interface CompanyBranding {
 }
 
 const NEU_PANEL_SHADOW =
-  "20px 20px 40px rgba(163, 177, 198, 0.65), -20px -20px 40px rgba(255, 255, 255, 0.95)";
+  "0 32px 72px -12px rgba(4, 12, 32, 0.78), 0 0 42px -10px rgba(56, 189, 248, 0.25), inset 0 2px 4px rgba(255, 255, 255, 0.95)";
 const NEU_INSET =
   "inset 6px 6px 12px rgba(163, 177, 198, 0.55), inset -6px -6px 12px rgba(255, 255, 255, 0.95)";
 const NEU_RAISED_SM =
@@ -128,14 +128,15 @@ export function DirectCompanyLoginIndex({ initialFace = "staff" }: { initialFace
   const groupLoginUrl = process.env.NEXT_PUBLIC_GROUP_LOGIN_URL || "";
 
   return (
-    <div
-      className="min-h-screen flex flex-col items-center justify-center p-4 sm:p-6 select-none overflow-hidden"
-      style={{
-        background: "linear-gradient(135deg, #dce5f0 0%, #c8d8ea 50%, #b5cbe2 100%)",
-      }}
-    >
+    <div className="min-h-screen relative flex flex-col items-center justify-center p-4 sm:p-6 select-none overflow-hidden bg-[#061024]">
+      {/* Rich 3D Liquid Aurora Background */}
+      <div className="absolute inset-0 pointer-events-none overflow-hidden">
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,_rgba(14,165,233,0.28),_transparent_55%),radial-gradient(ellipse_at_bottom_right,_rgba(59,130,246,0.32),_transparent_55%),linear-gradient(135deg,#050b1a_0%,#0c1e42_50%,#14326e_100%)]" />
+        <div className="absolute -top-28 -left-24 w-[460px] h-[460px] rounded-full bg-cyan-400/25 blur-[130px] animate-pulse" />
+        <div className="absolute -bottom-28 -right-24 w-[480px] h-[480px] rounded-full bg-indigo-500/30 blur-[130px]" />
+      </div>
       {/* 3D Perspective Container */}
-      <div className="w-full max-w-[390px]" style={{ perspective: "1200px" }}>
+      <div className="relative z-10 w-full max-w-[390px]" style={{ perspective: "1200px" }}>
         <div
           className="relative w-full transition-transform duration-700"
           style={{
@@ -157,18 +158,14 @@ export function DirectCompanyLoginIndex({ initialFace = "staff" }: { initialFace
               {/* Top Circular Neumorphic Lock/Logo Badge */}
               <div className="flex flex-col items-center text-center space-y-2.5">
                 <div
-                  className="w-16 h-16 rounded-full bg-[#e7ebf0] flex items-center justify-center"
+                  className="w-16 h-16 rounded-full bg-[#e7ebf0] flex items-center justify-center p-2"
                   style={{ boxShadow: NEU_RAISED_SM }}
                 >
-                  {branding?.logoUrl ? (
-                    <img
-                      src={resolveUploadUrl(branding.logoUrl)}
-                      alt={branding.companyName}
-                      className="h-9 w-9 object-contain"
-                    />
-                  ) : (
-                    <Lock size={24} className="text-[#2563eb]" />
-                  )}
+                  <img
+                    src={branding?.logoUrl ? resolveUploadUrl(branding.logoUrl) : "/saampark-logo.png"}
+                    alt={branding?.companyName || "Saampark"}
+                    className="h-11 w-11 object-contain"
+                  />
                 </div>
                 <div>
                   <h1 className="text-2xl font-extrabold tracking-tight text-slate-800">Welcome</h1>
@@ -281,10 +278,14 @@ export function DirectCompanyLoginIndex({ initialFace = "staff" }: { initialFace
             <div className="space-y-5">
               <div className="flex flex-col items-center text-center space-y-2.5">
                 <div
-                  className="w-16 h-16 rounded-full bg-[#e7ebf0] flex items-center justify-center"
+                  className="w-16 h-16 rounded-full bg-[#e7ebf0] flex items-center justify-center p-2"
                   style={{ boxShadow: NEU_RAISED_SM }}
                 >
-                  <ShieldCheck size={26} className="text-[#2563eb]" />
+                  <img
+                    src={branding?.logoUrl ? resolveUploadUrl(branding.logoUrl) : "/saampark-logo.png"}
+                    alt={branding?.companyName || "Saampark"}
+                    className="h-11 w-11 object-contain"
+                  />
                 </div>
                 <div>
                   <h1 className="text-2xl font-extrabold tracking-tight text-slate-800">Client Portal</h1>
