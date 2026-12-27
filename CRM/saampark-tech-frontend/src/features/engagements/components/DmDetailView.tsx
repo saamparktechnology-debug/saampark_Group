@@ -187,6 +187,52 @@ export function DmDetailView({
   const totalPct = totalTarget > 0 ? Math.min(100, Math.round((totalDone / totalTarget) * 100)) : 0;
   const remainingCount = Math.max(0, totalTarget - totalDone);
 
+  const handleExportHistory = () => {
+    const allHistory = eng.serviceCycles.flatMap((cyc) =>
+      cyc.deliverables.flatMap((d) =>
+        (d.logs ?? []).map((log) => ({
+          cycle: cyc.cycleLabel,
+          deliverable: d.title,
+          log,
+        }))
+      )
+    );
+    if (allHistory.length === 0) {
+      toast.error("No history to export yet");
+      return;
+    }
+    const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const headers = ["Cycle", "Date", "Platform", "Post Title", "Deliverable", "Status", "Views", "Likes", "Reach", "Leads", "Post URL", "Notes"];
+    const rows = allHistory.map(({ cycle, deliverable, log }) => {
+      const m = log.metricsJson || {};
+      return [
+        cycle,
+        new Date(log.loggedAt).toLocaleDateString("en-IN"),
+        m.platform || "Meta",
+        m.postTitle || deliverable,
+        deliverable,
+        m.postStatus || "Posted",
+        Number(m.views || 0),
+        Number(m.likes || 0),
+        Number(m.reach || 0),
+        Number(m.leads || 0),
+        log.proofUrl || "",
+        log.remarks || "",
+      ]
+        .map(esc)
+        .join(",");
+    });
+    const csv = "\uFEFF" + [headers.map(esc).join(","), ...rows].join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${eng.client.companyName.replace(/[^a-z0-9]/gi, "_")}_DM_History.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success("History exported for Excel");
+  };
+
   return (
     <div className="space-y-2.5">
       {/* Compact Single Top Header (Client Info + Actions, Zero Duplication) */}
@@ -589,97 +635,14 @@ export function DmDetailView({
                   </Button>
                 ))}
               </div>
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={() => {
-                  const allHistory = eng.serviceCycles.flatMap((cyc) =>
-                    cyc.deliverables.flatMap((d) =>
-                      (d.logs ?? []).map((log) => ({
-                        cycle: cyc.cycleLabel,
-                        deliverable: d.title,
-                        log,
-                      }))
-                    )
-                  );
-                  if (allHistory.length === 0) {
-                    toast.error("No history to export yet");
-                    return;
-                  }
-                  const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-                  const headers = ["Cycle", "Date", "Platform", "Post Title", "Deliverable", "Status", "Views", "Likes", "Reach", "Leads", "Post URL", "Notes"];
-                  const rows = allHistory.map(({ cycle, deliverable, log }) => {
-                    const m = log.metricsJson || {};
-                    return [
-                      cycle,
-                      new Date(log.loggedAt).toLocaleDateString("en-IN"),
-                      m.platform || "Meta",
-                      m.postTitle || deliverable,
-                      deliverable,
-                      m.postStatus || "Posted",
-                      Number(m.views || 0),
-                      Number(m.likes || 0),
-                      Number(m.reach || 0),
-                      Number(m.leads || 0),
-                      m.postLink || "",
-                      log.workSummary || "",
-                    ].map(esc).join(",");
-                  });
-                  const csv = "\uFEFF" + [headers.map(esc).join(","), ...rows].join("\n");
-                  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-                  const url = URL.createObjectURL(blob);
-                  const a = document.createElement("a");
-                  a.href = url;
-                  a.download = `${eng.client.companyName.replace(/[^a-z0-9]/gi, "_")}_DM_History.csv`;
-                  a.click();
-                  URL.revokeObjectURL(url);
-                  toast.success("History exported for Excel");
-                }}
-              >
+              <Button size="sm" variant="secondary" onClick={handleExportHistory}>
                 <Download size={12} /> Export All History (Excel)
               </Button>
             </div>
           )}
           {!canEdit && allPosts.length > 0 && (
             <div className="flex justify-end pb-2 border-b border-border">
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={() => {
-                  const allHistory = eng.serviceCycles.flatMap((cyc) =>
-                    cyc.deliverables.flatMap((d) =>
-                      (d.logs ?? []).map((log) => ({ cycle: cyc.cycleLabel, deliverable: d.title, log }))
-                    )
-                  );
-                  const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-                  const headers = ["Cycle", "Date", "Platform", "Post Title", "Deliverable", "Status", "Views", "Likes", "Reach", "Leads", "Post URL", "Notes"];
-                  const rows = allHistory.map(({ cycle, deliverable, log }) => {
-                    const m = log.metricsJson || {};
-                    return [
-                      cycle,
-                      new Date(log.loggedAt).toLocaleDateString("en-IN"),
-                      m.platform || "Meta",
-                      m.postTitle || deliverable,
-                      deliverable,
-                      m.postStatus || "Posted",
-                      Number(m.views || 0),
-                      Number(m.likes || 0),
-                      Number(m.reach || 0),
-                      Number(m.leads || 0),
-                      m.postLink || "",
-                      log.workSummary || "",
-                    ].map(esc).join(",");
-                  });
-                  const csv = "\uFEFF" + [headers.map(esc).join(","), ...rows].join("\n");
-                  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-                  const url = URL.createObjectURL(blob);
-                  const a = document.createElement("a");
-                  a.href = url;
-                  a.download = `${eng.client.companyName.replace(/[^a-z0-9]/gi, "_")}_DM_History.csv`;
-                  a.click();
-                  URL.revokeObjectURL(url);
-                }}
-              >
+              <Button size="sm" variant="secondary" onClick={handleExportHistory}>
                 <Download size={12} /> Export All History (Excel)
               </Button>
             </div>
