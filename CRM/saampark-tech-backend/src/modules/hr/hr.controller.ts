@@ -1,4 +1,6 @@
-import { AttendanceStatus, EmployeeCategory, EmploymentStatus, GeofenceVerifyStatus, PayrollStatus, PunchSource, PunchType, PunchWorkContext, VerifiableDocType } from "@prisma/client";
+import { z } from "zod";
+import { ApprovalStatus, AttendanceStatus, EarningStatus, EmailPurpose, EmployeeCategory, EmploymentStatus, GeofenceVerifyStatus, LedgerEntryType, PayrollStatus, PunchSource, PunchType, PunchWorkContext, VerifiableDocType } from "@prisma/client";
+import { dispatchMultiChannelMessage } from "../../shared/comms";
 import { asyncHandler } from "../../shared/asyncHandler";
 import { sendSuccess } from "../../shared/response";
 import { parsePagination, sendPaginated } from "../../shared/pagination";
@@ -491,36 +493,100 @@ export const getEarningsSummary = asyncHandler(async (req, res) => {
   const requestedUserId = isAdmin && req.query.userId ? String(req.query.userId) : req.user!.sub;
   const userFilter = isAdmin && !req.query.userId ? {} : { userId: requestedUserId };
 
-  const [earnings, payslips] = await Promise.all([
+  const [earnings, payslips, withdrawalRequests, staffUsers] = await Promise.all([
     req.tenantDb.userEarningLedger.findMany({
       where: { ...userFilter, status: { not: "CANCELLED" } },
       include: {
-        user: { select: { id: true, fullName: true, email: true, avatarUrl: true } },
+        user: { select: { id: true, fullName: true, email: true, phone: true, avatarUrl: true } },
         project: { select: { id: true, projectCode: true, title: true, status: true, client: { select: { companyName: true } } } },
         engagement: { select: { id: true, engagementCode: true, unitCyclePrice: true, service: { select: { name: true } }, client: { select: { companyName: true } } } },
         cycle: { select: { id: true, cycleNumber: true, cycleLabel: true } },
         invoice: { select: { id: true, invoiceNo: true, subtotal: true, grandTotal: true, amountPaid: true, balanceDue: true } },
       },
       orderBy: { createdAt: "desc" },
-      take: 200,
+      take: 400,
     }),
     req.tenantDb.payslip.findMany({
       where: isAdmin && !req.query.userId ? {} : { employee: { userId: requestedUserId } },
       include: {
         payrollRun: { select: { month: true, year: true, status: true } },
-        employee: { select: { employeeCode: true, user: { select: { fullName: true } } } },
+        employee: { select: { employeeCode: true, userId: true, user: { select: { id: true, fullName: true, email: true, phone: true } } } },
       },
       orderBy: [{ payrollRun: { year: "desc" } }, { payrollRun: { month: "desc" } }],
-      take: 60,
+      take: 150,
     }),
+    req.tenantDb.approvalRequest.findMany({
+      where: {
+        actionCode: "PAYOUT_WITHDRAWAL",
+        ...(isAdmin && !req.query.userId ? {} : { requestedById: requestedUserId }),
+      },
+      include: {
+        requestedBy: { select: { id: true, fullName: true, email: true, phone: true, avatarUrl: true } },
+        reviewedBy: { select: { id: true, fullName: true } },
+      },
+      orderBy: { requestedAt: "desc" },
+      take: 100,
+    }),
+    isAdmin && !req.query.userId
+      ? req.tenantDb.tenantUserRef.findMany({
+          where: { isActive: true, linkedClientId: null },
+          select: {
+            id: true,
+            fullName: true,
+            email: true,
+            phone: true,
+            avatarUrl: true,
+            activeRoleSlug: true,
+            employeeProfile: {
+              select: {
+                id: true,
+                employeeCode: true,
+                kycStatus: true,
+                designation: { select: { name: true } },
+                department: { select: { name: true } },
+              },
+            },
+          },
+          orderBy: { fullName: "asc" },
+        })
+      : Promise.resolve([]),
   ]);
 
   const salaryPaidTotal = round2(payslips.filter((ps) => ps.paymentStatus === "PAID").reduce((s, ps) => s + Number(ps.netPayable || 0), 0));
   const salaryPendingTotal = round2(payslips.filter((ps) => ps.paymentStatus !== "PAID").reduce((s, ps) => s + Number(ps.netPayable || 0), 0));
   const commissionEarnedTotal = round2(earnings.reduce((s, e) => s + Number(e.earnedAmount || 0), 0));
-  const commissionEligibleTotal = round2(earnings.filter((e) => e.status === "ELIGIBLE").reduce((s, e) => s + Number(e.earnedAmount || 0), 0));
+  const commissionEligibleTotal = round2(earnings.filter((e) => e.status === "ELIGIBLE" || e.status === "APPROVED").reduce((s, e) => s + Number(e.earnedAmount || 0), 0));
   const commissionAwaitingPaymentTotal = round2(earnings.filter((e) => e.status === "AWAITING_CLIENT_PAYMENT" || e.status === "PENDING_COMPLETION").reduce((s, e) => s + Number(e.earnedAmount || 0), 0));
   const commissionPaidTotal = round2(earnings.filter((e) => e.status === "PAID").reduce((s, e) => s + Number(e.earnedAmount || 0), 0));
+
+  const teamMembers = staffUsers.map((u) => {
+    const uEarnings = earnings.filter((e) => e.userId === u.id);
+    const uPayslips = payslips.filter((ps) => ps.employee.userId === u.id);
+    const uPendingWithdrawals = withdrawalRequests.filter((w) => w.requestedById === u.id && w.status === "PENDING");
+    const pendingWithdrawalAmount = round2(
+      uPendingWithdrawals.reduce((s, w) => s + Number((w.payloadSnapshot as Record<string, unknown> | null)?.amount || 0), 0)
+    );
+    return {
+      id: u.id,
+      fullName: u.fullName,
+      email: u.email,
+      phone: u.phone,
+      avatarUrl: u.avatarUrl,
+      role: u.employeeProfile?.designation?.name || u.activeRoleSlug,
+      department: u.employeeProfile?.department?.name || null,
+      employeeCode: u.employeeProfile?.employeeCode || null,
+      kycStatus: u.employeeProfile?.kycStatus || "NOT_STARTED",
+      salaryPaidTotal: round2(uPayslips.filter((ps) => ps.paymentStatus === "PAID").reduce((s, ps) => s + Number(ps.netPayable || 0), 0)),
+      salaryPendingTotal: round2(uPayslips.filter((ps) => ps.paymentStatus !== "PAID").reduce((s, ps) => s + Number(ps.netPayable || 0), 0)),
+      commissionEligibleTotal: round2(uEarnings.filter((e) => e.status === "ELIGIBLE" || e.status === "APPROVED").reduce((s, e) => s + Number(e.earnedAmount || 0), 0)),
+      commissionAwaitingTotal: round2(uEarnings.filter((e) => e.status === "AWAITING_CLIENT_PAYMENT" || e.status === "PENDING_COMPLETION").reduce((s, e) => s + Number(e.earnedAmount || 0), 0)),
+      commissionPaidTotal: round2(uEarnings.filter((e) => e.status === "PAID").reduce((s, e) => s + Number(e.earnedAmount || 0), 0)),
+      commissionCount: uEarnings.length,
+      payslipCount: uPayslips.length,
+      pendingWithdrawalCount: uPendingWithdrawals.length,
+      pendingWithdrawalAmount,
+    };
+  });
 
   return sendSuccess(res, {
     isAdmin,
@@ -532,7 +598,299 @@ export const getEarningsSummary = asyncHandler(async (req, res) => {
     commissionPaidTotal,
     earnings,
     payslips,
+    withdrawalRequests,
+    teamMembers,
   });
+});
+
+export const requestPayoutWithdrawal = asyncHandler(async (req, res) => {
+  const b = z.object({
+    amount: z.coerce.number().positive(),
+    payoutMode: z.string().default("UPI"),
+    accountDetails: z.string().optional(),
+    note: z.string().optional(),
+  }).parse(req.body);
+
+  const userId = req.user!.sub;
+  const [eligibleRows, pendingReqs, user] = await Promise.all([
+    req.tenantDb.userEarningLedger.findMany({
+      where: { userId, status: { in: [EarningStatus.ELIGIBLE, EarningStatus.APPROVED] } },
+      orderBy: { createdAt: "asc" },
+    }),
+    req.tenantDb.approvalRequest.findMany({
+      where: { actionCode: "PAYOUT_WITHDRAWAL", requestedById: userId, status: ApprovalStatus.PENDING },
+    }),
+    req.tenantDb.tenantUserRef.findUnique({ where: { id: userId }, select: { id: true, fullName: true, email: true, phone: true } }),
+  ]);
+
+  const totalEligible = round2(eligibleRows.reduce((s, e) => s + Number(e.earnedAmount || 0), 0));
+  const alreadyRequested = round2(pendingReqs.reduce((s, r) => s + Number((r.payloadSnapshot as Record<string, unknown> | null)?.amount || 0), 0));
+  const available = round2(Math.max(0, totalEligible - alreadyRequested));
+
+  if (available <= 0) {
+    throw new AppError(400, "No unlocked commission balance available to withdraw", "NO_ELIGIBLE_BALANCE");
+  }
+  if (b.amount > available + 0.01) {
+    throw new AppError(400, `Requested ₹${b.amount} exceeds available unlocked balance ₹${available}`, "EXCEEDS_ELIGIBLE_BALANCE");
+  }
+
+  const created = await req.tenantDb.approvalRequest.create({
+    data: {
+      actionCode: "PAYOUT_WITHDRAWAL",
+      entityType: "TenantUserRef",
+      entityId: userId,
+      requestedById: userId,
+      requestSummary: `${user?.fullName || "Team Member"} requested ₹${round2(b.amount).toLocaleString("en-IN")} withdrawal via ${b.payoutMode}`,
+      payloadSnapshot: {
+        amount: round2(b.amount),
+        payoutMode: b.payoutMode,
+        accountDetails: b.accountDetails || "",
+        note: b.note || "",
+        earningIds: eligibleRows.map((e) => e.id),
+      },
+      status: ApprovalStatus.PENDING,
+    },
+  });
+
+  return sendSuccess(res, created, "Withdrawal request submitted to Admin", 201);
+});
+
+export const payTeamMember = asyncHandler(async (req, res) => {
+  const b = z.object({
+    earningIds: z.array(z.string().uuid()).optional(),
+    payslipIds: z.array(z.string().uuid()).optional(),
+    payoutMode: z.string().default("UPI"),
+    payoutReference: z.string().optional(),
+    financialAccountId: z.string().uuid().optional().nullable(),
+    withdrawalRequestId: z.string().uuid().optional().nullable(),
+    remarks: z.string().optional(),
+    sendNotification: z.boolean().default(true),
+  }).parse(req.body);
+
+  const member = await req.tenantDb.tenantUserRef.findUnique({
+    where: { id: req.params.userId },
+    select: { id: true, fullName: true, email: true, phone: true, branchId: true },
+  });
+  if (!member) throw new AppError(404, "Team member not found");
+
+  const result = await req.tenantDb.$transaction(async (tx) => {
+    const earningsToPay = await tx.userEarningLedger.findMany({
+      where: {
+        userId: member.id,
+        ...(b.earningIds?.length ? { id: { in: b.earningIds } } : {}),
+        status: { in: [EarningStatus.ELIGIBLE, EarningStatus.APPROVED] },
+      },
+    });
+    const payslipsToPay = b.payslipIds?.length
+      ? await tx.payslip.findMany({
+          where: { id: { in: b.payslipIds }, employee: { userId: member.id }, paymentStatus: { not: "PAID" } },
+        })
+      : [];
+
+    if (earningsToPay.length === 0 && payslipsToPay.length === 0) {
+      throw new AppError(400, "No eligible commissions or pending payslips selected to pay", "NOTHING_TO_PAY");
+    }
+
+    const commTotal = round2(earningsToPay.reduce((s, e) => s + Number(e.earnedAmount || 0), 0));
+    const salTotal = round2(payslipsToPay.reduce((s, ps) => s + Number(ps.netPayable || 0), 0));
+    const grandPaid = round2(commTotal + salTotal);
+    const now = new Date();
+
+    if (earningsToPay.length > 0) {
+      await tx.userEarningLedger.updateMany({
+        where: { id: { in: earningsToPay.map((e) => e.id) } },
+        data: {
+          status: EarningStatus.PAID,
+          approvedById: req.user!.sub,
+          paidAt: now,
+          payoutMode: b.payoutMode,
+          payoutReference: b.payoutReference || null,
+          remarks: b.remarks || undefined,
+        },
+      });
+    }
+
+    if (payslipsToPay.length > 0) {
+      await tx.payslip.updateMany({
+        where: { id: { in: payslipsToPay.map((ps) => ps.id) } },
+        data: { paymentStatus: "PAID", paidAt: now },
+      });
+    }
+
+    if (b.financialAccountId && grandPaid > 0) {
+      const acc = await tx.financialAccount.findUnique({ where: { id: b.financialAccountId } });
+      if (acc) {
+        const balanceAfter = round2(Number(acc.currentBalance) - grandPaid);
+        await tx.financialAccount.update({ where: { id: acc.id }, data: { currentBalance: balanceAfter } });
+        await tx.accountTransaction.create({
+          data: {
+            accountId: acc.id,
+            entryType: LedgerEntryType.DEBIT,
+            amount: grandPaid,
+            balanceAfter,
+            referenceType: "MemberPayout",
+            referenceId: member.id,
+            paymentMode: b.payoutMode,
+            transactionRef: b.payoutReference || null,
+            remarks: `Payout to ${member.fullName}: Commissions ₹${commTotal}, Salary ₹${salTotal}`,
+          },
+        });
+      }
+    }
+
+    if (commTotal > 0) {
+      await recordAutoExpense(tx, {
+        branchId: member.branchId ?? null,
+        categoryName: "Developer & Commission Payouts",
+        title: `Commission Payout — ${member.fullName}`,
+        amount: commTotal,
+        paymentMode: b.payoutMode,
+        referenceNo: b.payoutReference || null,
+        createdById: req.user!.sub,
+        remarks: b.remarks || `Paid ${earningsToPay.length} commission item(s)`,
+      });
+    }
+
+    await tx.approvalRequest.updateMany({
+      where: {
+        actionCode: "PAYOUT_WITHDRAWAL",
+        requestedById: member.id,
+        status: ApprovalStatus.PENDING,
+        ...(b.withdrawalRequestId ? { id: b.withdrawalRequestId } : {}),
+      },
+      data: {
+        status: ApprovalStatus.APPROVED,
+        reviewedById: req.user!.sub,
+        reviewedAt: now,
+        reviewerRemarks: b.remarks || `Paid ₹${grandPaid} via ${b.payoutMode}${b.payoutReference ? ` (${b.payoutReference})` : ""}`,
+      },
+    });
+
+    return { commTotal, salTotal, grandPaid, earningsCount: earningsToPay.length, payslipsCount: payslipsToPay.length };
+  });
+
+  if (b.sendNotification && (member.email || member.phone)) {
+    const amtStr = result.grandPaid.toLocaleString("en-IN");
+    const refStr = b.payoutReference ? ` (Ref: ${b.payoutReference})` : "";
+    await dispatchMultiChannelMessage(req.tenantDb, {
+      branchId: member.branchId ?? null,
+      purpose: EmailPurpose.DEFAULT,
+      toEmail: member.email,
+      toPhone: member.phone,
+      recipientName: member.fullName,
+      subject: `Payout Credited: ₹${amtStr} — Saampark Payroll`,
+      htmlBody: `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;padding:20px;border:1px solid #e2e8f0;border-radius:12px;">
+        <h2 style="margin:0 0 10px;color:#059669;">Payout &amp; Payslip Credited</h2>
+        <p>Dear <strong>${member.fullName}</strong>,</p>
+        <p>Your payout of <strong style="font-size:18px;color:#0f172a;">₹${amtStr}</strong> has been processed via <b>${b.payoutMode}</b>${refStr}.</p>
+        <div style="background:#f8fafc;padding:12px 14px;border-radius:8px;margin:12px 0;font-size:13px;">
+          <div><b>Commissions Paid:</b> ₹${result.commTotal.toLocaleString("en-IN")} (${result.earningsCount} item(s))</div>
+          <div><b>Salary Payslips Paid:</b> ₹${result.salTotal.toLocaleString("en-IN")} (${result.payslipsCount} item(s))</div>
+          ${b.remarks ? `<div><b>Remarks:</b> ${b.remarks}</div>` : ""}
+        </div>
+        <p style="font-size:12px;color:#64748b;">You can view your full payslip &amp; commission history inside your CRM Payroll panel.</p>
+      </div>`,
+      textBody: `Dear *${member.fullName}*,\n\nYour payout of *₹${amtStr}* has been credited via *${b.payoutMode}*${refStr}.\n• Commissions: ₹${result.commTotal.toLocaleString("en-IN")} (${result.earningsCount} item(s))\n• Salary: ₹${result.salTotal.toLocaleString("en-IN")}${b.remarks ? `\n• Note: ${b.remarks}` : ""}\n\nCheck your full payslip history in the CRM Payroll panel.`,
+      templateCode: "PAYROLL_MEMBER_PAYOUT",
+      entityType: "TenantUserRef",
+      entityId: member.id,
+    });
+  }
+
+  return sendSuccess(res, result, `Paid ₹${result.grandPaid.toLocaleString("en-IN")} to ${member.fullName}`);
+});
+
+export const sendMemberPayslipHistory = asyncHandler(async (req, res) => {
+  const member = await req.tenantDb.tenantUserRef.findUnique({
+    where: { id: req.params.userId },
+    select: { id: true, fullName: true, email: true, phone: true, branchId: true },
+  });
+  if (!member) throw new AppError(404, "Team member not found");
+
+  const [earnings, payslips] = await Promise.all([
+    req.tenantDb.userEarningLedger.findMany({
+      where: { userId: member.id, status: { not: EarningStatus.CANCELLED } },
+      include: { project: { select: { title: true } }, engagement: { select: { engagementCode: true, service: { select: { name: true } } } }, cycle: { select: { cycleNumber: true } } },
+      orderBy: { createdAt: "desc" },
+      take: 30,
+    }),
+    req.tenantDb.payslip.findMany({
+      where: { employee: { userId: member.id } },
+      include: { payrollRun: { select: { month: true, year: true } } },
+      orderBy: [{ payrollRun: { year: "desc" } }, { payrollRun: { month: "desc" } }],
+      take: 12,
+    }),
+  ]);
+
+  const paidComm = round2(earnings.filter((e) => e.status === "PAID").reduce((s, e) => s + Number(e.earnedAmount || 0), 0));
+  const eligibleComm = round2(earnings.filter((e) => e.status === "ELIGIBLE" || e.status === "APPROVED").reduce((s, e) => s + Number(e.earnedAmount || 0), 0));
+  const paidSal = round2(payslips.filter((p) => p.paymentStatus === "PAID").reduce((s, p) => s + Number(p.netPayable || 0), 0));
+
+  const rowsHtml = [
+    ...payslips.map((p) => `<tr><td style="padding:6px 8px;border-bottom:1px solid #e2e8f0;">Salary (${p.payrollRun.month}/${p.payrollRun.year})</td><td style="padding:6px 8px;border-bottom:1px solid #e2e8f0;">₹${Number(p.netPayable).toLocaleString("en-IN")}</td><td style="padding:6px 8px;border-bottom:1px solid #e2e8f0;">${p.paymentStatus}</td></tr>`),
+    ...earnings.slice(0, 15).map((e) => `<tr><td style="padding:6px 8px;border-bottom:1px solid #e2e8f0;">${e.project?.title || (e.engagement ? `${e.engagement.service.name} C#${e.cycle?.cycleNumber || "-"}` : e.roleLabel)}</td><td style="padding:6px 8px;border-bottom:1px solid #e2e8f0;">₹${Number(e.earnedAmount).toLocaleString("en-IN")}</td><td style="padding:6px 8px;border-bottom:1px solid #e2e8f0;">${e.status}</td></tr>`),
+  ].join("");
+
+  const recentWaLines = earnings.slice(0, 6).map((e) => `• ${e.project?.title || e.engagement?.engagementCode || e.roleLabel}: ₹${Number(e.earnedAmount).toLocaleString("en-IN")} (${e.status})`).join("\n");
+
+  const sent = await dispatchMultiChannelMessage(req.tenantDb, {
+    branchId: member.branchId ?? null,
+    purpose: EmailPurpose.DEFAULT,
+    toEmail: member.email,
+    toPhone: member.phone,
+    recipientName: member.fullName,
+    subject: `Payslip & Payout Statement — ${member.fullName}`,
+    htmlBody: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;padding:20px;border:1px solid #e2e8f0;border-radius:12px;">
+      <h2 style="margin:0 0 8px;color:#0f172a;">Payslip &amp; Commission Statement</h2>
+      <p>Dear <strong>${member.fullName}</strong>, here is your latest payroll &amp; commission summary:</p>
+      <div style="display:flex;gap:12px;margin:12px 0;font-size:13px;">
+        <div><b>Salary Paid:</b> ₹${paidSal.toLocaleString("en-IN")}</div>
+        <div><b>Commissions Paid:</b> ₹${paidComm.toLocaleString("en-IN")}</div>
+        <div><b>Unlocked Balance:</b> ₹${eligibleComm.toLocaleString("en-IN")}</div>
+      </div>
+      <table style="width:100%;border-collapse:collapse;font-size:12px;margin-top:10px;">
+        <thead><tr style="background:#f8fafc;"><th style="padding:6px 8px;text-align:left;">Item</th><th style="padding:6px 8px;text-align:left;">Amount</th><th style="padding:6px 8px;text-align:left;">Status</th></tr></thead>
+        <tbody>${rowsHtml || '<tr><td colspan="3" style="padding:8px;">No records yet</td></tr>'}</tbody>
+      </table>
+    </div>`,
+    textBody: `*Payslip & Commission Statement — ${member.fullName}*\n• Salary Paid: ₹${paidSal.toLocaleString("en-IN")}\n• Commissions Paid: ₹${paidComm.toLocaleString("en-IN")}\n• Unlocked Balance: ₹${eligibleComm.toLocaleString("en-IN")}\n\n*Recent Entries:*\n${recentWaLines || "No entries yet"}`,
+    templateCode: "PAYROLL_STATEMENT_HISTORY",
+    entityType: "TenantUserRef",
+    entityId: member.id,
+  });
+
+  return sendSuccess(res, sent, "Payslip history sent via Email & WhatsApp");
+});
+
+export const rejectWithdrawalRequest = asyncHandler(async (req, res) => {
+  const { remarks } = z.object({ remarks: z.string().optional() }).parse(req.body || {});
+  const existing = await req.tenantDb.approvalRequest.findUnique({
+    where: { id: req.params.id },
+    include: { requestedBy: { select: { id: true, fullName: true, email: true, phone: true, branchId: true } } },
+  });
+  if (!existing || existing.actionCode !== "PAYOUT_WITHDRAWAL") {
+    throw new AppError(404, "Withdrawal request not found");
+  }
+  const updated = await req.tenantDb.approvalRequest.update({
+    where: { id: existing.id },
+    data: { status: ApprovalStatus.REJECTED, reviewedById: req.user!.sub, reviewedAt: new Date(), reviewerRemarks: remarks || "Rejected by Admin" },
+  });
+
+  const u = existing.requestedBy;
+  if (u.email || u.phone) {
+    void dispatchMultiChannelMessage(req.tenantDb, {
+      branchId: u.branchId ?? null,
+      toEmail: u.email,
+      toPhone: u.phone,
+      recipientName: u.fullName,
+      subject: "Withdrawal Request Update — Saampark Payroll",
+      htmlBody: `<p>Dear <b>${u.fullName}</b>,</p><p>Your payout withdrawal request was declined.${remarks ? ` Reason: <b>${remarks}</b>` : ""}</p>`,
+      textBody: `Dear *${u.fullName}*, your payout withdrawal request was declined.${remarks ? ` Reason: ${remarks}` : ""}`,
+      templateCode: "PAYROLL_WITHDRAWAL_REJECTED",
+    });
+  }
+
+  return sendSuccess(res, updated, "Withdrawal request rejected");
 });
 
 export const createAdvances = asyncHandler(async (req, res) => {

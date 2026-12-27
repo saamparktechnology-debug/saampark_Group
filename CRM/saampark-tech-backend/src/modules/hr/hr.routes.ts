@@ -182,4 +182,9 @@ router.post("/payroll/run", requireAdminOrSuperAdmin, validateBody(z.object({
 
 router.post("/payroll/:id/disburse", requireSuperAdmin, hrController.disbursePayroll);
 
+router.post("/payroll/withdrawal-requests", requirePermission("PAYROLL", "canView"), hrController.requestPayoutWithdrawal);
+router.post("/payroll/members/:userId/pay", requireAdminOrSuperAdmin, hrController.payTeamMember);
+router.post("/payroll/members/:userId/send-payslip", requireAdminOrSuperAdmin, hrController.sendMemberPayslipHistory);
+router.post("/payroll/withdrawal-requests/:id/reject", requireAdminOrSuperAdmin, hrController.rejectWithdrawalRequest);
+
 export default router;
