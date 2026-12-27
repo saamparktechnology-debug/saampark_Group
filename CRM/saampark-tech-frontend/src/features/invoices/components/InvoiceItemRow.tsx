@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useMemo, type FC } from "react";
+import { memo, useMemo, useState, type FC } from "react";
 import {
   useWatch,
   type Control,
@@ -11,6 +11,7 @@ import { Trash2 } from "lucide-react";
 import { SearchableSelect, type SearchableOption } from "@/common/components/SearchableSelect";
 import { Input } from "@/common/components/ui/input";
 import { Button } from "@/common/components/ui/button";
+import { SAAMPARK_DM_PACKAGES } from "@/features/engagements/constants/dmPackages";
 import type { InvoiceFormValues } from "../schemas/invoice.schema";
 
 export interface InvoiceServiceOpt {
@@ -65,6 +66,15 @@ const toNum = (val: unknown): number => {
   return Number.isFinite(n) ? n : 0;
 };
 
+const calcRateForUnit = (monthlyBase: number, unitLabel: string): number => {
+  const u = unitLabel.toLowerCase();
+  if (u.includes("week")) return Number((monthlyBase / 4).toFixed(2));
+  if (u.includes("quarter")) return Number((monthlyBase * 3).toFixed(2));
+  if (u.includes("year") || u.includes("annual")) return Number((monthlyBase * 12).toFixed(2));
+  if (u.includes("day") || u.includes("daily")) return Number((monthlyBase / 30).toFixed(2));
+  return monthlyBase;
+};
+
 const InvoiceItemRowBase: FC<Props> = ({
   index,
   control,
@@ -79,6 +89,19 @@ const InvoiceItemRowBase: FC<Props> = ({
   units,
 }) => {
   const currentItem = useWatch({ control, name: `items.${index}` });
+  const [selectedPkgKey, setSelectedPkgKey] = useState<string>("");
+  const [baseMonthlyRate, setBaseMonthlyRate] = useState<number | null>(null);
+
+  const unitOptions = useMemo(() => {
+    const defaults = ["Monthly", "Weekly", "Quarterly", "Yearly", "Project", "Nos"];
+    const merged = [...defaults];
+    units.forEach((u) => {
+      if (u.name && !merged.some((m) => m.toLowerCase() === u.name.toLowerCase())) {
+        merged.push(u.name);
+      }
+    });
+    return merged;
+  }, [units]);
 
   // Strictly filter catalog items by the chosen billing category (sourceType)!
   const catalogOptions = useMemo<SearchableOption[]>(() => {
@@ -118,6 +141,27 @@ const InvoiceItemRowBase: FC<Props> = ({
       sourceType === "DIRECT" ||
       sourceType === "QUOTATION";
 
+    const pkgOpts: SearchableOption[] =
+      sourceType === "SUBSCRIPTION_DM"
+        ? [
+            ...SAAMPARK_DM_PACKAGES.map((pkg) => ({
+              value: `PKG:${pkg.id}`,
+              label: pkg.label,
+              badge: `₹${pkg.price.toLocaleString("en-IN")}/mo`,
+              subtitle: pkg.items
+                .slice(0, 4)
+                .map((i) => `${i.targetCount} ${i.title}`)
+                .join(", "),
+            })),
+            {
+              value: "PKG:custom",
+              label: "Custom Digital Marketing Package",
+              badge: "Custom",
+              subtitle: "Enter custom deliverables & custom monthly/weekly rate",
+            },
+          ]
+        : [];
+
     const dmOpts: SearchableOption[] = includeDmTasks
       ? deliverableTasks.map((t) => ({
           value: `DM:${t.id}`,
@@ -127,20 +171,22 @@ const InvoiceItemRowBase: FC<Props> = ({
         }))
       : [];
 
-    return sourceType === "SUBSCRIPTION_DM" ? [...dmOpts, ...srvOpts] : [...srvOpts, ...dmOpts];
+    return sourceType === "SUBSCRIPTION_DM" ? [...pkgOpts, ...dmOpts, ...srvOpts] : [...srvOpts, ...dmOpts];
   }, [services, deliverableTasks, sourceType]);
 
-  const pickerValue = currentItem?.deliverableTaskId
-    ? `DM:${currentItem.deliverableTaskId}`
-    : currentItem?.serviceId
-      ? `SRV:${currentItem.serviceId}`
-      : "";
+  const pickerValue = selectedPkgKey
+    ? selectedPkgKey
+    : currentItem?.deliverableTaskId
+      ? `DM:${currentItem.deliverableTaskId}`
+      : currentItem?.serviceId
+        ? `SRV:${currentItem.serviceId}`
+        : "";
 
   const placeholderText =
     sourceType === "PROJECT"
       ? "Project Service (or type custom)"
       : sourceType === "SUBSCRIPTION_DM"
-        ? "DM Task / Subscription Service"
+        ? "Select Package 01–09 / Custom / Task"
         : sourceType === "LEGAL_SERVICE"
           ? "Legal / Compliance Service"
           : "Optional: Service / DM Task / Custom";
@@ -156,20 +202,55 @@ const InvoiceItemRowBase: FC<Props> = ({
 
   return (
     <tr className="border-b border-border/70">
-      <td className="p-1.5 min-w-[215px]">
+      <td className="p-1.5 min-w-[230px]">
         <SearchableSelect
           options={catalogOptions}
           value={pickerValue}
           placeholder={placeholderText}
-          searchPlaceholder="Search filtered items..."
+          searchPlaceholder="Search packages, tasks..."
           emptyText={`No ${sourceType.replaceAll("_", " ").toLowerCase()} items found — type custom description`}
           onChange={(val) => {
             if (!val) {
+              setSelectedPkgKey("");
+              setBaseMonthlyRate(null);
               setValue(`items.${index}.serviceId`, "", { shouldDirty: true });
               setValue(`items.${index}.deliverableTaskId`, "", { shouldDirty: true });
               setValue(`items.${index}.itemType`, "CUSTOM", { shouldDirty: true });
               return;
             }
+            if (val.startsWith("PKG:")) {
+              setSelectedPkgKey(val);
+              setValue(`items.${index}.itemType`, "DIGITAL_MARKETING", { shouldDirty: true });
+              setValue(`items.${index}.serviceId`, "", { shouldDirty: true });
+              setValue(`items.${index}.deliverableTaskId`, "", { shouldDirty: true });
+              if (val === "PKG:custom") {
+                setBaseMonthlyRate(null);
+                setValue(`items.${index}.description`, "Custom Digital Marketing Package", { shouldDirty: true });
+                setValue(`items.${index}.unitLabel`, "Monthly", { shouldDirty: true });
+                setValue(`items.${index}.unitRate`, 0, { shouldDirty: true });
+              } else {
+                const pkg = SAAMPARK_DM_PACKAGES.find((p) => `PKG:${p.id}` === val);
+                if (pkg) {
+                  setBaseMonthlyRate(pkg.price);
+                  const currentUnit = currentItem?.unitLabel && ["Monthly", "Weekly", "Quarterly", "Yearly"].includes(currentItem.unitLabel)
+                    ? currentItem.unitLabel
+                    : "Monthly";
+                  setValue(`items.${index}.unitLabel`, currentUnit, { shouldDirty: true });
+                  setValue(`items.${index}.unitRate`, calcRateForUnit(pkg.price, currentUnit), { shouldDirty: true });
+                  setValue(`items.${index}.quantity`, currentItem?.quantity || 1, { shouldDirty: true });
+                  setValue(
+                    `items.${index}.description`,
+                    `${pkg.label} — ${pkg.items.slice(0, 4).map((i) => `${i.targetCount} ${i.title}`).join(", ")}${pkg.items.length > 4 ? "..." : ""}`,
+                    { shouldDirty: true }
+                  );
+                }
+              }
+              if (billingType === "GST") setValue(`items.${index}.hsnSacCode`, "998365", { shouldDirty: true });
+              setValue(`items.${index}.gstRate`, billingType === "NON_GST" ? 0 : 18, { shouldDirty: true });
+              return;
+            }
+            setSelectedPkgKey("");
+            setBaseMonthlyRate(null);
             if (val.startsWith("SRV:")) {
               const id = val.slice(4);
               const srv = services.find((s) => s.id === id);
@@ -216,17 +297,19 @@ const InvoiceItemRowBase: FC<Props> = ({
         </td>
       )}
       <td className="p-1.5 w-28">
-        <select {...register(`items.${index}.unitLabel`)} className="inputField h-8 text-xs font-semibold">
-          {(units.length > 0
-            ? units
-            : [
-                { id: "1", name: "Project", code: "PRJ" },
-                { id: "2", name: "Monthly", code: "MON" },
-                { id: "3", name: "Weekly", code: "WK" },
-                { id: "4", name: "Nos", code: "NOS" },
-              ]
-          ).map((u) => (
-            <option key={u.id} value={u.name}>{u.name}</option>
+        <select
+          {...register(`items.${index}.unitLabel`, {
+            onChange: (e) => {
+              const nextUnit = String(e.target.value || "Monthly");
+              if (baseMonthlyRate !== null) {
+                setValue(`items.${index}.unitRate`, calcRateForUnit(baseMonthlyRate, nextUnit), { shouldDirty: true });
+              }
+            },
+          })}
+          className="inputField h-8 text-xs font-semibold"
+        >
+          {unitOptions.map((uName) => (
+            <option key={uName} value={uName}>{uName}</option>
           ))}
         </select>
       </td>

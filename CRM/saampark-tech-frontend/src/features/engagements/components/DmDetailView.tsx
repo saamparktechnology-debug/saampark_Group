@@ -308,42 +308,41 @@ export function DmDetailView({
               ({activeCycle?.cycleLabel || "Current Cycle"})
             </span>
           </div>
-          {(() => {
-            const isCycleDone = (c: (typeof eng.serviceCycles)[number]) =>
-              Boolean(c.commissionVerification?.isVerified) ||
-              (c.deliverables.length > 0 && c.deliverables.every((d) => d.completedCount >= d.targetCount));
-            const visibleCycles: typeof eng.serviceCycles = [];
-            for (let i = 0; i < eng.serviceCycles.length; i++) {
-              if (i === 0 || isCycleDone(eng.serviceCycles[i - 1])) {
-                visibleCycles.push(eng.serviceCycles[i]);
-              } else {
-                break;
-              }
-            }
-            if (visibleCycles.length <= 1) {
-              return eng.serviceCycles.length > 1 ? (
-                <span className="text-[11px] font-bold text-muted-foreground">
-                  Cycle 1 of {eng.serviceCycles.length} • Next cycle unlocks after Cycle 1 completes
-                </span>
-              ) : null;
-            }
+          {eng.serviceCycles.length > 1 && (() => {
+            const currIdx = Math.max(0, eng.serviceCycles.findIndex((c) => c.id === activeCycle?.id));
+            const prevCycle = currIdx > 0 ? eng.serviceCycles[currIdx - 1] : null;
+            const nextCycle = currIdx < eng.serviceCycles.length - 1 ? eng.serviceCycles[currIdx + 1] : null;
             return (
-              <div className="flex flex-wrap items-center gap-1">
-                {visibleCycles.map((cyc) => {
-                  const isSel = activeCycle?.id === cyc.id;
-                  return (
-                    <button
-                      key={cyc.id}
-                      type="button"
-                      onClick={() => setSelectedCycleId(cyc.id)}
-                      className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition ${
-                        isSel ? "bg-primary text-white" : "bg-muted text-muted-foreground hover:text-foreground"
-                      }`}
-                    >
-                      {cyc.cycleLabel}
-                    </button>
-                  );
-                })}
+              <div className="flex flex-wrap items-center gap-1.5">
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  className="h-7 px-2 text-[11px]"
+                  disabled={!prevCycle}
+                  onClick={() => prevCycle && setSelectedCycleId(prevCycle.id)}
+                >
+                  ← Prev
+                </Button>
+                <select
+                  value={activeCycle?.id || ""}
+                  onChange={(e) => setSelectedCycleId(e.target.value)}
+                  className="inputField h-7 px-2 text-[11px] font-bold w-auto min-w-[140px]"
+                >
+                  {eng.serviceCycles.map((cyc, idx) => (
+                    <option key={cyc.id} value={cyc.id}>
+                      Cycle {idx + 1} of {eng.serviceCycles.length} — {cyc.cycleLabel}
+                    </option>
+                  ))}
+                </select>
+                <Button
+                  size="sm"
+                  variant="primary"
+                  className="h-7 px-2.5 text-[11px]"
+                  disabled={!nextCycle}
+                  onClick={() => nextCycle && setSelectedCycleId(nextCycle.id)}
+                >
+                  Next Cycle →
+                </Button>
               </div>
             );
           })()}
