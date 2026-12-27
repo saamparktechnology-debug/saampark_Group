@@ -9,7 +9,7 @@ import { DocVerificationStatus, EmployeeCategory, EmployeeDocType, EmploymentTyp
 import { encryptSecret, generatePortalPassword } from "../../shared/crypto";
 import { assertBranchAccess } from "../../shared/middleware/branchScope";
 import { toPublicUploadUrl } from "../../shared/middleware/upload";
-import { getPresetCatalog, getPresetMatrixForRole } from "./rolePresets";
+import { getPresetCatalog, getPresetMatrixForRole, resolveEffectivePermissions } from "./rolePresets";
 import { USER_CREATE_ACTION_CODE, ensureUserCreateApprovalRule, formatMaskedAadhaar, generateEmployeeCodeForBranch, maskAccountNo, notifySuperAdminsOfUserRequest, provisionUserInGroupControlPlane, sendUserWelcomeEmail, syncUsersFromGroupControlPlane, type UserOnboardingPayloadSnapshot } from "./userOnboarding.service";
 
 // Live active roles for this company (GLOBAL + COMPANY_SPECIFIC) from Group Control Plane
@@ -212,11 +212,46 @@ export const upsertUsersBranchAccess = asyncHandler(async (req, res) => {
 
 // Per-User Custom Permission Overrides (Tri-State: null = Inherit from Role, true = Grant, false = Revoke)
 export const getUsersPermissionOverrides = asyncHandler(async (req, res) => {
-  const rows = await req.tenantDb.tenantUserPermissionOverride.findMany({
-    where: { userId: req.params.userId },
-    orderBy: { moduleCode: "asc" },
-  });
-  return sendSuccess(res, rows, "User custom permission overrides fetched");
+  const userId = req.params.userId;
+  const [rows, targetUser, groupRoleMap] = await Promise.all([
+    req.tenantDb.tenantUserPermissionOverride.findMany({
+      where: { userId },
+      orderBy: { moduleCode: "asc" },
+    }),
+    req.tenantDb.tenantUserRef.findUnique({
+      where: { id: userId },
+      select: { id: true, masterUserId: true, isSuperAdmin: true },
+    }),
+    fetchGroupCompanyRolesMap(req.tenantInfo?.id),
+  ]);
+
+  let roleDefaults: Record<
+    string,
+    { canView: boolean; canCreate: boolean; canEdit: boolean; canDelete: boolean; canApprove: boolean }
+  > = {};
+  if (targetUser) {
+    const g = groupRoleMap.get(targetUser.masterUserId);
+    const effectiveRolePerms = await resolveEffectivePermissions(req.tenantDb, {
+      userId: "__role_defaults_only__",
+      activeRoleId: g?.roleId || "",
+      activeRoleSlug: g?.roleSlug || (targetUser.isSuperAdmin ? "super-admin" : ""),
+      isSuperAdmin: targetUser.isSuperAdmin,
+    });
+    roleDefaults = Object.fromEntries(
+      effectiveRolePerms.map((p) => [
+        p.moduleCode,
+        {
+          canView: p.canView,
+          canCreate: p.canCreate,
+          canEdit: p.canEdit,
+          canDelete: p.canDelete,
+          canApprove: p.canApprove,
+        },
+      ])
+    );
+  }
+
+  return sendSuccess(res, { overrides: rows, roleDefaults }, "User custom permission overrides fetched");
 });
 
 export const upsertUsersPermissionOverrides = asyncHandler(async (req, res) => {

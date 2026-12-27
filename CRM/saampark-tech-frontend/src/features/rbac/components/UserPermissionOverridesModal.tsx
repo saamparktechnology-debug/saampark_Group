@@ -22,6 +22,19 @@ interface OverrideRow {
   canApprove: TriState;
 }
 
+interface RolePermDefaults {
+  canView: boolean;
+  canCreate: boolean;
+  canEdit: boolean;
+  canDelete: boolean;
+  canApprove: boolean;
+}
+
+interface OverridesPayload {
+  overrides: OverrideRow[];
+  roleDefaults: Record<string, RolePermDefaults>;
+}
+
 const ACTIONS: Array<{ key: keyof Omit<OverrideRow, "moduleCode">; label: string }> = [
   { key: "canView", label: "View" },
   { key: "canCreate", label: "Create" },
@@ -49,11 +62,13 @@ export function UserPermissionOverridesModal({
   const [query, setQuery] = useState("");
   const [rows, setRows] = useState<OverrideRow[]>([]);
 
-  const { data: savedOverrides = [], isLoading } = useQuery({
+  const { data: payload, isLoading } = useQuery({
     queryKey: ["rbac-user-overrides", user?.id],
     enabled: Boolean(user),
-    queryFn: async () => (await apiClient.get<OverrideRow[]>(`/api/rbac/users/${user!.id}/permission-overrides`)).data,
+    queryFn: async () => (await apiClient.get<OverridesPayload>(`/api/rbac/users/${user!.id}/permission-overrides`)).data,
   });
+  const savedOverrides = useMemo(() => payload?.overrides ?? [], [payload]);
+  const roleDefaults = useMemo(() => payload?.roleDefaults ?? {}, [payload]);
 
   useEffect(() => {
     if (!user || modules.length === 0) return;
@@ -119,9 +134,10 @@ export function UserPermissionOverridesModal({
             <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Filter modules..." leftIcon={<Search size={13} />} />
           </div>
           <div className="flex flex-wrap items-center gap-2 text-[11px]">
-            <span className="px-2 py-0.5 rounded-sm bg-muted border border-border text-muted-foreground font-semibold">Inherit = Role Preset</span>
-            <span className="px-2 py-0.5 rounded-sm bg-emerald-50 border border-emerald-300 text-emerald-700 font-bold">Grant = Force Allow</span>
-            <span className="px-2 py-0.5 rounded-sm bg-rose-50 border border-rose-300 text-rose-700 font-bold">Revoke = Force Deny</span>
+            <span className="px-2 py-0.5 rounded-sm bg-emerald-50 border border-emerald-300 text-emerald-700 font-bold">✓ Allow = From Role</span>
+            <span className="px-2 py-0.5 rounded-sm bg-muted border border-border text-muted-foreground font-semibold">Inherit = Not in Role</span>
+            <span className="px-2 py-0.5 rounded-sm bg-emerald-600 text-white font-bold">Grant = Force Allow</span>
+            <span className="px-2 py-0.5 rounded-sm bg-rose-600 text-white font-bold">Revoke = Force Deny</span>
           </div>
         </div>
         <div className="border border-border rounded-sm overflow-x-auto max-h-[54vh] overflow-y-auto">
@@ -143,11 +159,27 @@ export function UserPermissionOverridesModal({
                     </td>
                     {ACTIONS.map((a) => {
                       const val = row[a.key];
-                      const cls = val === true ? "bg-emerald-600 text-white border-emerald-600" : val === false ? "bg-rose-600 text-white border-rose-600" : "bg-surface text-muted-foreground border-border hover:border-primary";
+                      const roleHas = Boolean(roleDefaults[row.moduleCode]?.[a.key]);
+                      const cls =
+                        val === true
+                          ? "bg-emerald-600 text-white border-emerald-600"
+                          : val === false
+                            ? "bg-rose-600 text-white border-rose-600"
+                            : roleHas
+                              ? "bg-emerald-50 text-emerald-700 border-emerald-300 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-700 hover:border-emerald-500"
+                              : "bg-surface text-muted-foreground border-border hover:border-primary";
+                      const label =
+                        val === true
+                          ? "Grant"
+                          : val === false
+                            ? "Revoke"
+                            : roleHas
+                              ? "✓ Allow"
+                              : "Inherit";
                       return (
                         <td key={a.key} className="px-2 py-1.5 text-center">
-                          <button type="button" onClick={() => setRows((p) => p.map((r) => r.moduleCode === row.moduleCode ? { ...r, [a.key]: cycleTriState(r[a.key]) } : r))} className={`px-2.5 py-1 rounded-sm border text-[10.5px] font-bold min-w-[64px] transition-colors cursor-pointer ${cls}`}>
-                            {val === true ? "Grant" : val === false ? "Revoke" : "Inherit"}
+                          <button type="button" onClick={() => setRows((p) => p.map((r) => r.moduleCode === row.moduleCode ? { ...r, [a.key]: cycleTriState(r[a.key]) } : r))} className={`px-2.5 py-1 rounded-sm border text-[10.5px] font-bold min-w-[74px] transition-colors cursor-pointer ${cls}`}>
+                            {label}
                           </button>
                         </td>
                       );
