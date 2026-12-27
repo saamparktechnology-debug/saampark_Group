@@ -17,6 +17,7 @@ import { softDeleteEntity } from "../../core/audit-files/recycleBin.service";
 import { syncEngagementReminders, syncInvoiceReminders } from "../../core/reminders/reminder.service";
 import { assertBranchAccess, buildBranchOnlyWhere, buildBranchScopeWhere, isAdminOrSuperAdminUser } from "../../shared/middleware/branchScope";
 import { syncProjectCommissionEligibility } from "../projects/project.service";
+import { syncEngagementCycleCommissions } from "../engagements/engagement.controller";
 import { InvoicePaymentSplit, allocatePaidToSplits, PROJECT_CATEGORY_SLUGS, SUBSCRIPTION_DM_CATEGORY_SLUGS, LEGAL_CATEGORY_SLUGS, PROJECT_KEYWORD_RE, DM_KEYWORD_RE, LEGAL_KEYWORD_RE, receiptSplitRowSchema } from "./billing.service";
 
 // --- Multi-Source Billable Entities for a Client (Projects, DM/Subscriptions, Quotations, Legal, Tasks) ---
@@ -1425,6 +1426,9 @@ export const createInvoices = asyncHandler(async (req, res) => {
     });
     dispatched = true;
   }
+  if (created.engagementId) {
+    await syncEngagementCycleCommissions(req.tenantDb, created.engagementId);
+  }
   return sendSuccess(res, { ...created, verifyUrl, qrDataUrl, autoCreated, instantCreatedClient, dispatched }, dispatched ? "Invoice created & sent to client" : "Invoice created", 201);
 });
 
@@ -1622,6 +1626,10 @@ export const createReceipts = asyncHandler(async (req, res) => {
 
     return createdReceipts;
   });
+
+  if (inv.engagementId) {
+    await syncEngagementCycleCommissions(req.tenantDb, inv.engagementId);
+  }
 
   // Trigger full-payment commission release check on directly linked project or engagement
   if (newDue <= 0) {

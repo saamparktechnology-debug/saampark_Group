@@ -195,4 +195,7 @@ router.post("/deliverables/:id/carry-forward", requireAdminOrSuperAdmin, validat
   reason: z.string().optional(),
 })), engagementController.createDeliverablesCarryForward);
 
+router.post("/:id/commissions", requireAdminOrSuperAdmin, engagementController.addCommissionAllocation);
+router.delete("/:id/commissions/:allocId", requireAdminOrSuperAdmin, engagementController.removeCommissionAllocation);
+
 export default router;

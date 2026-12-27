@@ -493,14 +493,14 @@ export function EngagementForm({
                 </>
               )}
             </div>
-
-            <SectionHeading title="4. Optional Recurring Cycle Commission" />
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div><Label>Digital Marketing / Account Executive</Label><SearchableSelect options={userOptions} value={commUserId} onChange={setCommUserId} placeholder="Optional earner..." /></div>
-              <div><Label>Commission % (Grand Total)</Label><Input type="number" step="0.5" value={commRate} onChange={(e) => setCommRate(Number(e.target.value))} /></div>
-            </div>
           </>
         )}
+
+        <SectionHeading title="4. Recurring Cycle Commission (Principal Ex-GST)" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div><Label>Commission Earner (Team Member)</Label><SearchableSelect options={userOptions} value={commUserId} onChange={setCommUserId} placeholder="Select earner for commission..." /></div>
+          <div><Label>Commission % (Principal Ex-GST)</Label><Input type="number" step="0.5" value={commRate} onChange={(e) => setCommRate(Number(e.target.value))} /></div>
+        </div>
       </div>
     </AppPopup>
   );

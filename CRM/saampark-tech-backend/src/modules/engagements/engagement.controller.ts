@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { BillingCycleUnit, BillingTaxType, CommissionBasis, DeliverableFrequency, DeliverableItemStatus, EarningSourceType, EarningStatus, EngagementStatus, InstallmentStatus, PayoutType, Prisma } from "@prisma/client";
+import { BillingCycleUnit, BillingTaxType, CommissionBasis, DeliverableFrequency, DeliverableItemStatus, EarningSourceType, EarningStatus, EngagementStatus, InstallmentStatus, PayoutType, Prisma, PrismaClient } from "@prisma/client";
 import { asyncHandler } from "../../shared/asyncHandler";
 import { sendSuccess } from "../../shared/response";
 import { buildDateRangeFilter, mergeDateRanges, paginateArray, parsePagination, sendPaginated } from "../../shared/pagination";
@@ -468,6 +468,7 @@ export const create = asyncHandler(async (req, res) => {
   });
 
   await syncEngagementReminders(req.tenantDb, created.id);
+  await syncEngagementCycleCommissions(req.tenantDb, created.id);
   return sendSuccess(res, created, "Service engagement & schedule created", 201);
 });
 
@@ -508,6 +509,7 @@ export const createInstallmentsRecordPayment = asyncHandler(async (req, res) => 
     return u;
   });
   await syncEngagementReminders(req.tenantDb, inst.engagementId);
+  await syncEngagementCycleCommissions(req.tenantDb, inst.engagementId);
   return sendSuccess(res, updated, "Installment payment updated");
 });
 
@@ -950,23 +952,38 @@ export const createCyclesVerifyCommission = asyncHandler(async (req, res) => {
         alloc.payoutType === PayoutType.PERCENTAGE
           ? round2((perCyclePrincipal * Number(alloc.rateValue)) / 100)
           : round2(Number(alloc.rateValue));
-      const e = await tx.userEarningLedger.create({
-        data: {
-          userId: alloc.userId,
-          sourceType: EarningSourceType.RECURRING_CYCLE,
-          engagementId: eng.id,
-          cycleId: cycle.id,
-          roleLabel: alloc.roleLabel,
-          grandTotalBasisAmount: perCyclePrincipal,
-          rateApplied: alloc.rateValue,
-          earnedAmount: amount,
-          status: earningStatus,
-          adminVerifiedAt: new Date(),
-          ...(isCyclePaid ? { clientFullPaidAt: new Date() } : {}),
-          remarks: req.body.remarks || `Verified cycle ${cycle.cycleNumber} (Principal ₹${perCyclePrincipal})`,
-        },
+      const existing = await tx.userEarningLedger.findFirst({
+        where: { engagementId: eng.id, cycleId: cycle.id, userId: alloc.userId, sourceType: EarningSourceType.RECURRING_CYCLE, status: { not: EarningStatus.CANCELLED } },
       });
-      entries.push(e);
+      if (existing) {
+        const updated = await tx.userEarningLedger.update({
+          where: { id: existing.id },
+          data: {
+            adminVerifiedAt: new Date(),
+            ...(isCyclePaid && existing.status === EarningStatus.AWAITING_CLIENT_PAYMENT ? { status: EarningStatus.ELIGIBLE, clientFullPaidAt: new Date() } : {}),
+            remarks: req.body.remarks || existing.remarks,
+          },
+        });
+        entries.push(updated);
+      } else {
+        const e = await tx.userEarningLedger.create({
+          data: {
+            userId: alloc.userId,
+            sourceType: EarningSourceType.RECURRING_CYCLE,
+            engagementId: eng.id,
+            cycleId: cycle.id,
+            roleLabel: alloc.roleLabel,
+            grandTotalBasisAmount: perCyclePrincipal,
+            rateApplied: alloc.rateValue,
+            earnedAmount: amount,
+            status: earningStatus,
+            adminVerifiedAt: new Date(),
+            ...(isCyclePaid ? { clientFullPaidAt: new Date() } : {}),
+            remarks: req.body.remarks || `Verified cycle ${cycle.cycleNumber} (Principal ₹${perCyclePrincipal})`,
+          },
+        });
+        entries.push(e);
+      }
     }
     return entries;
   });
@@ -1222,4 +1239,118 @@ export const createDeliverablesCarryForward = asyncHandler(async (req, res) => {
   });
 
   return sendSuccess(res, { carriedForward: remaining, targetCycleLabel: nextCycle.cycleLabel }, `Carried forward ${remaining} ${del.unitLabel} to ${nextCycle.cycleLabel}`);
+});
+
+export async function syncEngagementCycleCommissions(db: PrismaClient, engagementId: string) {
+  const eng = await db.serviceEngagement.findUnique({
+    where: { id: engagementId },
+    include: {
+      commissionAllocations: { where: { isActive: true } },
+      serviceCycles: { orderBy: { cycleNumber: "asc" } },
+      installments: { orderBy: { installmentNo: "asc" } },
+      invoices: { where: { deletedAt: null }, select: { id: true, amountPaid: true } },
+    },
+  });
+  if (!eng || eng.deletedAt || eng.commissionAllocations.length === 0) return;
+
+  const perCyclePrincipal = round2(Number(eng.unitCyclePrice));
+  const totalInvoicePaid = round2(eng.invoices.reduce((s, inv) => s + Number(inv.amountPaid || 0), 0));
+
+  for (const cycle of eng.serviceCycles) {
+    const matchingInst = eng.installments.find((i) => i.installmentNo === cycle.cycleNumber);
+    const instPaid = matchingInst
+      ? matchingInst.status === InstallmentStatus.PAID || Number(matchingInst.paidAmount) >= Number(matchingInst.totalAmount) - 0.01
+      : false;
+    const invoiceCovered = perCyclePrincipal > 0 && totalInvoicePaid >= round2(perCyclePrincipal * cycle.cycleNumber) - 0.01;
+    const isCyclePaid = instPaid || invoiceCovered || cycle.cycleNumber <= eng.advanceCyclesPaid;
+
+    for (const alloc of eng.commissionAllocations) {
+      const amount =
+        alloc.payoutType === PayoutType.PERCENTAGE
+          ? round2((perCyclePrincipal * Number(alloc.rateValue)) / 100)
+          : round2(Number(alloc.rateValue));
+      const existing = await db.userEarningLedger.findFirst({
+        where: {
+          engagementId: eng.id,
+          cycleId: cycle.id,
+          userId: alloc.userId,
+          sourceType: EarningSourceType.RECURRING_CYCLE,
+          status: { not: EarningStatus.CANCELLED },
+        },
+      });
+      if (!existing) {
+        await db.userEarningLedger.create({
+          data: {
+            userId: alloc.userId,
+            sourceType: EarningSourceType.RECURRING_CYCLE,
+            engagementId: eng.id,
+            cycleId: cycle.id,
+            roleLabel: alloc.roleLabel,
+            grandTotalBasisAmount: perCyclePrincipal,
+            rateApplied: alloc.rateValue,
+            earnedAmount: amount,
+            status: isCyclePaid ? EarningStatus.ELIGIBLE : EarningStatus.AWAITING_CLIENT_PAYMENT,
+            ...(isCyclePaid ? { clientFullPaidAt: new Date() } : {}),
+            remarks: `Cycle #${cycle.cycleNumber} (${eng.engagementCode}) — Principal ₹${perCyclePrincipal}`,
+          },
+        });
+      } else if (existing.status === EarningStatus.AWAITING_CLIENT_PAYMENT && isCyclePaid) {
+        await db.userEarningLedger.update({
+          where: { id: existing.id },
+          data: { status: EarningStatus.ELIGIBLE, clientFullPaidAt: new Date() },
+        });
+      }
+    }
+  }
+}
+
+export const addCommissionAllocation = asyncHandler(async (req, res) => {
+  const { userId, roleLabel, payoutType, rateValue } = z.object({
+    userId: z.string().uuid(),
+    roleLabel: z.string().min(2),
+    payoutType: z.nativeEnum(PayoutType).default(PayoutType.PERCENTAGE),
+    rateValue: z.coerce.number().min(0),
+  }).parse(req.body);
+
+  const eng = await req.tenantDb.serviceEngagement.findUnique({ where: { id: req.params.id } });
+  if (!eng || eng.deletedAt) throw new AppError(404, "Engagement not found");
+  await assertBranchAccess(req, eng.branchId, eng.subBranchId);
+
+  const alloc = await req.tenantDb.engagementCommissionAllocation.create({
+    data: {
+      engagementId: eng.id,
+      userId,
+      roleLabel,
+      commissionBasis: CommissionBasis.PRE_GST_BASE,
+      payoutType,
+      rateValue,
+    },
+    include: { user: { select: { id: true, fullName: true, email: true } } },
+  });
+
+  await syncEngagementCycleCommissions(req.tenantDb, eng.id);
+  return sendSuccess(res, alloc, "Commission member assigned", 201);
+});
+
+export const removeCommissionAllocation = asyncHandler(async (req, res) => {
+  const alloc = await req.tenantDb.engagementCommissionAllocation.findUnique({ where: { id: req.params.allocId } });
+  if (!alloc || alloc.engagementId !== req.params.id) throw new AppError(404, "Commission allocation not found");
+
+  await req.tenantDb.$transaction(async (tx) => {
+    await tx.engagementCommissionAllocation.update({
+      where: { id: alloc.id },
+      data: { isActive: false },
+    });
+    await tx.userEarningLedger.updateMany({
+      where: {
+        engagementId: alloc.engagementId,
+        userId: alloc.userId,
+        sourceType: EarningSourceType.RECURRING_CYCLE,
+        status: EarningStatus.AWAITING_CLIENT_PAYMENT,
+      },
+      data: { status: EarningStatus.CANCELLED },
+    });
+  });
+
+  return sendSuccess(res, { removed: true }, "Commission member removed");
 });
