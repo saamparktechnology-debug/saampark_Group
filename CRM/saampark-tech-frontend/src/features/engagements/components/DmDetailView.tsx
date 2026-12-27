@@ -235,7 +235,7 @@ export function DmDetailView({
               <Badge tone="emerald">Active</Badge>
             </div>
             <div className="text-[11px] text-muted-foreground truncate mt-0.5">
-              {eng.client.email || "No email"} | Package: <b>{eng.plan?.name || eng.service.name}</b>
+              {eng.client.email || "No email"} | Package: <b>{meta.packageName || eng.plan?.name || eng.service.name}</b>
             </div>
             <div className="text-[10.5px] text-muted-foreground mt-0.5">
               {eng.totalServiceCycles} {eng.billingCycle.toLowerCase()} cycle(s) • Ends {String(expiryDate).slice(0, 10)}

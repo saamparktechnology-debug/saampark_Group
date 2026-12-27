@@ -75,6 +75,7 @@ export function EngagementForm({
   const [commRate, setCommRate] = useState(5);
   const [commitments, setCommitments] = useState<CommitmentDraft[]>([]);
   const [isDmMode, setIsDmMode] = useState(defaultTrack === "digital-marketing");
+  const [selectedDmPkgId, setSelectedDmPkgId] = useState("");
   const [platforms, setPlatforms] = useState<string[]>(["Facebook", "Instagram", "YouTube", "Meta Ads"]);
   const [fbUrl, setFbUrl] = useState("");
   const [igUrl, setIgUrl] = useState("");
@@ -117,38 +118,148 @@ export function EngagementForm({
 
   const CRM2_DM_PACKAGES = [
     {
-      id: "starter",
-      label: "Starter Digital Retainer",
-      price: 15000,
-      cycles: 1,
+      id: "pkg-01",
+      label: "Package 01 – Start",
+      price: 1999,
+      views: "10K Views/mo",
       items: [
-        { title: "Poster", targetCount: 12, unitLabel: "Posters" },
-        { title: "Video / Reels", targetCount: 2, unitLabel: "Videos" },
-        { title: "Meta Ads Management", targetCount: 1, unitLabel: "Campaign" },
+        { title: "Premium Social Media Posts", targetCount: 8, unitLabel: "Posts" },
+        { title: "AI Reel", targetCount: 1, unitLabel: "Reel" },
+        { title: "Story Designs", targetCount: 5, unitLabel: "Stories" },
+        { title: "Festive Post", targetCount: 1, unitLabel: "Post" },
+        { title: "Page Setup", targetCount: 1, unitLabel: "Setup" },
       ],
     },
     {
-      id: "growth",
-      label: "Growth Scale Retainer (Recommended)",
-      price: 35000,
-      cycles: 3,
+      id: "pkg-02",
+      label: "Package 02 – Grow",
+      price: 3999,
+      views: "20K–30K Views • 5–10 Leads",
       items: [
-        { title: "Poster", targetCount: 24, unitLabel: "Posters" },
-        { title: "Video / Reels", targetCount: 8, unitLabel: "Videos" },
-        { title: "Real Model Video Shoot", targetCount: 2, unitLabel: "Videos" },
-        { title: "Meta & Google Ads", targetCount: 2, unitLabel: "Campaigns" },
+        { title: "Premium Social Media Posts", targetCount: 12, unitLabel: "Posts" },
+        { title: "AI Reels", targetCount: 3, unitLabel: "Reels" },
+        { title: "Story Designs", targetCount: 12, unitLabel: "Stories" },
+        { title: "Festive Post", targetCount: 1, unitLabel: "Post" },
+        { title: "Page Setup", targetCount: 1, unitLabel: "Setup" },
+        { title: "Facebook & Instagram Management", targetCount: 1, unitLabel: "Month" },
+        { title: "Content Writing", targetCount: 1, unitLabel: "Month" },
       ],
     },
     {
-      id: "enterprise",
-      label: "Enterprise Brand Retainer",
-      price: 75000,
-      cycles: 6,
+      id: "pkg-03",
+      label: "Package 03 – Boost",
+      price: 5999,
+      views: "60K–80K Views • 15–18 Leads",
       items: [
-        { title: "Poster", targetCount: 40, unitLabel: "Posters" },
-        { title: "Video / Reels", targetCount: 16, unitLabel: "Videos" },
-        { title: "Real Model Video Shoot", targetCount: 4, unitLabel: "Videos" },
-        { title: "Meta, Google & YouTube Ads", targetCount: 4, unitLabel: "Campaigns" },
+        { title: "Premium Social Media Posts", targetCount: 16, unitLabel: "Posts" },
+        { title: "AI Reels", targetCount: 4, unitLabel: "Reels" },
+        { title: "AI / Promotional Video (30 Sec)", targetCount: 1, unitLabel: "Video" },
+        { title: "Story Designs", targetCount: 16, unitLabel: "Stories" },
+        { title: "Facebook Cover Page", targetCount: 1, unitLabel: "Design" },
+        { title: "Content Writing", targetCount: 1, unitLabel: "Month" },
+        { title: "Page Setup", targetCount: 1, unitLabel: "Setup" },
+        { title: "Hashtag Research", targetCount: 1, unitLabel: "Month" },
+      ],
+    },
+    {
+      id: "pkg-04",
+      label: "Package 04 – Business Pro",
+      price: 9999,
+      views: "120K Views • 30–35 Leads",
+      items: [
+        { title: "Premium Social Media Posts", targetCount: 20, unitLabel: "Posts" },
+        { title: "AI Reels", targetCount: 6, unitLabel: "Reels" },
+        { title: "AI / Promotional Videos (30-60 Sec)", targetCount: 2, unitLabel: "Videos" },
+        { title: "Story Updates", targetCount: 20, unitLabel: "Stories" },
+        { title: "Festive Post", targetCount: 1, unitLabel: "Post" },
+        { title: "Page Setup", targetCount: 1, unitLabel: "Setup" },
+        { title: "Facebook Cover Page", targetCount: 1, unitLabel: "Design" },
+        { title: "Content Writing", targetCount: 1, unitLabel: "Month" },
+      ],
+    },
+    {
+      id: "pkg-05",
+      label: "Package 05 – Business Plus",
+      price: 11999,
+      views: "120K–150K Views • 35–40 Leads",
+      items: [
+        { title: "Premium Social Media Posts", targetCount: 24, unitLabel: "Posts" },
+        { title: "AI Reels", targetCount: 6, unitLabel: "Reels" },
+        { title: "Daily Story Updates", targetCount: 3, unitLabel: "Daily" },
+        { title: "Festive Post", targetCount: 1, unitLabel: "Post" },
+        { title: "AI / Promotional Videos", targetCount: 2, unitLabel: "Videos" },
+        { title: "Page Setup", targetCount: 1, unitLabel: "Setup" },
+        { title: "Facebook Cover Page", targetCount: 1, unitLabel: "Design" },
+        { title: "Content Writing", targetCount: 1, unitLabel: "Month" },
+        { title: "Hashtag Research", targetCount: 1, unitLabel: "Month" },
+      ],
+    },
+    {
+      id: "pkg-06",
+      label: "Package 06 – Business Elite",
+      price: 14999,
+      views: "140K–160K Views • 45–55 Leads",
+      items: [
+        { title: "Premium Social Media Posts", targetCount: 30, unitLabel: "Posts" },
+        { title: "AI Reels", targetCount: 8, unitLabel: "Reels" },
+        { title: "Daily Story Updates", targetCount: 3, unitLabel: "Daily" },
+        { title: "AI / Promotional Videos", targetCount: 2, unitLabel: "Videos" },
+        { title: "Festive Post", targetCount: 1, unitLabel: "Post" },
+        { title: "Page Setup", targetCount: 1, unitLabel: "Setup" },
+        { title: "Facebook Cover Page", targetCount: 1, unitLabel: "Design" },
+        { title: "Content Writing", targetCount: 1, unitLabel: "Month" },
+        { title: "Hashtag Research", targetCount: 1, unitLabel: "Month" },
+      ],
+    },
+    {
+      id: "pkg-07",
+      label: "Package 07 – Enterprise",
+      price: 19999,
+      views: "200K–230K Views • 60–70 Leads",
+      items: [
+        { title: "Premium Social Media Posts", targetCount: 30, unitLabel: "Posts" },
+        { title: "AI Reels", targetCount: 10, unitLabel: "Reels" },
+        { title: "Daily Story Updates", targetCount: 3, unitLabel: "Daily" },
+        { title: "AI / Promotional Videos", targetCount: 2, unitLabel: "Videos" },
+        { title: "Festive Posts", targetCount: 2, unitLabel: "Posts" },
+        { title: "Page Setup", targetCount: 1, unitLabel: "Setup" },
+        { title: "Facebook Cover Page", targetCount: 1, unitLabel: "Design" },
+        { title: "Content Writing", targetCount: 1, unitLabel: "Month" },
+        { title: "Hashtag Research", targetCount: 1, unitLabel: "Month" },
+      ],
+    },
+    {
+      id: "pkg-08",
+      label: "Package 08 – Enterprise Plus",
+      price: 25999,
+      views: "230K–250K Views • 120–150 Leads",
+      items: [
+        { title: "Premium Social Media Posts", targetCount: 35, unitLabel: "Posts" },
+        { title: "AI Reels", targetCount: 12, unitLabel: "Reels" },
+        { title: "Daily Story Updates", targetCount: 4, unitLabel: "Daily" },
+        { title: "AI / Promotional Videos", targetCount: 2, unitLabel: "Videos" },
+        { title: "Festive Post", targetCount: 2, unitLabel: "Posts" },
+        { title: "Page Setup", targetCount: 1, unitLabel: "Setup" },
+        { title: "Facebook Cover Page", targetCount: 1, unitLabel: "Design" },
+        { title: "Content Writing", targetCount: 1, unitLabel: "Month" },
+        { title: "Hashtag Research", targetCount: 1, unitLabel: "Month" },
+      ],
+    },
+    {
+      id: "pkg-09",
+      label: "Package 09 – Ultimate Growth",
+      price: 29999,
+      views: "300K+ Views • 120–300 Leads",
+      items: [
+        { title: "Premium Social Media Posts", targetCount: 40, unitLabel: "Posts" },
+        { title: "AI Reels", targetCount: 14, unitLabel: "Reels" },
+        { title: "Daily Story Updates", targetCount: 4, unitLabel: "Daily" },
+        { title: "AI / Promotional Videos", targetCount: 2, unitLabel: "Videos" },
+        { title: "Festive Post", targetCount: 2, unitLabel: "Posts" },
+        { title: "Page Setup", targetCount: 1, unitLabel: "Setup" },
+        { title: "Facebook Cover Page", targetCount: 1, unitLabel: "Design" },
+        { title: "Content Writing", targetCount: 1, unitLabel: "Month" },
+        { title: "Hashtag Research", targetCount: 1, unitLabel: "Month" },
       ],
     },
   ];
@@ -237,6 +348,7 @@ export function EngagementForm({
               marketingMetaJson: {
                 track: "DIGITAL_MARKETING",
                 isDm: true,
+                packageName: CRM2_DM_PACKAGES.find((p) => p.id === selectedDmPkgId)?.label || null,
                 stage: "PENDING",
                 platforms,
                 targetLocations: targetLocations.trim() || null,
@@ -276,8 +388,8 @@ export function EngagementForm({
       }
     >
       <div className="space-y-4">
-        <SectionHeading title="1. Client, Service & Plan" />
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <SectionHeading title={isDmMode ? "1. Client & Digital Marketing Service" : "1. Client, Service & Plan"} />
+        <div className={`grid grid-cols-1 sm:grid-cols-2 ${isDmMode ? "lg:grid-cols-3" : "lg:grid-cols-4"} gap-3`}>
           <div><Label required>Branch</Label><SearchableSelect options={branches.map((b) => ({ value: b.id, label: b.name, badge: b.branchCode }))} value={branchId} onChange={setBranchId} /></div>
           <div><Label required>Client</Label><SearchableSelect options={clients.map((c) => ({ value: c.id, label: c.companyName, badge: c.clientCode }))} value={clientId} onChange={setClientId} placeholder="Search client..." /></div>
           <div>
@@ -289,51 +401,59 @@ export function EngagementForm({
               placeholder={isDmMode ? "Select DM service..." : "Search service..."}
             />
           </div>
-          <div>
-            <Label>Plan (Auto-loads Deliverables)</Label>
-            <SearchableSelect
-              options={planOptions}
-              value={planId}
-              onChange={handlePlanChange}
-              placeholder="Select plan..."
-            />
-          </div>
+          {!isDmMode && (
+            <div>
+              <Label>Plan (Auto-loads Deliverables)</Label>
+              <SearchableSelect
+                options={planOptions}
+                value={planId}
+                onChange={handlePlanChange}
+                placeholder="Select plan..."
+              />
+            </div>
+          )}
         </div>
 
         {/* Step 2: Plan Deliverable Commitments Blueprint */}
         {isDmMode && (
           <div className="p-3 rounded-sm border border-primary/30 bg-primary/5 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-extrabold text-primary">
-                Quick CRM2 Digital Marketing Packages (1-Click Auto-Fill)
-              </span>
-              <div className="flex flex-wrap gap-1.5">
-                {CRM2_DM_PACKAGES.map((pkg) => (
-                  <Button
-                    key={pkg.id}
-                    type="button"
-                    size="sm"
-                    variant="secondary"
-                    onClick={() => {
-                      setUnitPrice(pkg.price);
-                      setTotalCycles(pkg.cycles);
-                      setCommitments(
-                        pkg.items.map((it, i) => ({
-                          key: `pkg-${pkg.id}-${i}-${Date.now()}`,
-                          taskMasterId: "",
-                          title: it.title,
-                          targetCount: it.targetCount,
-                          unitLabel: it.unitLabel,
-                          assignedToUserId: "",
-                          instructions: "",
-                        }))
-                      );
-                      toast.success(`Loaded ${pkg.label} (₹${pkg.price.toLocaleString("en-IN")}/mo)`);
-                    }}
-                  >
-                    {pkg.label.split(" (")[0]} (₹{(pkg.price / 1000).toFixed(0)}k)
-                  </Button>
-                ))}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+              <div>
+                <Label>Select Digital Marketing Package (01 – 09)</Label>
+                <SearchableSelect
+                  value={selectedDmPkgId}
+                  placeholder="Pick Package 01–09 (Auto-fills Deliverables)..."
+                  options={[
+                    { value: "custom", label: "Custom Package (Enter Manually)" },
+                    ...CRM2_DM_PACKAGES.map((pkg) => ({
+                      value: pkg.id,
+                      label: pkg.label,
+                      badge: `₹${pkg.price.toLocaleString("en-IN")}/mo`,
+                      subtitle: `${pkg.items.length} deliverables • ${pkg.views}`,
+                    })),
+                  ]}
+                  onChange={(val) => {
+                    setSelectedDmPkgId(val);
+                    const pkg = CRM2_DM_PACKAGES.find((p) => p.id === val);
+                    if (!pkg) return;
+                    setUnitPrice(pkg.price);
+                    setCommitments(
+                      pkg.items.map((it, i) => ({
+                        key: `pkg-${pkg.id}-${i}-${Date.now()}`,
+                        taskMasterId: "",
+                        title: it.title,
+                        targetCount: it.targetCount,
+                        unitLabel: it.unitLabel,
+                        assignedToUserId: "",
+                        instructions: "",
+                      }))
+                    );
+                    toast.success(`Loaded ${pkg.label} (₹${pkg.price.toLocaleString("en-IN")}/mo)`);
+                  }}
+                />
+              </div>
+              <div className="text-[11px] text-muted-foreground pb-1.5">
+                Pick any package to auto-fill price &amp; all deliverables — you can still edit counts, add more, or remove items below.
               </div>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2">

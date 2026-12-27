@@ -206,8 +206,7 @@ export function DigitalMarketingHubView({
                     <td className="p-3">
                       <div className="font-extrabold text-foreground">{e.client.companyName}</div>
                       <div className="text-[10px] text-muted-foreground">
-                        {e.service.name}
-                        {e.plan ? ` • ${e.plan.name}` : ""} • <span className="font-mono">{e.engagementCode}</span>
+                        {e.marketingMetaJson?.packageName || e.plan?.name || e.service.name} • <span className="font-mono">{e.engagementCode}</span>
                       </div>
                     </td>
                     <td className="p-3">

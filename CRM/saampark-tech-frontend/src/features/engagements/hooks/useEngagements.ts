@@ -38,6 +38,7 @@ export interface MarketingLeadItem {
 export interface MarketingMeta {
   track?: string;
   isDm?: boolean;
+  packageName?: string | null;
   stage?: "PENDING" | "ACTION" | "COMPLETED";
   firstPostDate?: string;
   retainerExpiryDate?: string;
