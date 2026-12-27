@@ -493,7 +493,7 @@ export const getEarningsSummary = asyncHandler(async (req, res) => {
   const requestedUserId = isAdmin && req.query.userId ? String(req.query.userId) : req.user!.sub;
   const userFilter = isAdmin && !req.query.userId ? {} : { userId: requestedUserId };
 
-  const [earnings, payslips, withdrawalRequests, staffUsers] = await Promise.all([
+  const [earnings, payslips, withdrawalRequests] = await Promise.all([
     req.tenantDb.userEarningLedger.findMany({
       where: { ...userFilter, status: { not: "CANCELLED" } },
       include: {
@@ -527,8 +527,11 @@ export const getEarningsSummary = asyncHandler(async (req, res) => {
       orderBy: { requestedAt: "desc" },
       take: 100,
     }),
+  ]);
+
+  const staffUsers =
     isAdmin && !req.query.userId
-      ? req.tenantDb.tenantUserRef.findMany({
+      ? await req.tenantDb.tenantUserRef.findMany({
           where: { isActive: true, linkedClientId: null },
           select: {
             id: true,
@@ -549,8 +552,7 @@ export const getEarningsSummary = asyncHandler(async (req, res) => {
           },
           orderBy: { fullName: "asc" },
         })
-      : Promise.resolve([]),
-  ]);
+      : [];
 
   const salaryPaidTotal = round2(payslips.filter((ps) => ps.paymentStatus === "PAID").reduce((s, ps) => s + Number(ps.netPayable || 0), 0));
   const salaryPendingTotal = round2(payslips.filter((ps) => ps.paymentStatus !== "PAID").reduce((s, ps) => s + Number(ps.netPayable || 0), 0));
@@ -669,9 +671,10 @@ export const payTeamMember = asyncHandler(async (req, res) => {
 
   const member = await req.tenantDb.tenantUserRef.findUnique({
     where: { id: req.params.userId },
-    select: { id: true, fullName: true, email: true, phone: true, branchId: true },
+    select: { id: true, fullName: true, email: true, phone: true, employeeProfile: { select: { branchId: true } } },
   });
   if (!member) throw new AppError(404, "Team member not found");
+  const memberBranchId = member.employeeProfile?.branchId ?? null;
 
   const result = await req.tenantDb.$transaction(async (tx) => {
     const earningsToPay = await tx.userEarningLedger.findMany({
@@ -740,14 +743,14 @@ export const payTeamMember = asyncHandler(async (req, res) => {
 
     if (commTotal > 0) {
       await recordAutoExpense(tx, {
-        branchId: member.branchId ?? null,
+        branchId: memberBranchId,
         categoryName: "Developer & Commission Payouts",
         title: `Commission Payout — ${member.fullName}`,
         amount: commTotal,
         paymentMode: b.payoutMode,
-        referenceNo: b.payoutReference || null,
-        createdById: req.user!.sub,
-        remarks: b.remarks || `Paid ${earningsToPay.length} commission item(s)`,
+        vendorName: member.fullName,
+        approvedById: req.user!.sub,
+        notes: b.remarks || `Paid ${earningsToPay.length} commission item(s)${b.payoutReference ? ` (Ref: ${b.payoutReference})` : ""}`,
       });
     }
 
@@ -773,7 +776,7 @@ export const payTeamMember = asyncHandler(async (req, res) => {
     const amtStr = result.grandPaid.toLocaleString("en-IN");
     const refStr = b.payoutReference ? ` (Ref: ${b.payoutReference})` : "";
     await dispatchMultiChannelMessage(req.tenantDb, {
-      branchId: member.branchId ?? null,
+      branchId: memberBranchId,
       purpose: EmailPurpose.DEFAULT,
       toEmail: member.email,
       toPhone: member.phone,
@@ -803,7 +806,7 @@ export const payTeamMember = asyncHandler(async (req, res) => {
 export const sendMemberPayslipHistory = asyncHandler(async (req, res) => {
   const member = await req.tenantDb.tenantUserRef.findUnique({
     where: { id: req.params.userId },
-    select: { id: true, fullName: true, email: true, phone: true, branchId: true },
+    select: { id: true, fullName: true, email: true, phone: true, employeeProfile: { select: { branchId: true } } },
   });
   if (!member) throw new AppError(404, "Team member not found");
 
@@ -834,7 +837,7 @@ export const sendMemberPayslipHistory = asyncHandler(async (req, res) => {
   const recentWaLines = earnings.slice(0, 6).map((e) => `• ${e.project?.title || e.engagement?.engagementCode || e.roleLabel}: ₹${Number(e.earnedAmount).toLocaleString("en-IN")} (${e.status})`).join("\n");
 
   const sent = await dispatchMultiChannelMessage(req.tenantDb, {
-    branchId: member.branchId ?? null,
+    branchId: member.employeeProfile?.branchId ?? null,
     purpose: EmailPurpose.DEFAULT,
     toEmail: member.email,
     toPhone: member.phone,
@@ -866,7 +869,7 @@ export const rejectWithdrawalRequest = asyncHandler(async (req, res) => {
   const { remarks } = z.object({ remarks: z.string().optional() }).parse(req.body || {});
   const existing = await req.tenantDb.approvalRequest.findUnique({
     where: { id: req.params.id },
-    include: { requestedBy: { select: { id: true, fullName: true, email: true, phone: true, branchId: true } } },
+    include: { requestedBy: { select: { id: true, fullName: true, email: true, phone: true } } },
   });
   if (!existing || existing.actionCode !== "PAYOUT_WITHDRAWAL") {
     throw new AppError(404, "Withdrawal request not found");
@@ -879,7 +882,6 @@ export const rejectWithdrawalRequest = asyncHandler(async (req, res) => {
   const u = existing.requestedBy;
   if (u.email || u.phone) {
     void dispatchMultiChannelMessage(req.tenantDb, {
-      branchId: u.branchId ?? null,
       toEmail: u.email,
       toPhone: u.phone,
       recipientName: u.fullName,
