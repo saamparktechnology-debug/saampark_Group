@@ -450,9 +450,9 @@ export function PayrollIndex() {
       </div>
 
       <Tabs
-        value={tab}
+        activeTab={tab}
         onChange={setTab}
-        items={
+        tabs={
           isAdmin
             ? [
                 { id: "members", label: `Team Members (${teamMembers.length})` },
@@ -583,7 +583,7 @@ export function PayrollIndex() {
                             {w.status === "PENDING" && (
                               <div className="inline-flex gap-1.5">
                                 <Button
-                                  size="xs"
+                                  size="sm"
                                   variant="success"
                                   onClick={() => {
                                     const m = teamMembers.find((tm) => tm.id === w.requestedById);
@@ -597,8 +597,8 @@ export function PayrollIndex() {
                                   <CheckCircle2 size={11} /> Review &amp; Pay
                                 </Button>
                                 <Button
-                                  size="xs"
-                                  variant="destructive"
+                                  size="sm"
+                                  variant="danger"
                                   onClick={() => rejectWithdrawMut.mutate(w.id)}
                                   isLoading={rejectWithdrawMut.isPending}
                                 >
@@ -796,12 +796,12 @@ export function PayrollIndex() {
                       </td>
                       <td className="p-3 text-right">
                         <div className="inline-flex gap-1.5">
-                          <Button size="xs" variant="secondary" onClick={() => setSlipRunId(r.id)}>
+                          <Button size="sm" variant="secondary" onClick={() => setSlipRunId(r.id)}>
                             Payslips
                           </Button>
                           {r.status !== "DISBURSED" && (
                             <Button
-                              size="xs"
+                              size="sm"
                               variant="success"
                               onClick={() => disburseMut.mutate(r.id)}
                               isLoading={disburseMut.isPending}
@@ -817,12 +817,12 @@ export function PayrollIndex() {
               </tbody>
             </table>
           </div>
-          {runsRes?.pagination && (
+          {runsRes?.meta && (
             <PaginationBar
-              page={runsRes.pagination.page}
-              totalPages={runsRes.pagination.totalPages}
-              total={runsRes.pagination.total}
-              limit={runsRes.pagination.limit}
+              page={runsRes.meta.page}
+              totalPages={runsRes.meta.totalPages}
+              total={runsRes.meta.total}
+              limit={runsRes.meta.limit}
               onPageChange={runsTbl.setPage}
               onLimitChange={runsTbl.setLimit}
               isFetching={fetchingRuns}
@@ -1171,12 +1171,12 @@ export function PayrollIndex() {
             </tbody>
           </table>
         </div>
-        {slipsRes?.pagination && (
+        {slipsRes?.meta && (
           <PaginationBar
-            page={slipsRes.pagination.page}
-            totalPages={slipsRes.pagination.totalPages}
-            total={slipsRes.pagination.total}
-            limit={slipsRes.pagination.limit}
+            page={slipsRes.meta.page}
+            totalPages={slipsRes.meta.totalPages}
+            total={slipsRes.meta.total}
+            limit={slipsRes.meta.limit}
             onPageChange={slipsTbl.setPage}
             onLimitChange={slipsTbl.setLimit}
             isFetching={fetchingSlips}
