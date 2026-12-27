@@ -10,6 +10,7 @@ import { Tabs } from "@/common/components/Tabs";
 import { Badge } from "@/common/components/ui/badge";
 import { Button } from "@/common/components/ui/button";
 import type { OperationMode } from "@/common/constants/types";
+import { useModulePermission } from "@/store/useTenantStore";
 import { useServerTableState } from "@/common/hooks/useServerTableState";
 import { useBranches, usePaginatedBranches, usePaginatedSubBranches } from "./hooks/useBranches";
 import type { BranchRecord, SubBranchRecord } from "./schemas/branch.schema";
@@ -17,6 +18,7 @@ import { BranchForm } from "./components/BranchForm";
 import { SubBranchForm } from "./components/SubBranchForm";
 
 export function BranchesIndex() {
+  const perm = useModulePermission("BRANCHES");
   const [tab, setTab] = useState("branches");
   const [filterBranchId, setFilterBranchId] = useState("");
 
@@ -95,21 +97,25 @@ export function BranchesIndex() {
         cell: ({ row }) => (
           <RowActions
             onView={() => setBranchForm({ visible: true, mode: "View", record: row.original })}
-            onEdit={() => setBranchForm({ visible: true, mode: "Edit", record: row.original })}
-            extraActions={[
-              {
-                label: "+ Sub-Branch",
-                title: `Add sub-branch under ${row.original.name}`,
-                icon: <GitBranch size={13} className="text-primary" />,
-                onClick: () =>
-                  setSubForm({
-                    visible: true,
-                    mode: "Add",
-                    record: null,
-                    defaultBranchId: row.original.id,
-                  }),
-              },
-            ]}
+            onEdit={perm.canEdit ? () => setBranchForm({ visible: true, mode: "Edit", record: row.original }) : undefined}
+            extraActions={
+              perm.canCreate
+                ? [
+                    {
+                      label: "+ Sub-Branch",
+                      title: `Add sub-branch under ${row.original.name}`,
+                      icon: <GitBranch size={13} className="text-primary" />,
+                      onClick: () =>
+                        setSubForm({
+                          visible: true,
+                          mode: "Add",
+                          record: null,
+                          defaultBranchId: row.original.id,
+                        }),
+                    },
+                  ]
+                : []
+            }
           />
         ),
       },
@@ -174,7 +180,7 @@ export function BranchesIndex() {
         cell: ({ row }) => (
           <RowActions
             onView={() => setSubForm({ visible: true, mode: "View", record: row.original })}
-            onEdit={() => setSubForm({ visible: true, mode: "Edit", record: row.original })}
+            onEdit={perm.canEdit ? () => setSubForm({ visible: true, mode: "Edit", record: row.original }) : undefined}
           />
         ),
       },

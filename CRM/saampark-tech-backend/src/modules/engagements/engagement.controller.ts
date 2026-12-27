@@ -7,7 +7,7 @@ import { AppError } from "../../shared/errors";
 import { addCycles } from "../../shared/date";
 import { nextDocumentNumber, round2 } from "../../shared/finance";
 import { getFinancialYear, parseFinancialYearRange } from "../../shared/date";
-import { assertBranchAccess, buildBranchScopeWhere } from "../../shared/middleware/branchScope";
+import { assertBranchAccess, buildBranchScopeWhere, isAdminOrSuperAdminUser } from "../../shared/middleware/branchScope";
 import { syncEngagementReminders } from "../../core/reminders/reminder.service";
 import { serializeDeliverableProofs } from "./engagement.service";
 import { dispatchMultiChannelMessage } from "../../shared/comms";
@@ -20,10 +20,31 @@ export const listAll = asyncHandler(async (req, res) => {
   const track = String(req.query.track || "").toLowerCase();
   const healthFilter = String(req.query.health || "").toUpperCase();
   const assigneeFilter = String(req.query.assignee || "").trim().toLowerCase();
+  const isAdmin = isAdminOrSuperAdminUser(req.user);
+  let staffEngagementScope: Record<string, unknown> = {};
+  if (!isAdmin && !req.user!.linkedClientId) {
+    const userTeams = await req.tenantDb.teamMember.findMany({ where: { userId: req.user!.sub }, select: { teamId: true } });
+    const teamIds = userTeams.map((t) => t.teamId);
+    staffEngagementScope = {
+      serviceCycles: {
+        some: {
+          deliverables: {
+            some: {
+              OR: [
+                { assignedToUserId: req.user!.sub },
+                ...(teamIds.length ? [{ assignedTeamId: { in: teamIds } }] : []),
+              ],
+            },
+          },
+        },
+      },
+    };
+  }
 
   const where = {
     deletedAt: null,
     ...branchWhere,
+    ...staffEngagementScope,
     ...(req.user!.linkedClientId ? { clientId: req.user!.linkedClientId } : {}),
     ...(req.query.clientId ? { clientId: String(req.query.clientId) } : {}),
     ...(req.query.status ? { status: String(req.query.status) as EngagementStatus } : {}),

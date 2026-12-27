@@ -94,8 +94,8 @@ export function LeadKanbanBoard({
   leads: LeadRecord[];
   stageCounts?: Record<string, number>;
   onOpenStage: (lead: LeadRecord) => void;
-  onEdit: (lead: LeadRecord) => void;
-  onDelete: (lead: LeadRecord) => void;
+  onEdit?: (lead: LeadRecord) => void;
+  onDelete?: (lead: LeadRecord) => void;
 }) {
   const { user, activeRole } = useTenantStore();
   const isSuperAdmin = Boolean(user?.isSuperAdmin || activeRole?.slug === "super-admin");
@@ -198,7 +198,7 @@ export function LeadKanbanBoard({
                             <Building2 size={14} className="text-blue-600 shrink-0" />
                             <button
                               type="button"
-                              onClick={() => onEdit(l)}
+                              onClick={() => onEdit?.(l)}
                               className="font-extrabold text-[13px] text-blue-600 hover:underline truncate text-left cursor-pointer"
                             >
                               {l.businessName}
@@ -323,12 +323,16 @@ export function LeadKanbanBoard({
                           <a href={fmtWaLink(l.whatsappPhone || l.phone)} target="_blank" rel="noreferrer" title="WhatsApp" className="w-7 h-7 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 hover:bg-emerald-100 flex items-center justify-center transition-colors">
                             <MessageCircle size={13} />
                           </a>
-                          <button type="button" onClick={() => onEdit(l)} title="Edit Lead" className="w-7 h-7 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 flex items-center justify-center transition-colors cursor-pointer">
-                            <Pencil size={13} />
-                          </button>
-                          <button type="button" onClick={() => onDelete(l)} title="Delete Lead" className="w-7 h-7 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-rose-100 hover:text-rose-600 flex items-center justify-center transition-colors cursor-pointer">
-                            <Trash2 size={13} />
-                          </button>
+                          {onEdit && (
+                            <button type="button" onClick={() => onEdit(l)} title="Edit Lead" className="w-7 h-7 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 flex items-center justify-center transition-colors cursor-pointer">
+                              <Pencil size={13} />
+                            </button>
+                          )}
+                          {onDelete && (
+                            <button type="button" onClick={() => onDelete(l)} title="Delete Lead" className="w-7 h-7 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-rose-100 hover:text-rose-600 flex items-center justify-center transition-colors cursor-pointer">
+                              <Trash2 size={13} />
+                            </button>
+                          )}
                           {l.isLocked && isAdmin ? (
                             <button
                               type="button"

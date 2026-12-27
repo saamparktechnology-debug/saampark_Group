@@ -132,6 +132,13 @@ function readRequestedIds(req: Request, options?: { requestedBranchId?: string; 
   return { requestedBranchId, requestedSubBranchId };
 }
 
+export function isAdminOrSuperAdminUser(user?: { isSuperAdmin?: boolean; activeRoleSlug?: string | null }): boolean {
+  if (!user) return false;
+  if (user.isSuperAdmin) return true;
+  const slug = (user.activeRoleSlug || "").toLowerCase();
+  return slug === "super-admin" || slug === "admin" || slug === "branch-admin";
+}
+
 export async function buildBranchScopeWhere(
   req: Request,
   options?: { requestedBranchId?: string; requestedSubBranchId?: string }

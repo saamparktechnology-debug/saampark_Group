@@ -23,8 +23,8 @@ export function ClientTable({
 }: {
   data: ClientRecord[];
   isLoading: boolean;
-  onEdit: (c: ClientRecord) => void;
-  onDelete: (c: ClientRecord) => void;
+  onEdit?: (c: ClientRecord) => void;
+  onDelete?: (c: ClientRecord) => void;
   serverPagination?: ServerTablePaginationBinding;
 }) {
   const qc = useQueryClient();
@@ -101,7 +101,10 @@ export function ClientTable({
               <Power size={11} /> {row.original.portalEnabled ? "Deactivate" : "Activate"}
             </Button>
             <Link href={`/clients/${row.original.id}`} className="p-1.5 rounded-lg text-primary hover:bg-primary/10" title="Open 360° Profile"><ExternalLink size={14} /></Link>
-            <RowActions onEdit={() => onEdit(row.original)} onDelete={() => onDelete(row.original)} />
+            <RowActions
+              onEdit={onEdit ? () => onEdit(row.original) : undefined}
+              onDelete={onDelete ? () => onDelete(row.original) : undefined}
+            />
           </div>
         ),
       },

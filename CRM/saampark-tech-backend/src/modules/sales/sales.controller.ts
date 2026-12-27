@@ -8,7 +8,7 @@ import { getFinancialYear, parseFinancialYearRange } from "../../shared/date";
 import { buildVerifyUrl, generateQrDataUrl, registerPublicQrDocument } from "../../shared/qr";
 import { dispatchTenantEmail } from "../../shared/mailer";
 import { generateQuotationPdfBuffer } from "../../shared/pdfGenerator";
-import { assertBranchAccess, buildBranchScopeWhere } from "../../shared/middleware/branchScope";
+import { assertBranchAccess, buildBranchScopeWhere, isAdminOrSuperAdminUser } from "../../shared/middleware/branchScope";
 import { softDeleteEntity } from "../../core/audit-files/recycleBin.service";
 
 // --- Public Email Action Links (Client Accept / Revise / Reject from Email) ---
@@ -76,10 +76,22 @@ export const listQuotations = asyncHandler(async (req, res) => {
   const branchWhere = req.user!.linkedClientId ? {} : await buildBranchScopeWhere(req);
   const fyRange = parseFinancialYearRange(req.query.financialYear ? String(req.query.financialYear) : null);
   const dateRange = mergeDateRanges(fyRange, buildDateRangeFilter(p));
+  const isAdmin = isAdminOrSuperAdminUser(req.user);
+  const u = req.user!.sub;
+  const staffQuotationScope =
+    !isAdmin && !req.user!.linkedClientId
+      ? {
+          OR: [
+            { createdById: u },
+            { lead: { OR: [{ ownerId: u }, { assignedToId: u }, { telecallerId: u }] } },
+          ],
+        }
+      : {};
   const where = {
     deletedAt: null,
     ...(req.user!.linkedClientId ? { clientId: req.user!.linkedClientId } : {}),
     ...branchWhere,
+    ...staffQuotationScope,
     ...(req.query.docType ? { docType: String(req.query.docType) as SalesDocType } : {}),
     ...(req.query.status ? { status: String(req.query.status) as QuotationStatus } : {}),
     ...(dateRange ? { createdAt: dateRange } : {}),

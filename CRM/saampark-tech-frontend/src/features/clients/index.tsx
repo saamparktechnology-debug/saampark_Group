@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/common/components/ui/button";
 import { useConfirm } from "@/common/hooks/useConfirm";
 import type { OperationMode } from "@/common/constants/types";
-import { useTenantStore } from "@/store/useTenantStore";
+import { useModulePermission, useTenantStore } from "@/store/useTenantStore";
 import { useServerTableState } from "@/common/hooks/useServerTableState";
 import { useDeleteClient, usePaginatedClients } from "./hooks/useClients";
 import type { ClientRecord } from "./schemas/client.schema";
@@ -15,6 +15,7 @@ import { ClientForm } from "./components/ClientForm";
 
 export function ClientsIndex() {
   const confirm = useConfirm();
+  const perm = useModulePermission("CLIENTS");
   const activeBranchId = useTenantStore((s) => s.activeBranchId);
   const tbl = useServerTableState({ defaultLimit: 15, defaultSortBy: "createdAt" });
   const { data: res, isLoading, isFetching } = usePaginatedClients({ ...tbl.queryParams, branchId: activeBranchId || undefined });
@@ -49,17 +50,19 @@ export function ClientsIndex() {
           <h1 className="text-lg font-extrabold tracking-tight">Clients (360° Directory)</h1>
           <p className="text-xs text-muted-foreground">Click any client name to open their full 360° financial, project &amp; compliance profile.</p>
         </div>
-        <Button size="sm" onClick={() => setFormState({ visible: true, mode: "Add", record: null })}>
-          <Plus size={14} /> Add Client
-        </Button>
+        {perm.canCreate && (
+          <Button size="sm" onClick={() => setFormState({ visible: true, mode: "Add", record: null })}>
+            <Plus size={14} /> Add Client
+          </Button>
+        )}
       </div>
 
       <ClientTable
         data={data}
         isLoading={isLoading}
         serverPagination={tbl.bindServerPagination(res?.meta, isFetching)}
-        onEdit={(record) => setFormState({ visible: true, mode: "Edit", record })}
-        onDelete={handleDelete}
+        onEdit={perm.canEdit ? (record) => setFormState({ visible: true, mode: "Edit", record }) : undefined}
+        onDelete={perm.canDelete ? handleDelete : undefined}
       />
 
       <ClientForm

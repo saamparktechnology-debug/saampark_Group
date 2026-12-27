@@ -34,8 +34,8 @@ export function LeadTable({
   data: LeadRecord[];
   isLoading: boolean;
   onStage: (l: LeadRecord) => void;
-  onEdit: (l: LeadRecord) => void;
-  onDelete: (l: LeadRecord) => void;
+  onEdit?: (l: LeadRecord) => void;
+  onDelete?: (l: LeadRecord) => void;
   toolbarRight?: ReactNode;
   serverPagination?: ServerTablePaginationBinding;
 }) {
@@ -162,8 +162,8 @@ export function LeadTable({
                 </Button>
               )}
               <RowActions
-                onEdit={() => onEdit(l)}
-                onDelete={() => onDelete(l)}
+                onEdit={onEdit ? () => onEdit(l) : undefined}
+                onDelete={onDelete ? () => onDelete(l) : undefined}
                 extraActions={[
                   { label: "Pipeline & Stage", icon: <GitBranch size={14} className="text-primary" />, onClick: () => onStage(l) },
                   ...(isAdmin

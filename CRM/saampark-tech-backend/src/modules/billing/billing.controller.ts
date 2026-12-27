@@ -15,7 +15,7 @@ import { generateInvoicePdfBuffer } from "../../shared/pdfGenerator";
 import { toPublicUploadUrl } from "../../shared/middleware/upload";
 import { softDeleteEntity } from "../../core/audit-files/recycleBin.service";
 import { syncEngagementReminders, syncInvoiceReminders } from "../../core/reminders/reminder.service";
-import { assertBranchAccess, buildBranchOnlyWhere, buildBranchScopeWhere } from "../../shared/middleware/branchScope";
+import { assertBranchAccess, buildBranchOnlyWhere, buildBranchScopeWhere, isAdminOrSuperAdminUser } from "../../shared/middleware/branchScope";
 import { syncProjectCommissionEligibility } from "../projects/project.service";
 import { InvoicePaymentSplit, allocatePaidToSplits, PROJECT_CATEGORY_SLUGS, SUBSCRIPTION_DM_CATEGORY_SLUGS, LEGAL_CATEGORY_SLUGS, PROJECT_KEYWORD_RE, DM_KEYWORD_RE, LEGAL_KEYWORD_RE, receiptSplitRowSchema } from "./billing.service";
 
@@ -99,10 +99,26 @@ export const listInvoices = asyncHandler(async (req, res) => {
   const paymentPlan = String(req.query.paymentPlan || "").toUpperCase();
   const sourceType = req.query.sourceType ? String(req.query.sourceType) as InvoiceSourceType : undefined;
 
+  const isAdmin = isAdminOrSuperAdminUser(req.user);
+  const u = req.user!.sub;
+  const staffInvoiceScope =
+    !isAdmin && !req.user!.linkedClientId
+      ? {
+          OR: [
+            { referredByUserId: u },
+            { project: { OR: [{ leadManagerId: u }, { members: { some: { userId: u } } }] } },
+            { engagement: { serviceCycles: { some: { deliverables: { some: { assignedToUserId: u } } } } } },
+            { quotation: { createdById: u } },
+            { legalRecord: { assignedToUserId: u } },
+          ],
+        }
+      : {};
+
   const baseScopeWhere = {
     deletedAt: null,
     ...(req.user!.linkedClientId ? { clientId: req.user!.linkedClientId } : {}),
     ...branchWhere,
+    ...staffInvoiceScope,
     ...(fyRange ? { invoiceDate: fyRange } : {}),
   };
 

@@ -172,10 +172,23 @@ export function LeadsIndex() {
       </div>
 
       {viewMode === "list" ? (
-        <LeadTable data={leads} isLoading={isLoading} serverPagination={tbl.bindServerPagination(res?.meta, isFetching)} onStage={(l) => setStageLeadId(l.id)} onEdit={(record) => setFormState({ visible: true, mode: "Edit", record })} onDelete={handleDelete} />
+        <LeadTable
+          data={leads}
+          isLoading={isLoading}
+          serverPagination={tbl.bindServerPagination(res?.meta, isFetching)}
+          onStage={(l) => setStageLeadId(l.id)}
+          onEdit={perm.canEdit ? (record) => setFormState({ visible: true, mode: "Edit", record }) : undefined}
+          onDelete={perm.canDelete ? handleDelete : undefined}
+        />
       ) : (
         <div className="space-y-3">
-          <LeadKanbanBoard leads={leads} stageCounts={byKanbanStage} onOpenStage={(l) => setStageLeadId(l.id)} onEdit={(record) => setFormState({ visible: true, mode: "Edit", record })} onDelete={handleDelete} />
+          <LeadKanbanBoard
+            leads={leads}
+            stageCounts={byKanbanStage}
+            onOpenStage={(l) => setStageLeadId(l.id)}
+            onEdit={perm.canEdit ? (record) => setFormState({ visible: true, mode: "Edit", record }) : undefined}
+            onDelete={perm.canDelete ? handleDelete : undefined}
+          />
           <PaginationBar page={tbl.page} limit={tbl.limit} total={res?.meta.total ?? leads.length} totalPages={res?.meta.totalPages} isFetching={isFetching} onPageChange={tbl.setPage} onLimitChange={tbl.setLimit} pageSizeOptions={[15, 25, 50, 100]} />
         </div>
       )}

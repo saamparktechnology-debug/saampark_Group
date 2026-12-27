@@ -5,7 +5,7 @@ import { buildDateRangeFilter, mergeDateRanges, parsePagination, pickOrderBy, se
 import { AppError } from "../../shared/errors";
 import { addCycles, getFinancialYear, parseFinancialYearRange } from "../../shared/date";
 import { nextDocumentNumber } from "../../shared/finance";
-import { assertBranchAccess, buildBranchScopeWhere } from "../../shared/middleware/branchScope";
+import { assertBranchAccess, buildBranchScopeWhere, isAdminOrSuperAdminUser } from "../../shared/middleware/branchScope";
 import { upsertReminderTracker } from "../../core/reminders/reminder.service";
 import { toPublicUploadUrl } from "../../shared/middleware/upload";
 import { softDeleteEntity } from "../../core/audit-files/recycleBin.service";
@@ -62,6 +62,7 @@ export const listRecords = asyncHandler(async (req, res) => {
   const baseWhere = {
     deletedAt: null,
     ...branchWhere,
+    ...(!isAdminOrSuperAdminUser(req.user) && !req.user!.linkedClientId ? { assignedToUserId: req.user!.sub } : {}),
     ...(req.user!.linkedClientId ? { clientId: req.user!.linkedClientId, clientPortalVisible: true } : {}),
     ...(req.query.clientId ? { clientId: String(req.query.clientId) } : {}),
     ...(fyRange ? { dueOrExpiryDate: fyRange } : {}),

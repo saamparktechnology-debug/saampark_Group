@@ -639,9 +639,21 @@ export const deleteTasks = asyncHandler(async (req, res) => {
 export const listTickets = asyncHandler(async (req, res) => {
   const p = parsePagination(req, { defaultLimit: 15, defaultSortBy: "createdAt" });
   const branchOnlyWhere = req.user!.linkedClientId ? {} : await buildBranchOnlyWhere(req);
+  const isAdmin = req.user!.isSuperAdmin || ["super-admin", "admin", "branch-admin"].includes((req.user!.activeRoleSlug || "").toLowerCase());
+  const u = req.user!.sub;
+  const staffTicketScope =
+    !isAdmin && !req.user!.linkedClientId
+      ? {
+          OR: [
+            { assignedToId: u },
+            { project: { OR: [{ leadManagerId: u }, { members: { some: { userId: u } } }] } },
+          ],
+        }
+      : {};
   const dateRange = buildDateRangeFilter(p);
   const where = {
     ...branchOnlyWhere,
+    ...staffTicketScope,
     ...(req.user!.linkedClientId ? { clientId: req.user!.linkedClientId } : {}),
     ...(req.query.projectId ? { projectId: String(req.query.projectId) } : {}),
     ...(req.query.status ? { status: String(req.query.status) as TicketStatus } : {}),

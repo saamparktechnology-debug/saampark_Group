@@ -10,7 +10,7 @@ import { nextDocumentNumber } from "../../shared/finance";
 import { getFinancialYear, parseFinancialYearRange, startOfDayUtc } from "../../shared/date";
 import { dispatchMultiChannelMessage } from "../../shared/comms";
 import { formatLeadStageTag, syncWhatsappContactWithTags } from "../../core/whatsapp/whatsappPanelSync.service";
-import { assertBranchAccess, buildBranchScopeWhere } from "../../shared/middleware/branchScope";
+import { assertBranchAccess, buildBranchScopeWhere, isAdminOrSuperAdminUser } from "../../shared/middleware/branchScope";
 import { logActivity } from "../../core/audit-files/activity.service";
 import { softDeleteEntity } from "../../core/audit-files/recycleBin.service";
 
@@ -712,10 +712,24 @@ export const listClients = asyncHandler(async (req, res) => {
   const p = parsePagination(req, { defaultLimit: 15, defaultSortBy: "createdAt" });
   const branchWhere = req.user!.linkedClientId ? {} : await buildBranchScopeWhere(req);
   const dateRange = buildDateRangeFilter(p);
+  const isAdmin = isAdminOrSuperAdminUser(req.user);
+  const u = req.user!.sub;
+  const staffClientScope =
+    !isAdmin && !req.user!.linkedClientId
+      ? {
+          OR: [
+            { leads: { some: { deletedAt: null, OR: [{ ownerId: u }, { assignedToId: u }, { telecallerId: u }] } } },
+            { projects: { some: { deletedAt: null, OR: [{ leadManagerId: u }, { members: { some: { userId: u } } }] } } },
+            { engagements: { some: { deletedAt: null, serviceCycles: { some: { deliverables: { some: { assignedToUserId: u } } } } } } },
+            { legalRecords: { some: { deletedAt: null, assignedToUserId: u } } },
+          ],
+        }
+      : {};
   const where = {
     deletedAt: null,
     ...(req.user!.linkedClientId ? { id: req.user!.linkedClientId } : {}),
     ...branchWhere,
+    ...staffClientScope,
     ...(dateRange ? { createdAt: dateRange } : {}),
     ...(p.search
       ? {
