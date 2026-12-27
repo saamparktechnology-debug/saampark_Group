@@ -510,7 +510,7 @@ export const getEarningsSummary = asyncHandler(async (req, res) => {
         payrollRun: { select: { month: true, year: true, status: true } },
         employee: { select: { employeeCode: true, user: { select: { fullName: true } } } },
       },
-      orderBy: { createdAt: "desc" },
+      orderBy: [{ payrollRun: { year: "desc" } }, { payrollRun: { month: "desc" } }],
       take: 60,
     }),
   ]);
