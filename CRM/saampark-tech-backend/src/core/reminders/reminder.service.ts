@@ -140,8 +140,8 @@ export async function syncInvoiceReminders(db: PrismaClient, invoiceId: string) 
             title: `EMI Due: ${inv.invoiceNo} — ${sp.label} (₹${rem.toFixed(0)}) • ${inv.client.companyName}`,
             targetDate: dueDt,
             channels: [ReminderChannel.EMAIL, ReminderChannel.WHATSAPP, ReminderChannel.IN_APP],
-            scheduleOffsets: [5, 2, 0],
-            overdueRepeatDays: 3,
+            scheduleOffsets: [3, 2, 1, 0],
+            overdueRepeatDays: 1,
           });
         }
       }
@@ -156,8 +156,8 @@ export async function syncInvoiceReminders(db: PrismaClient, invoiceId: string) 
       title: `Invoice Due: ${inv.invoiceNo} (₹${Number(inv.balanceDue).toFixed(0)}) • ${inv.client.companyName}`,
       targetDate: inv.dueDate,
       channels: [ReminderChannel.EMAIL, ReminderChannel.WHATSAPP, ReminderChannel.IN_APP],
-      scheduleOffsets: [5, 2, 0],
-      overdueRepeatDays: 3,
+      scheduleOffsets: [3, 2, 1, 0],
+      overdueRepeatDays: 1,
     });
   }
 }
@@ -251,8 +251,8 @@ export async function syncEngagementReminders(db: PrismaClient, engagementId: st
         title: `Monthly EMI Due: ${eng.engagementCode} — ${ins.label} (₹${rem.toFixed(0)}) • ${eng.client.companyName}`,
         targetDate: ins.dueDate,
         channels: [ReminderChannel.EMAIL, ReminderChannel.WHATSAPP, ReminderChannel.IN_APP],
-        scheduleOffsets: [5, 2, 0],
-        overdueRepeatDays: 3,
+        scheduleOffsets: [3, 2, 1, 0],
+        overdueRepeatDays: 1,
       });
     }
   }
@@ -366,6 +366,84 @@ export async function recordAndSendReminder(
   return log;
 }
 
+function buildDueReminderCopy(
+  daysLeft: number,
+  ctx: { recName: string; refLabel: string; amountStr: string; dueStr: string; kindLabel: string }
+): { subject: string; html: string; waText: string } {
+  const { recName, refLabel, amountStr, dueStr, kindLabel } = ctx;
+  const templates: Record<number, { tag: string; title: string; lead: string; color: string }> = {
+    3: {
+      tag: "EARLY HEADS-UP (3 DAYS LEFT)",
+      title: `Upcoming ${kindLabel} Due in 3 Days: ${refLabel}`,
+      lead: `This is a friendly 3-day advance heads-up that your ${kindLabel.toLowerCase()} for <b>${refLabel}</b> is scheduled for <b>${dueStr}</b>.`,
+      color: "#0284c7",
+    },
+    2: {
+      tag: "48-HOUR REMINDER (2 DAYS LEFT)",
+      title: `48-Hour Reminder — ${kindLabel} Due in 2 Days: ${refLabel}`,
+      lead: `Just 2 days remaining before your ${kindLabel.toLowerCase()} for <b>${refLabel}</b> falls due on <b>${dueStr}</b>. Please keep the payment ready.`,
+      color: "#2563eb",
+    },
+    1: {
+      tag: "DUE TOMORROW (1 DAY LEFT)",
+      title: `Urgent Reminder: ${kindLabel} Due Tomorrow (${refLabel})`,
+      lead: `Your ${kindLabel.toLowerCase()} for <b>${refLabel}</b> is due <b>tomorrow (${dueStr})</b>. Timely settlement avoids any late interruption.`,
+      color: "#d97706",
+    },
+    0: {
+      tag: "DUE TODAY — ACTION REQUIRED",
+      title: `Payment Due Today: ${refLabel} (₹${amountStr})`,
+      lead: `Today (<b>${dueStr}</b>) is the due date for <b>${refLabel}</b>. Kindly clear the payable amount today to keep your account active.`,
+      color: "#ea580c",
+    },
+    [-1]: {
+      tag: "OVERDUE NOTICE — DAY 1",
+      title: `Overdue Notice (Day 1): ${refLabel} Payment Pending`,
+      lead: `Your ${kindLabel.toLowerCase()} for <b>${refLabel}</b> (due ${dueStr}) is now <b>1 day overdue</b>. Please process the payment at your earliest convenience.`,
+      color: "#dc2626",
+    },
+    [-2]: {
+      tag: "SECOND OVERDUE ESCALATION — DAY 2",
+      title: `Second Overdue Reminder (Day 2): ${refLabel}`,
+      lead: `Your payment for <b>${refLabel}</b> is now <b>2 days past due</b> (${dueStr}). Immediate payment is requested to prevent service restrictions.`,
+      color: "#b91c1c",
+    },
+    [-3]: {
+      tag: "FINAL 3-DAY OVERDUE WARNING",
+      title: `Final Notice (3 Days Overdue): ${refLabel} — Service Hold Risk`,
+      lead: `This is our final 3-day overdue notice for <b>${refLabel}</b> (due ${dueStr}). Please clear <b>₹${amountStr}</b> today to avoid automated service hold.`,
+      color: "#991b1b",
+    },
+  };
+  const cfg = templates[daysLeft] ?? templates[daysLeft > 0 ? 3 : -3];
+  const subject = cfg.title;
+  const html = `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;padding:20px;border:1px solid #e2e8f0;border-radius:12px;">
+    <div style="display:inline-block;padding:4px 10px;border-radius:999px;background:${cfg.color};color:#fff;font-size:11px;font-weight:700;margin-bottom:10px;">${cfg.tag}</div>
+    <p style="margin:6px 0;color:#0f172a;font-size:14px;">Dear <b>${recName}</b>,</p>
+    <p style="margin:8px 0;color:#334155;font-size:14px;">${cfg.lead}</p>
+    <div style="margin:14px 0;padding:12px 14px;background:#f8fafc;border-left:4px solid ${cfg.color};border-radius:6px;font-size:13px;color:#0f172a;">
+      <div><b>Reference:</b> ${refLabel}</div>
+      <div><b>Amount Due:</b> ₹${amountStr}</div>
+      <div><b>Due Date:</b> ${dueStr}</div>
+    </div>
+    <p style="margin:10px 0 0;color:#64748b;font-size:12px;">Please ignore if you have already completed this payment.</p>
+  </div>`;
+  const plainLead = cfg.lead.replace(/<[^>]+>/g, "");
+  const waText = [
+    `*${cfg.tag}*`,
+    `────────────────────`,
+    `Dear *${recName}*,`,
+    plainLead,
+    ``,
+    `• *Ref:* ${refLabel}`,
+    `• *Amount:* ₹${amountStr}`,
+    `• *Due Date:* ${dueStr}`,
+    `────────────────────`,
+    `_Saampark Technology & Research Pvt. Ltd._`,
+  ].join("\n");
+  return { subject, html, waText };
+}
+
 export async function processDueReminders(db: PrismaClient) {
   const now = new Date();
   const trackers = await db.reminderTracker.findMany({
@@ -378,14 +456,14 @@ export async function processDueReminders(db: PrismaClient) {
   let dispatched = 0;
   for (const t of trackers) {
     const daysLeft = daysBetweenUtc(now, t.targetDate);
-    const offsets = Array.isArray(t.scheduleOffsetsJson) ? (t.scheduleOffsetsJson as number[]) : [7, 1, 0];
+    const offsets = Array.isArray(t.scheduleOffsetsJson) ? (t.scheduleOffsetsJson as number[]) : [3, 2, 1, 0];
 
     let scheduleKey: string | null = null;
     let triggerKind: ReminderTriggerKind = ReminderTriggerKind.AUTO_SCHEDULED;
 
     if (offsets.includes(daysLeft)) {
       scheduleKey = daysLeft > 0 ? `BEFORE_${daysLeft}D` : "DUE_DAY";
-    } else if (daysLeft < 0 && t.overdueRepeatDays && Math.abs(daysLeft) % t.overdueRepeatDays === 0) {
+    } else if (daysLeft < 0 && daysLeft >= -3 && t.overdueRepeatDays && Math.abs(daysLeft) % t.overdueRepeatDays === 0) {
       scheduleKey = `OVERDUE_${Math.abs(daysLeft)}D`;
       triggerKind = ReminderTriggerKind.OVERDUE_REPEAT;
     }
@@ -427,8 +505,15 @@ export async function processDueReminders(db: PrismaClient) {
         const recName = inv.client.primaryContact || inv.client.companyName;
         const dueStr = t.targetDate.toISOString().slice(0, 10);
         const balStr = Number(inv.balanceDue).toLocaleString("en-IN");
-        customSubject = `Payment Reminder: ${inv.invoiceNo} (${daysLeft === 0 ? "Due Today" : daysLeft > 0 ? `Due in ${daysLeft} day(s)` : `${Math.abs(daysLeft)} day(s) overdue`})`;
-        customHtml = `<p>Dear ${recName},</p><p>This is a friendly reminder regarding <strong>${t.title}</strong>.</p><p>Invoice Balance Due: <b>₹${balStr}</b> • Target Due Date: <b>${dueStr}</b>.</p><p>Please ignore if already paid.</p>`;
+        const copy = buildDueReminderCopy(daysLeft, {
+          recName,
+          refLabel: inv.invoiceNo,
+          amountStr: balStr,
+          dueStr,
+          kindLabel: "Invoice",
+        });
+        customSubject = copy.subject;
+        customHtml = copy.html;
         const waPhone = inv.client.whatsappPhone || inv.client.phone;
         if (waPhone) {
           const alreadyWa = await db.reminderDispatchLog.findFirst({
@@ -443,7 +528,7 @@ export async function processDueReminders(db: PrismaClient) {
               recipientName: recName,
               subject: customSubject,
               htmlBody: customHtml,
-              textBody: `Payment Reminder: Invoice ${inv.invoiceNo} has a balance due of Rs.${balStr} (Due: ${dueStr}).`,
+              textBody: copy.waText,
               templateCode: "INVOICE_OVERDUE_REMINDER",
               entityType: "Invoice",
               entityId: inv.id,
@@ -483,8 +568,16 @@ export async function processDueReminders(db: PrismaClient) {
         const dueStr = t.targetDate.toISOString().slice(0, 10);
         const rem = Math.max(0, Number(ins.totalAmount) - Number(ins.paidAmount));
         const remStr = rem.toLocaleString("en-IN");
-        customSubject = `EMI Payment Reminder: ${ins.engagement.engagementCode} — ${ins.label}`;
-        customHtml = `<p>Dear ${recName},</p><p>Your scheduled EMI <strong>${ins.label}</strong> for <strong>${ins.engagement.service.name}</strong> (${ins.engagement.engagementCode}) is ${daysLeft === 0 ? "due today" : daysLeft > 0 ? `due in ${daysLeft} day(s)` : `${Math.abs(daysLeft)} day(s) overdue`}.</p><p>Amount Payable: <b>₹${remStr}</b> • Due Date: <b>${dueStr}</b>.</p>`;
+        const emiRef = `${ins.engagement.engagementCode} — ${ins.label}`;
+        const copy = buildDueReminderCopy(daysLeft, {
+          recName,
+          refLabel: emiRef,
+          amountStr: remStr,
+          dueStr,
+          kindLabel: "EMI Installment",
+        });
+        customSubject = copy.subject;
+        customHtml = copy.html;
         const waPhone = ins.engagement.client.whatsappPhone || ins.engagement.client.phone;
         if (waPhone) {
           const alreadyWa = await db.reminderDispatchLog.findFirst({
@@ -499,12 +592,12 @@ export async function processDueReminders(db: PrismaClient) {
               recipientName: recName,
               subject: customSubject,
               htmlBody: customHtml,
-              textBody: `EMI Reminder (${ins.engagement.engagementCode} - ${ins.label}): Rs.${remStr} due on ${dueStr}.`,
+              textBody: copy.waText,
               templateCode: "INVOICE_OVERDUE_REMINDER",
               entityType: "PaymentInstallment",
               entityId: ins.id,
               templateName: "saampark_payment_reminder",
-              templateParams: [recName, `${ins.engagement.engagementCode} (${ins.label})`, remStr, dueStr, "https://crm.saamparktechnology.com/invoices"],
+              templateParams: [recName, emiRef, remStr, dueStr, "https://crm.saamparktechnology.com/invoices"],
             });
             await db.reminderDispatchLog.create({
               data: {
