@@ -90,11 +90,14 @@ export function EngagementForm({
       setIsDmMode(defaultTrack === "digital-marketing");
       if (!branchId) setBranchId(activeBranchId || branches[0]?.id || "");
       if (defaultTrack === "digital-marketing" && !serviceId && services.length > 0) {
-        const dmSrv = services.find(
-          (s) =>
-            (s.category?.name || "").toLowerCase().includes("digital marketing") ||
-            /digital\s*marketing|social\s*media|smm|seo/i.test(s.name)
-        );
+        const dmSrv =
+          services.find((s) => s.code === "SRV-DM-GROWTH") ||
+          services.find(
+            (s) =>
+              (s.category?.name || "").toLowerCase().includes("digital marketing") ||
+              /digital\s*marketing|social\s*media|smm/i.test(s.name)
+          ) ||
+          services[0];
         if (dmSrv) setServiceId(dmSrv.id);
       }
     }
@@ -388,74 +391,72 @@ export function EngagementForm({
       }
     >
       <div className="space-y-4">
-        <SectionHeading title={isDmMode ? "1. Client & Digital Marketing Service" : "1. Client, Service & Plan"} />
+        <SectionHeading title={isDmMode ? "1. Client & Digital Marketing Package" : "1. Client, Service & Plan"} />
         <div className={`grid grid-cols-1 sm:grid-cols-2 ${isDmMode ? "lg:grid-cols-3" : "lg:grid-cols-4"} gap-3`}>
           <div><Label required>Branch</Label><SearchableSelect options={branches.map((b) => ({ value: b.id, label: b.name, badge: b.branchCode }))} value={branchId} onChange={setBranchId} /></div>
           <div><Label required>Client</Label><SearchableSelect options={clients.map((c) => ({ value: c.id, label: c.companyName, badge: c.clientCode }))} value={clientId} onChange={setClientId} placeholder="Search client..." /></div>
-          <div>
-            <Label required>{isDmMode ? "Digital Marketing Service" : "Service"}</Label>
-            <SearchableSelect
-              options={displayServices.map((s) => ({ value: s.id, label: s.name, badge: s.code }))}
-              value={serviceId}
-              onChange={(val) => { setServiceId(val); setPlanId(""); setCommitments([]); }}
-              placeholder={isDmMode ? "Select DM service..." : "Search service..."}
-            />
-          </div>
-          {!isDmMode && (
+          {isDmMode ? (
             <div>
-              <Label>Plan (Auto-loads Deliverables)</Label>
+              <Label required>Digital Marketing Package (01 – 09)</Label>
               <SearchableSelect
-                options={planOptions}
-                value={planId}
-                onChange={handlePlanChange}
-                placeholder="Select plan..."
+                value={selectedDmPkgId}
+                placeholder="Pick Package 01–09 (Auto-fills Deliverables)..."
+                options={[
+                  { value: "custom", label: "Custom Package (Enter Manually)" },
+                  ...CRM2_DM_PACKAGES.map((pkg) => ({
+                    value: pkg.id,
+                    label: pkg.label,
+                    badge: `₹${pkg.price.toLocaleString("en-IN")}/mo`,
+                    subtitle: `${pkg.items.length} deliverables • ${pkg.views}`,
+                  })),
+                ]}
+                onChange={(val) => {
+                  setSelectedDmPkgId(val);
+                  const pkg = CRM2_DM_PACKAGES.find((p) => p.id === val);
+                  if (!pkg) return;
+                  setUnitPrice(pkg.price);
+                  setCommitments(
+                    pkg.items.map((it, i) => ({
+                      key: `pkg-${pkg.id}-${i}-${Date.now()}`,
+                      taskMasterId: "",
+                      title: it.title,
+                      targetCount: it.targetCount,
+                      unitLabel: it.unitLabel,
+                      assignedToUserId: "",
+                      instructions: "",
+                    }))
+                  );
+                  toast.success(`Loaded ${pkg.label} (₹${pkg.price.toLocaleString("en-IN")}/mo)`);
+                }}
               />
             </div>
+          ) : (
+            <>
+              <div>
+                <Label required>Service</Label>
+                <SearchableSelect
+                  options={displayServices.map((s) => ({ value: s.id, label: s.name, badge: s.code }))}
+                  value={serviceId}
+                  onChange={(val) => { setServiceId(val); setPlanId(""); setCommitments([]); }}
+                  placeholder="Search service..."
+                />
+              </div>
+              <div>
+                <Label>Plan (Auto-loads Deliverables)</Label>
+                <SearchableSelect
+                  options={planOptions}
+                  value={planId}
+                  onChange={handlePlanChange}
+                  placeholder="Select plan..."
+                />
+              </div>
+            </>
           )}
         </div>
 
         {/* Step 2: Plan Deliverable Commitments Blueprint */}
         {isDmMode && (
           <div className="p-3 rounded-sm border border-primary/30 bg-primary/5 space-y-3">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
-              <div>
-                <Label>Select Digital Marketing Package (01 – 09)</Label>
-                <SearchableSelect
-                  value={selectedDmPkgId}
-                  placeholder="Pick Package 01–09 (Auto-fills Deliverables)..."
-                  options={[
-                    { value: "custom", label: "Custom Package (Enter Manually)" },
-                    ...CRM2_DM_PACKAGES.map((pkg) => ({
-                      value: pkg.id,
-                      label: pkg.label,
-                      badge: `₹${pkg.price.toLocaleString("en-IN")}/mo`,
-                      subtitle: `${pkg.items.length} deliverables • ${pkg.views}`,
-                    })),
-                  ]}
-                  onChange={(val) => {
-                    setSelectedDmPkgId(val);
-                    const pkg = CRM2_DM_PACKAGES.find((p) => p.id === val);
-                    if (!pkg) return;
-                    setUnitPrice(pkg.price);
-                    setCommitments(
-                      pkg.items.map((it, i) => ({
-                        key: `pkg-${pkg.id}-${i}-${Date.now()}`,
-                        taskMasterId: "",
-                        title: it.title,
-                        targetCount: it.targetCount,
-                        unitLabel: it.unitLabel,
-                        assignedToUserId: "",
-                        instructions: "",
-                      }))
-                    );
-                    toast.success(`Loaded ${pkg.label} (₹${pkg.price.toLocaleString("en-IN")}/mo)`);
-                  }}
-                />
-              </div>
-              <div className="text-[11px] text-muted-foreground pb-1.5">
-                Pick any package to auto-fill price &amp; all deliverables — you can still edit counts, add more, or remove items below.
-              </div>
-            </div>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap gap-1.5">
                 {["Facebook", "Instagram", "YouTube", "Meta Ads", "Google Ads", "LinkedIn"].map((pl) => {
