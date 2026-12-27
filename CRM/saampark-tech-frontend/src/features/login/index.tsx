@@ -82,8 +82,10 @@ export function DirectCompanyLoginIndex() {
   const handleUnifiedSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
-    if (!email.includes("@") || password.length < 4) {
-      setErrorMsg("Enter a valid email address and password.");
+    const trimmed = email.trim();
+    const digits = trimmed.replace(/\D/g, "");
+    if ((!trimmed.includes("@") && digits.length < 10) || password.length < 4) {
+      setErrorMsg("Enter a valid email address or 10-digit mobile number and password.");
       return;
     }
     setLoading(true);
@@ -133,7 +135,7 @@ export function DirectCompanyLoginIndex() {
   const handleSendOtp = async (e: FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
-    if (!email.includes("@")) {
+    if (otpChannel === "EMAIL" && !email.includes("@")) {
       setErrorMsg("Please enter your registered email address.");
       return;
     }
@@ -147,7 +149,7 @@ export function DirectCompanyLoginIndex() {
       const res = await apiClient.post<{ sent: boolean; channel: string }>(
         "/api/auth/forgot-password",
         {
-          email: email.trim(),
+          email: otpChannel === "EMAIL" ? email.trim() : undefined,
           channel: otpChannel,
           phone: otpChannel === "WHATSAPP" ? resetPhone.trim() : undefined,
         },
@@ -156,7 +158,7 @@ export function DirectCompanyLoginIndex() {
       );
       if (res.data?.sent) {
         setOtpSent(true);
-        toast.success(otpChannel === "WHATSAPP" ? "OTP sent to your WhatsApp!" : "OTP sent to your email!");
+        toast.success(otpChannel === "WHATSAPP" ? "OTP sent to your WhatsApp (valid 5 min)!" : "OTP sent to your email (valid 5 min)!");
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Failed to send OTP";
@@ -179,7 +181,12 @@ export function DirectCompanyLoginIndex() {
       const domain = getTenantDomain();
       await apiClient.post(
         "/api/auth/reset-password-otp",
-        { email: email.trim(), otp: otpCode.trim(), newPassword },
+        {
+          email: otpChannel === "EMAIL" ? email.trim() : undefined,
+          phone: otpChannel === "WHATSAPP" ? resetPhone.trim() : undefined,
+          otp: otpCode.trim(),
+          newPassword,
+        },
         undefined,
         { skipAuth: true, domain }
       );
@@ -263,11 +270,11 @@ export function DirectCompanyLoginIndex() {
           {!forgotMode ? (
             <form onSubmit={handleUnifiedSubmit} className="space-y-3.5">
               <input
-                type="email"
+                type="text"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="Email Address"
-                autoComplete="email"
+                placeholder="Email or Mobile Number"
+                autoComplete="username"
                 required
                 className={inputCls}
                 style={{ boxShadow: isDark ? DARK_INSET : LIGHT_INSET }}
@@ -377,33 +384,19 @@ export function DirectCompanyLoginIndex() {
                 </button>
               </div>
 
-              {otpChannel === "WHATSAPP" && (
-                <a
-                  href={waChatUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={`w-full py-2 px-3 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1.5 border transition ${
-                    isDark
-                      ? "bg-emerald-500/15 border-emerald-400/30 text-emerald-300 hover:bg-emerald-500/25"
-                      : "bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100"
-                  }`}
-                >
-                  <MessageCircle size={13} /> Step 1: Open WhatsApp &amp; Send &ldquo;OTP&rdquo; (24h Window)
-                </a>
-              )}
-
               {!otpSent ? (
                 <form onSubmit={handleSendOtp} className="space-y-3">
-                  <input
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="Registered Email Address"
-                    required
-                    className={inputCls}
-                    style={{ boxShadow: isDark ? DARK_INSET : LIGHT_INSET }}
-                  />
-                  {otpChannel === "WHATSAPP" && (
+                  {otpChannel === "EMAIL" ? (
+                    <input
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="Registered Email Address"
+                      required
+                      className={inputCls}
+                      style={{ boxShadow: isDark ? DARK_INSET : LIGHT_INSET }}
+                    />
+                  ) : (
                     <input
                       type="tel"
                       value={resetPhone}
@@ -423,7 +416,7 @@ export function DirectCompanyLoginIndex() {
                     {resetLoading
                       ? "Sending OTP..."
                       : otpChannel === "WHATSAPP"
-                        ? "Step 2: Send OTP to WhatsApp"
+                        ? "Send OTP to WhatsApp"
                         : "Send OTP to Email"}
                   </button>
                 </form>
@@ -433,7 +426,7 @@ export function DirectCompanyLoginIndex() {
                     type="text"
                     value={otpCode}
                     onChange={(e) => setOtpCode(e.target.value)}
-                    placeholder="Enter 6-Digit OTP"
+                    placeholder="Enter 6-Digit OTP (Valid 5 min)"
                     required
                     className={inputCls}
                     style={{ boxShadow: isDark ? DARK_INSET : LIGHT_INSET }}
@@ -456,6 +449,22 @@ export function DirectCompanyLoginIndex() {
                     {resetLoading ? "Resetting..." : "Reset Password"}
                   </button>
                 </form>
+              )}
+
+              {otpChannel === "WHATSAPP" && (
+                <a
+                  href={waChatUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`w-full py-2 px-3 rounded-xl text-[10.5px] font-bold flex items-center justify-center gap-1.5 border text-center transition ${
+                    isDark
+                      ? "bg-emerald-500/15 border-emerald-400/30 text-emerald-300 hover:bg-emerald-500/25"
+                      : "bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100"
+                  }`}
+                >
+                  <MessageCircle size={13} className="shrink-0" />
+                  <span>If not get OTP, click here &amp; send &ldquo;OTP&rdquo; in chat to get OTP</span>
+                </a>
               )}
 
               <button

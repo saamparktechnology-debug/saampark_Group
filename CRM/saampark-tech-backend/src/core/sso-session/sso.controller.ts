@@ -49,7 +49,22 @@ export const getCompanyBranding = asyncHandler(async (req, res) => {
 });
 
 export const loginDirect = asyncHandler(async (req, res) => {
-  const email = String(req.body.email).trim().toLowerCase();
+  const rawIdentifier = String(req.body.email).trim();
+  let email = rawIdentifier.toLowerCase();
+  if (!email.includes("@")) {
+    const last10 = rawIdentifier.replace(/\D/g, "").slice(-10);
+    if (last10.length < 10) {
+      throw new AppError(400, "Enter a valid email address or 10-digit mobile number");
+    }
+    const staffByPhone = await req.tenantDb.tenantUserRef.findFirst({
+      where: { isActive: true, phone: { endsWith: last10 } },
+      select: { email: true },
+    });
+    if (!staffByPhone?.email) {
+      throw new AppError(401, "No staff account found with this mobile number", "DIRECT_LOGIN_FAILED");
+    }
+    email = staffByPhone.email.trim().toLowerCase();
+  }
   const password = String(req.body.password);
   const domain = (req.body.domain || req.tenantDomain)
     .replace(/^https?:\/\//i, "")
@@ -346,13 +361,22 @@ export const listMe = asyncHandler(async (req, res) => {
 });
 
 export const loginClient = asyncHandler(async (req, res) => {
-    const email = String(req.body.email).trim().toLowerCase();
+    const rawIdentifier = String(req.body.email).trim();
+    const isEmail = rawIdentifier.includes("@");
+    const last10 = rawIdentifier.replace(/\D/g, "").slice(-10);
     const client = await req.tenantDb.client.findFirst({
-      where: { email, deletedAt: null, portalEnabled: true },
+      where: isEmail
+        ? { email: rawIdentifier.toLowerCase(), deletedAt: null, portalEnabled: true }
+        : {
+            deletedAt: null,
+            portalEnabled: true,
+            OR: [{ phone: { endsWith: last10 } }, { whatsappPhone: { endsWith: last10 } }],
+          },
     });
     if (!client || !verifyPassword(req.body.password, client.portalPasswordHash)) {
-      throw new AppError(401, "Invalid client portal email or password", "CLIENT_LOGIN_FAILED");
+      throw new AppError(401, "Invalid client portal email/mobile or password", "CLIENT_LOGIN_FAILED");
     }
+    const email = (client.email || `${last10}@client.local`).trim().toLowerCase();
 
     const masterKey = `client:${client.id}`;
     const tenantUser = await req.tenantDb.tenantUserRef.upsert({
@@ -448,47 +472,56 @@ export const issueGroupHandoff = asyncHandler(async (req, res) => {
 });
 
 export const forgotPassword = asyncHandler(async (req, res) => {
-  const email = String(req.body.email).trim().toLowerCase();
+  const rawEmail = req.body.email ? String(req.body.email).trim().toLowerCase() : "";
   const channel = String(req.body.channel || "EMAIL").toUpperCase() as "EMAIL" | "WHATSAPP";
   const inputPhone = req.body.phone ? String(req.body.phone).trim() : "";
+  const last10 = inputPhone.replace(/\D/g, "").slice(-10);
+
+  if (channel === "EMAIL" && !rawEmail) {
+    throw new AppError(400, "Email address is required", "EMAIL_REQUIRED");
+  }
+  if (channel === "WHATSAPP" && last10.length < 10) {
+    throw new AppError(400, "Enter a valid 10-digit WhatsApp number", "PHONE_REQUIRED");
+  }
 
   const [client, staff, settings] = await Promise.all([
     req.tenantDb.client.findFirst({
-      where: { email, deletedAt: null },
-      select: { id: true, companyName: true, primaryContact: true, phone: true },
+      where: rawEmail
+        ? { email: rawEmail, deletedAt: null }
+        : { deletedAt: null, OR: [{ phone: { endsWith: last10 } }, { whatsappPhone: { endsWith: last10 } }] },
+      select: { id: true, email: true, companyName: true, primaryContact: true, phone: true },
     }),
     req.tenantDb.tenantUserRef.findFirst({
-      where: { email, isActive: true },
-      select: { id: true, fullName: true, phone: true },
+      where: rawEmail ? { email: rawEmail, isActive: true } : { isActive: true, phone: { endsWith: last10 } },
+      select: { id: true, email: true, fullName: true, phone: true },
     }),
     req.tenantDb.companyGeneralSetting.findFirst({
       select: { companyName: true, primaryPhone: true },
     }),
   ]);
 
-  const otp = issuePasswordResetOtp(email, client?.id);
+  const resolvedEmail = (rawEmail || client?.email || staff?.email || "").trim().toLowerCase();
+  const otpKey = resolvedEmail || `phone:${last10}`;
+  const otp = issuePasswordResetOtp(otpKey, client?.id);
 
-  const recipientName = client?.primaryContact || client?.companyName || staff?.fullName || email;
+  const recipientName = client?.primaryContact || client?.companyName || staff?.fullName || resolvedEmail || inputPhone;
   const targetPhone = inputPhone || client?.phone || staff?.phone || "";
 
   if (channel === "WHATSAPP") {
-    if (!targetPhone) {
-      throw new AppError(400, "No phone number found for this email. Please enter your registered WhatsApp number.", "PHONE_REQUIRED");
-    }
     const sent = await sendWhatsappPanelMessage(req.tenantDb, {
       phone: targetPhone,
       contactName: recipientName,
-      contactEmail: email,
+      contactEmail: resolvedEmail || undefined,
       text: `🔐 *${settings?.companyName || "Saampark CRM"} — Password Reset*\n\nYour 6-digit OTP is: *${otp}*\nValid for 5 minutes. Do not share this code with anyone.`,
     });
     if (!sent) {
-      throw new AppError(502, "Could not send WhatsApp OTP. Please ensure you sent 'OTP' to 7811864966 first to open the 24-hour window, or use Email OTP.", "WHATSAPP_SEND_FAILED");
+      throw new AppError(502, "Could not send WhatsApp OTP. Click 'Send OTP in chat' below to open the 24-hour window.", "WHATSAPP_SEND_FAILED");
     }
-    return sendSuccess(res, { sent: true, channel: "WHATSAPP" }, "OTP sent to your WhatsApp number (valid 5 min)");
+    return sendSuccess(res, { sent: true, channel: "WHATSAPP", resolvedEmail }, "OTP sent to your WhatsApp number (valid 5 min)");
   }
 
   await dispatchTenantEmail(req.tenantDb, {
-    to: email,
+    to: resolvedEmail,
     recipientName,
     subject: `Password Reset OTP (${otp}) — ${settings?.companyName || "Saampark CRM"}`,
     templateCode: "AUTH_RESET_OTP",
@@ -505,17 +538,33 @@ export const forgotPassword = asyncHandler(async (req, res) => {
 });
 
 export const resetPasswordOtp = asyncHandler(async (req, res) => {
-  const email = String(req.body.email).trim().toLowerCase();
+  const rawEmail = req.body.email ? String(req.body.email).trim().toLowerCase() : "";
+  const last10 = req.body.phone ? String(req.body.phone).replace(/\D/g, "").slice(-10) : "";
   const otp = String(req.body.otp).trim();
   const newPassword = String(req.body.newPassword);
 
-  const entry = resetOtpStore.get(email);
+  let lookupKey = rawEmail;
+  if (!lookupKey && last10.length >= 10) {
+    const [c, s] = await Promise.all([
+      req.tenantDb.client.findFirst({
+        where: { deletedAt: null, OR: [{ phone: { endsWith: last10 } }, { whatsappPhone: { endsWith: last10 } }] },
+        select: { email: true },
+      }),
+      req.tenantDb.tenantUserRef.findFirst({
+        where: { isActive: true, phone: { endsWith: last10 } },
+        select: { email: true },
+      }),
+    ]);
+    lookupKey = (c?.email || s?.email || `phone:${last10}`).trim().toLowerCase();
+  }
+
+  const entry = lookupKey ? resetOtpStore.get(lookupKey) : undefined;
   if (!entry || entry.expiresAt < Date.now()) {
-    resetOtpStore.delete(email);
+    if (lookupKey) resetOtpStore.delete(lookupKey);
     throw new AppError(400, "OTP expired or not requested", "OTP_EXPIRED");
   }
   if (entry.attempts >= 5) {
-    resetOtpStore.delete(email);
+    resetOtpStore.delete(lookupKey);
     throw new AppError(429, "Too many invalid OTP attempts", "OTP_LOCKED");
   }
   if (sha256Hex(otp) !== entry.otpHash) {
@@ -523,7 +572,7 @@ export const resetPasswordOtp = asyncHandler(async (req, res) => {
     throw new AppError(400, "Invalid OTP code", "OTP_INVALID");
   }
 
-  resetOtpStore.delete(email);
+  resetOtpStore.delete(lookupKey);
 
   if (entry.clientId) {
     await req.tenantDb.client.update({
@@ -532,18 +581,19 @@ export const resetPasswordOtp = asyncHandler(async (req, res) => {
     });
   }
 
-  // Also update Staff/Admin password in Group Master DB if present
-  try {
-    await fetch(`${env.GROUP_API_URL}/api/auth/internal/reset-password`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-internal-sso-secret": env.INTERNAL_SSO_SECRET,
-      },
-      body: JSON.stringify({ email, newPassword }),
-    });
-  } catch {
-    // Non-fatal if client-only account
+  if (lookupKey && !lookupKey.startsWith("phone:")) {
+    try {
+      await fetch(`${env.GROUP_API_URL}/api/auth/internal/reset-password`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-internal-sso-secret": env.INTERNAL_SSO_SECRET,
+        },
+        body: JSON.stringify({ email: lookupKey, newPassword }),
+      });
+    } catch {
+      // Non-fatal if client-only account
+    }
   }
 
   return sendSuccess(res, { reset: true }, "Password reset successfully. You can now log in.");
