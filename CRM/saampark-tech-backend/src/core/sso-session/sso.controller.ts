@@ -14,6 +14,18 @@ const resetOtpStore = new Map<
   { otpHash: string; expiresAt: number; attempts: number; clientId?: string }
 >();
 
+export function issuePasswordResetOtp(email: string, clientId?: string): string {
+  const cleanEmail = email.trim().toLowerCase();
+  const otp = generateNumericOtp(6);
+  resetOtpStore.set(cleanEmail, {
+    otpHash: sha256Hex(otp),
+    expiresAt: Date.now() + 5 * 60 * 1000,
+    attempts: 0,
+    clientId,
+  });
+  return otp;
+}
+
 export const getCompanyBranding = asyncHandler(async (req, res) => {
   const [settings, theme] = await Promise.all([
     req.tenantDb.companyGeneralSetting.findFirst({
@@ -454,13 +466,7 @@ export const forgotPassword = asyncHandler(async (req, res) => {
     }),
   ]);
 
-  const otp = generateNumericOtp(6);
-  resetOtpStore.set(email, {
-    otpHash: sha256Hex(otp),
-    expiresAt: Date.now() + 15 * 60 * 1000,
-    attempts: 0,
-    clientId: client?.id,
-  });
+  const otp = issuePasswordResetOtp(email, client?.id);
 
   const recipientName = client?.primaryContact || client?.companyName || staff?.fullName || email;
   const targetPhone = inputPhone || client?.phone || staff?.phone || "";
@@ -473,12 +479,12 @@ export const forgotPassword = asyncHandler(async (req, res) => {
       phone: targetPhone,
       contactName: recipientName,
       contactEmail: email,
-      text: `🔐 *${settings?.companyName || "Saampark CRM"} — Password Reset*\n\nYour 6-digit OTP is: *${otp}*\nValid for 15 minutes. Do not share this code with anyone.`,
+      text: `🔐 *${settings?.companyName || "Saampark CRM"} — Password Reset*\n\nYour 6-digit OTP is: *${otp}*\nValid for 5 minutes. Do not share this code with anyone.`,
     });
     if (!sent) {
-      throw new AppError(502, "Could not send WhatsApp OTP. Please ensure you sent 'OTP' to our WhatsApp first to open the 24-hour window, or use Email OTP.", "WHATSAPP_SEND_FAILED");
+      throw new AppError(502, "Could not send WhatsApp OTP. Please ensure you sent 'OTP' to 7811864966 first to open the 24-hour window, or use Email OTP.", "WHATSAPP_SEND_FAILED");
     }
-    return sendSuccess(res, { sent: true, channel: "WHATSAPP" }, "OTP sent to your WhatsApp number");
+    return sendSuccess(res, { sent: true, channel: "WHATSAPP" }, "OTP sent to your WhatsApp number (valid 5 min)");
   }
 
   await dispatchTenantEmail(req.tenantDb, {
@@ -489,13 +495,13 @@ export const forgotPassword = asyncHandler(async (req, res) => {
     html: `<div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;padding:24px;border:1px solid #e2e8f0;border-radius:12px;">
       <h2 style="margin:0 0 12px;color:#0f172a;">Password Reset OTP</h2>
       <p style="color:#475569;font-size:14px;">Hello ${recipientName},</p>
-      <p style="color:#475569;font-size:14px;">Use the 6-digit OTP below to reset your password. This code is valid for <b>15 minutes</b>.</p>
+      <p style="color:#475569;font-size:14px;">Use the 6-digit OTP below to reset your password. This code is valid for <b>5 minutes</b>.</p>
       <div style="margin:20px 0;padding:16px;background:#f1f5f9;border-radius:10px;text-align:center;font-size:28px;font-weight:800;letter-spacing:6px;color:#2563eb;">${otp}</div>
       <p style="color:#94a3b8;font-size:12px;">If you did not request this, please ignore this email.</p>
     </div>`,
   });
 
-  return sendSuccess(res, { sent: true, channel: "EMAIL" }, "OTP sent to your email address");
+  return sendSuccess(res, { sent: true, channel: "EMAIL" }, "OTP sent to your email address (valid 5 min)");
 });
 
 export const resetPasswordOtp = asyncHandler(async (req, res) => {

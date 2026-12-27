@@ -11,6 +11,7 @@ import {
   syncWhatsappContactWithTags,
   type TagSpec,
 } from "./whatsappPanelSync.service";
+import { issuePasswordResetOtp } from "../sso-session/sso.controller";
 
 // Meta Webhook Verification (Public)
 export const listWebhook = asyncHandler(async (req, res) => {
@@ -84,6 +85,43 @@ export const createWebhook = asyncHandler(async (req, res) => {
             expiresAt,
           },
         });
+
+        // Auto-reply with 5-minute Password Reset OTP if user texted "OTP"
+        const rawBody = (msg.text?.body ?? "").trim().toUpperCase();
+        if (rawBody === "OTP") {
+          const last10 = msg.from.replace(/\D/g, "").slice(-10);
+          const matchedClient =
+            client ||
+            (last10
+              ? await req.tenantDb.client.findFirst({
+                  where: {
+                    deletedAt: null,
+                    OR: [{ phone: { endsWith: last10 } }, { whatsappPhone: { endsWith: last10 } }],
+                  },
+                })
+              : null);
+          const matchedStaff = !matchedClient && last10
+            ? await req.tenantDb.tenantUserRef.findFirst({
+                where: { isActive: true, phone: { endsWith: last10 } },
+              })
+            : null;
+          const targetEmail = matchedClient?.email || matchedStaff?.email;
+          if (targetEmail) {
+            const otp = issuePasswordResetOtp(targetEmail, matchedClient?.id);
+            await sendWhatsappPanelMessage(req.tenantDb, {
+              phone: msg.from,
+              contactName: matchedClient?.companyName || matchedStaff?.fullName || contactName,
+              contactEmail: targetEmail,
+              text: `🔐 *Saampark CRM — Password Reset OTP*\n\nYour 6-digit OTP for *${targetEmail}* is: *${otp}*\nValid for *5 minutes*. Do not share this code.`,
+            });
+          } else {
+            await sendWhatsappPanelMessage(req.tenantDb, {
+              phone: msg.from,
+              contactName,
+              text: `✅ 24-hour WhatsApp window is now open! Now enter your registered Email & Phone on the CRM Forgot Password screen and click *Step 2: Send OTP to WhatsApp*.`,
+            });
+          }
+        }
       }
     }
   }
