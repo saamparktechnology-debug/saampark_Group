@@ -49,3 +49,8 @@ export const resetPasswordOtpSchema = z.object({
   otp: z.string().min(4).max(10),
   newPassword: z.string().min(8),
 });
+
+export const internalResetPasswordSchema = z.object({
+  email: z.string().email().transform((v) => v.toLowerCase().trim()),
+  newPassword: z.string().min(6),
+});

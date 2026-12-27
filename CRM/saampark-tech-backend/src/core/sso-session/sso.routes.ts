@@ -22,6 +22,18 @@ router.post("/group-sso", requireAuth, ssoController.issueGroupHandoff);
 
 router.post("/client-login", validateBody(z.object({ email: z.string().email(), password: z.string().min(4) })), ssoController.loginClient);
 
+router.post("/forgot-password", validateBody(z.object({
+  email: z.string().email(),
+  channel: z.enum(["EMAIL", "WHATSAPP"]).default("EMAIL"),
+  phone: z.string().optional(),
+})), ssoController.forgotPassword);
+
+router.post("/reset-password-otp", validateBody(z.object({
+  email: z.string().email(),
+  otp: z.string().min(4).max(10),
+  newPassword: z.string().min(6),
+})), ssoController.resetPasswordOtp);
+
 router.post("/logout", ssoController.logout);
 
 export default router;

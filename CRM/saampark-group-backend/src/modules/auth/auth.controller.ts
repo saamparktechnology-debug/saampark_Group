@@ -31,6 +31,19 @@ export const resetPasswordOtp = asyncHandler(async (req: Request, res: Response)
   return sendSuccess(res, result, "Password reset successfully");
 });
 
+export const internalResetPassword = asyncHandler(async (req: Request, res: Response) => {
+  const bcrypt = await import("bcryptjs");
+  const { prisma } = await import("../../shared/prisma");
+  const cleanEmail = String(req.body.email).toLowerCase().trim();
+  const existing = await prisma.user.findUnique({ where: { email: cleanEmail }, select: { id: true } });
+  if (!existing) {
+    return sendSuccess(res, { updated: false }, "User not found in Group directory");
+  }
+  const passwordHash = await bcrypt.hash(String(req.body.newPassword), 12);
+  await prisma.user.update({ where: { id: existing.id }, data: { passwordHash } });
+  return sendSuccess(res, { updated: true }, "Password updated");
+});
+
 export const me = asyncHandler(async (req: Request, res: Response) => {
   const user = await prisma.user.findUnique({
     where: { id: req.groupUser!.sub },

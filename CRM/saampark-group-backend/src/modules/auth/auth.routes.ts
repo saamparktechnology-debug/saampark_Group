@@ -3,7 +3,7 @@ import { validateBody } from "../../shared/middleware/validate";
 import { requireGroupAuth, requireInternalSsoSecret } from "../../shared/middleware/auth";
 import { authRateLimiter } from "../../shared/middleware/rateLimiter";
 import * as ctrl from "./auth.controller";
-import { loginSchema, selectContextSchema, ssoExchangeSchema, changePasswordSchema, companyLoginInternalSchema, reauthSchema, groupHandoffInternalSchema, handoffExchangeSchema, forgotPasswordSchema, resetPasswordOtpSchema } from "./auth.validator";
+import { loginSchema, selectContextSchema, ssoExchangeSchema, changePasswordSchema, companyLoginInternalSchema, reauthSchema, groupHandoffInternalSchema, handoffExchangeSchema, forgotPasswordSchema, resetPasswordOtpSchema, internalResetPasswordSchema } from "./auth.validator";
 
 const router = Router();
 
@@ -21,5 +21,6 @@ router.post("/handoff-exchange", validateBody(handoffExchangeSchema), ctrl.hando
 router.post("/sso/exchange", requireInternalSsoSecret, validateBody(ssoExchangeSchema), ctrl.ssoExchange);
 router.post("/internal/company-login", requireInternalSsoSecret, validateBody(companyLoginInternalSchema), ctrl.companyLoginInternal);
 router.post("/internal/group-handoff", requireInternalSsoSecret, validateBody(groupHandoffInternalSchema), ctrl.issueGroupHandoffInternal);
+router.post("/internal/reset-password", requireInternalSsoSecret, validateBody(internalResetPasswordSchema), ctrl.internalResetPassword);
 
 export default router;

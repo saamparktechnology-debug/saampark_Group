@@ -3,10 +3,16 @@ import { sendSuccess } from "../../shared/response";
 import { env } from "../../config/env";
 import { AppError } from "../../shared/errors";
 import { signTenantToken } from "../../shared/jwt";
-import { verifyPassword } from "../../shared/crypto";
+import { generateNumericOtp, hashPassword, sha256Hex, verifyPassword } from "../../shared/crypto";
+import { dispatchTenantEmail } from "../../shared/mailer";
 import { getOrCreateTenantPool, TenantInfo } from "../tenant-manager/poolManager";
 import { resolveEffectivePermissions } from "../rbac/rolePresets";
-import { syncWhatsappContactWithTags, type TagSpec } from "../whatsapp/whatsappPanelSync.service";
+import { sendWhatsappPanelMessage, syncWhatsappContactWithTags, type TagSpec } from "../whatsapp/whatsappPanelSync.service";
+
+const resetOtpStore = new Map<
+  string,
+  { otpHash: string; expiresAt: number; attempts: number; clientId?: string }
+>();
 
 export const getCompanyBranding = asyncHandler(async (req, res) => {
   const [settings, theme] = await Promise.all([
@@ -427,4 +433,112 @@ export const issueGroupHandoff = asyncHandler(async (req, res) => {
     throw new AppError(resp.status === 403 ? 403 : 502, json?.message || "Unable to issue Group Portal session handoff", "GROUP_HANDOFF_FAILED");
   }
   return sendSuccess(res, { handoffToken: json.data.handoffToken }, "Group handoff ready");
+});
+
+export const forgotPassword = asyncHandler(async (req, res) => {
+  const email = String(req.body.email).trim().toLowerCase();
+  const channel = String(req.body.channel || "EMAIL").toUpperCase() as "EMAIL" | "WHATSAPP";
+  const inputPhone = req.body.phone ? String(req.body.phone).trim() : "";
+
+  const [client, staff, settings] = await Promise.all([
+    req.tenantDb.client.findFirst({
+      where: { email, deletedAt: null },
+      select: { id: true, companyName: true, primaryContact: true, phone: true },
+    }),
+    req.tenantDb.tenantUserRef.findFirst({
+      where: { email, isActive: true },
+      select: { id: true, fullName: true, phone: true },
+    }),
+    req.tenantDb.companyGeneralSetting.findFirst({
+      select: { companyName: true, primaryPhone: true },
+    }),
+  ]);
+
+  const otp = generateNumericOtp(6);
+  resetOtpStore.set(email, {
+    otpHash: sha256Hex(otp),
+    expiresAt: Date.now() + 15 * 60 * 1000,
+    attempts: 0,
+    clientId: client?.id,
+  });
+
+  const recipientName = client?.primaryContact || client?.companyName || staff?.fullName || email;
+  const targetPhone = inputPhone || client?.phone || staff?.phone || "";
+
+  if (channel === "WHATSAPP") {
+    if (!targetPhone) {
+      throw new AppError(400, "No phone number found for this email. Please enter your registered WhatsApp number.", "PHONE_REQUIRED");
+    }
+    const sent = await sendWhatsappPanelMessage(req.tenantDb, {
+      phone: targetPhone,
+      contactName: recipientName,
+      contactEmail: email,
+      text: `🔐 *${settings?.companyName || "Saampark CRM"} — Password Reset*\n\nYour 6-digit OTP is: *${otp}*\nValid for 15 minutes. Do not share this code with anyone.`,
+    });
+    if (!sent) {
+      throw new AppError(502, "Could not send WhatsApp OTP. Please ensure you sent 'OTP' to our WhatsApp first to open the 24-hour window, or use Email OTP.", "WHATSAPP_SEND_FAILED");
+    }
+    return sendSuccess(res, { sent: true, channel: "WHATSAPP" }, "OTP sent to your WhatsApp number");
+  }
+
+  await dispatchTenantEmail(req.tenantDb, {
+    to: email,
+    recipientName,
+    subject: `Password Reset OTP (${otp}) — ${settings?.companyName || "Saampark CRM"}`,
+    templateCode: "AUTH_RESET_OTP",
+    html: `<div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;padding:24px;border:1px solid #e2e8f0;border-radius:12px;">
+      <h2 style="margin:0 0 12px;color:#0f172a;">Password Reset OTP</h2>
+      <p style="color:#475569;font-size:14px;">Hello ${recipientName},</p>
+      <p style="color:#475569;font-size:14px;">Use the 6-digit OTP below to reset your password. This code is valid for <b>15 minutes</b>.</p>
+      <div style="margin:20px 0;padding:16px;background:#f1f5f9;border-radius:10px;text-align:center;font-size:28px;font-weight:800;letter-spacing:6px;color:#2563eb;">${otp}</div>
+      <p style="color:#94a3b8;font-size:12px;">If you did not request this, please ignore this email.</p>
+    </div>`,
+  });
+
+  return sendSuccess(res, { sent: true, channel: "EMAIL" }, "OTP sent to your email address");
+});
+
+export const resetPasswordOtp = asyncHandler(async (req, res) => {
+  const email = String(req.body.email).trim().toLowerCase();
+  const otp = String(req.body.otp).trim();
+  const newPassword = String(req.body.newPassword);
+
+  const entry = resetOtpStore.get(email);
+  if (!entry || entry.expiresAt < Date.now()) {
+    resetOtpStore.delete(email);
+    throw new AppError(400, "OTP expired or not requested", "OTP_EXPIRED");
+  }
+  if (entry.attempts >= 5) {
+    resetOtpStore.delete(email);
+    throw new AppError(429, "Too many invalid OTP attempts", "OTP_LOCKED");
+  }
+  if (sha256Hex(otp) !== entry.otpHash) {
+    entry.attempts += 1;
+    throw new AppError(400, "Invalid OTP code", "OTP_INVALID");
+  }
+
+  resetOtpStore.delete(email);
+
+  if (entry.clientId) {
+    await req.tenantDb.client.update({
+      where: { id: entry.clientId },
+      data: { portalPasswordHash: hashPassword(newPassword) },
+    });
+  }
+
+  // Also update Staff/Admin password in Group Master DB if present
+  try {
+    await fetch(`${env.GROUP_API_URL}/api/auth/internal/reset-password`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-internal-sso-secret": env.INTERNAL_SSO_SECRET,
+      },
+      body: JSON.stringify({ email, newPassword }),
+    });
+  } catch {
+    // Non-fatal if client-only account
+  }
+
+  return sendSuccess(res, { reset: true }, "Password reset successfully. You can now log in.");
 });
