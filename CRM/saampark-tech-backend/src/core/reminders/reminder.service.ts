@@ -431,22 +431,42 @@ export async function processDueReminders(db: PrismaClient) {
         customHtml = `<p>Dear ${recName},</p><p>This is a friendly reminder regarding <strong>${t.title}</strong>.</p><p>Invoice Balance Due: <b>₹${balStr}</b> • Target Due Date: <b>${dueStr}</b>.</p><p>Please ignore if already paid.</p>`;
         const waPhone = inv.client.whatsappPhone || inv.client.phone;
         if (waPhone) {
-          await dispatchMultiChannelMessage(db, {
-            branchId: inv.branchId,
-            subBranchId: inv.subBranchId,
-            toEmail: null,
-            toPhone: waPhone,
-            recipientName: recName,
-            subject: customSubject,
-            htmlBody: customHtml,
-            textBody: `Payment Reminder: Invoice ${inv.invoiceNo} has a balance due of Rs.${balStr} (Due: ${dueStr}).`,
-            templateCode: "INVOICE_OVERDUE_REMINDER",
-            entityType: "Invoice",
-            entityId: inv.id,
-            templateName: "saampark_payment_reminder",
-            templateParams: [recName, inv.invoiceNo, balStr, dueStr, "https://crm.saamparktechnology.com/invoices"],
+          const alreadyWa = await db.reminderDispatchLog.findFirst({
+            where: { reminderTrackerId: t.id, scheduleKey, channel: ReminderChannel.WHATSAPP },
           });
+          if (!alreadyWa) {
+            await dispatchMultiChannelMessage(db, {
+              branchId: inv.branchId,
+              subBranchId: inv.subBranchId,
+              toEmail: null,
+              toPhone: waPhone,
+              recipientName: recName,
+              subject: customSubject,
+              htmlBody: customHtml,
+              textBody: `Payment Reminder: Invoice ${inv.invoiceNo} has a balance due of Rs.${balStr} (Due: ${dueStr}).`,
+              templateCode: "INVOICE_OVERDUE_REMINDER",
+              entityType: "Invoice",
+              entityId: inv.id,
+              templateName: "saampark_payment_reminder",
+              templateParams: [recName, inv.invoiceNo, balStr, dueStr, "https://crm.saamparktechnology.com/invoices"],
+            });
+            await db.reminderDispatchLog.create({
+              data: {
+                reminderTrackerId: t.id,
+                attemptNumber: t.totalSentCount + t.failedCount + 1,
+                scheduleKey,
+                triggerKind,
+                channel: ReminderChannel.WHATSAPP,
+                recipientAddress: waPhone,
+                subjectOrPreview: customSubject,
+                deliveryStatus: "SENT",
+              },
+            });
+          }
         }
+      } else {
+        await db.reminderTracker.update({ where: { id: t.id }, data: { status: "COMPLETED" } });
+        continue;
       }
     } else if (t.entityType === "PaymentInstallment") {
       const ins = await db.paymentInstallment.findUnique({
@@ -467,22 +487,42 @@ export async function processDueReminders(db: PrismaClient) {
         customHtml = `<p>Dear ${recName},</p><p>Your scheduled EMI <strong>${ins.label}</strong> for <strong>${ins.engagement.service.name}</strong> (${ins.engagement.engagementCode}) is ${daysLeft === 0 ? "due today" : daysLeft > 0 ? `due in ${daysLeft} day(s)` : `${Math.abs(daysLeft)} day(s) overdue`}.</p><p>Amount Payable: <b>₹${remStr}</b> • Due Date: <b>${dueStr}</b>.</p>`;
         const waPhone = ins.engagement.client.whatsappPhone || ins.engagement.client.phone;
         if (waPhone) {
-          await dispatchMultiChannelMessage(db, {
-            branchId: ins.engagement.branchId,
-            subBranchId: ins.engagement.subBranchId,
-            toEmail: null,
-            toPhone: waPhone,
-            recipientName: recName,
-            subject: customSubject,
-            htmlBody: customHtml,
-            textBody: `EMI Reminder (${ins.engagement.engagementCode} - ${ins.label}): Rs.${remStr} due on ${dueStr}.`,
-            templateCode: "INVOICE_OVERDUE_REMINDER",
-            entityType: "PaymentInstallment",
-            entityId: ins.id,
-            templateName: "saampark_payment_reminder",
-            templateParams: [recName, `${ins.engagement.engagementCode} (${ins.label})`, remStr, dueStr, "https://crm.saamparktechnology.com/invoices"],
+          const alreadyWa = await db.reminderDispatchLog.findFirst({
+            where: { reminderTrackerId: t.id, scheduleKey, channel: ReminderChannel.WHATSAPP },
           });
+          if (!alreadyWa) {
+            await dispatchMultiChannelMessage(db, {
+              branchId: ins.engagement.branchId,
+              subBranchId: ins.engagement.subBranchId,
+              toEmail: null,
+              toPhone: waPhone,
+              recipientName: recName,
+              subject: customSubject,
+              htmlBody: customHtml,
+              textBody: `EMI Reminder (${ins.engagement.engagementCode} - ${ins.label}): Rs.${remStr} due on ${dueStr}.`,
+              templateCode: "INVOICE_OVERDUE_REMINDER",
+              entityType: "PaymentInstallment",
+              entityId: ins.id,
+              templateName: "saampark_payment_reminder",
+              templateParams: [recName, `${ins.engagement.engagementCode} (${ins.label})`, remStr, dueStr, "https://crm.saamparktechnology.com/invoices"],
+            });
+            await db.reminderDispatchLog.create({
+              data: {
+                reminderTrackerId: t.id,
+                attemptNumber: t.totalSentCount + t.failedCount + 1,
+                scheduleKey,
+                triggerKind,
+                channel: ReminderChannel.WHATSAPP,
+                recipientAddress: waPhone,
+                subjectOrPreview: customSubject,
+                deliveryStatus: "SENT",
+              },
+            });
+          }
         }
+      } else {
+        await db.reminderTracker.update({ where: { id: t.id }, data: { status: "COMPLETED" } });
+        continue;
       }
     } else if (t.reminderType === "DOMAIN_SERVER_RENEWAL" && t.entityType === "ServiceEngagement") {
       const eng = await db.serviceEngagement.findUnique({
