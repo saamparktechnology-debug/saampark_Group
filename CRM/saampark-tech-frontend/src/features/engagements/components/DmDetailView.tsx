@@ -336,25 +336,45 @@ export function DmDetailView({
               ({activeCycle?.cycleLabel || "Current Cycle"})
             </span>
           </div>
-          {eng.serviceCycles.length > 1 && (
-            <div className="flex flex-wrap items-center gap-1">
-              {eng.serviceCycles.map((cyc) => {
-                const isSel = activeCycle?.id === cyc.id;
-                return (
-                  <button
-                    key={cyc.id}
-                    type="button"
-                    onClick={() => setSelectedCycleId(cyc.id)}
-                    className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition ${
-                      isSel ? "bg-primary text-white" : "bg-muted text-muted-foreground hover:text-foreground"
-                    }`}
-                  >
-                    {cyc.cycleLabel}
-                  </button>
-                );
-              })}
-            </div>
-          )}
+          {(() => {
+            const isCycleDone = (c: (typeof eng.serviceCycles)[number]) =>
+              Boolean(c.commissionVerification?.isVerified) ||
+              (c.deliverables.length > 0 && c.deliverables.every((d) => d.completedCount >= d.targetCount));
+            const visibleCycles: typeof eng.serviceCycles = [];
+            for (let i = 0; i < eng.serviceCycles.length; i++) {
+              if (i === 0 || isCycleDone(eng.serviceCycles[i - 1])) {
+                visibleCycles.push(eng.serviceCycles[i]);
+              } else {
+                break;
+              }
+            }
+            if (visibleCycles.length <= 1) {
+              return eng.serviceCycles.length > 1 ? (
+                <span className="text-[11px] font-bold text-muted-foreground">
+                  Cycle 1 of {eng.serviceCycles.length} • Next cycle unlocks after Cycle 1 completes
+                </span>
+              ) : null;
+            }
+            return (
+              <div className="flex flex-wrap items-center gap-1">
+                {visibleCycles.map((cyc) => {
+                  const isSel = activeCycle?.id === cyc.id;
+                  return (
+                    <button
+                      key={cyc.id}
+                      type="button"
+                      onClick={() => setSelectedCycleId(cyc.id)}
+                      className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition ${
+                        isSel ? "bg-primary text-white" : "bg-muted text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      {cyc.cycleLabel}
+                    </button>
+                  );
+                })}
+              </div>
+            );
+          })()}
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
         {allDeliverables.map((d) => {
@@ -363,43 +383,70 @@ export function DmDetailView({
           const dViews = dLogs.reduce((s, l) => s + Number(l.metricsJson?.views || 0), 0);
           const dReach = dLogs.reduce((s, l) => s + Number(l.metricsJson?.reach || 0), 0);
           const dLeads = dLogs.reduce((s, l) => s + Number(l.metricsJson?.leads || 0), 0);
+          const radius = 26;
+          const circumference = 2 * Math.PI * radius;
+          const dashOffset = circumference - (pct / 100) * circumference;
+          const ringColor = pct >= 100 ? "#10b981" : pct > 0 ? "#2563eb" : "#94a3b8";
           return (
             <div key={d.id} className="card-3d p-3.5 space-y-2.5">
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <div className="text-xs font-extrabold text-foreground">{d.title}</div>
-                  <div className="text-[10px] text-muted-foreground">
-                    {d.assignedToUser?.fullName || (d.assignedTeam ? `Team: ${d.assignedTeam.name}` : "Unassigned")}
+              <div className="flex items-center gap-3">
+                {/* Round Progress Diagram */}
+                <div className="relative w-16 h-16 shrink-0 flex items-center justify-center">
+                  <svg className="w-16 h-16 -rotate-90" viewBox="0 0 64 64">
+                    <circle
+                      cx="32"
+                      cy="32"
+                      r={radius}
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="6"
+                      className="text-muted/60"
+                    />
+                    <circle
+                      cx="32"
+                      cy="32"
+                      r={radius}
+                      fill="none"
+                      stroke={ringColor}
+                      strokeWidth="6"
+                      strokeLinecap="round"
+                      strokeDasharray={circumference}
+                      strokeDashoffset={dashOffset}
+                    />
+                  </svg>
+                  <span className={`absolute text-[11px] font-black ${pct >= 100 ? "text-emerald-600" : "text-foreground"}`}>
+                    {pct}%
+                  </span>
+                </div>
+
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-start justify-between gap-1.5">
+                    <div className="min-w-0">
+                      <div className="text-xs font-extrabold text-foreground truncate" title={d.title}>{d.title}</div>
+                      <div className="text-[10px] text-muted-foreground truncate">
+                        {d.assignedToUser?.fullName || (d.assignedTeam ? `Team: ${d.assignedTeam.name}` : "Unassigned")}
+                      </div>
+                    </div>
+                    {canEdit && (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        className="shrink-0 h-7 px-2 text-[11px]"
+                        onClick={() => {
+                          setDefaultDelId(d.id);
+                          setLogModalOpen(true);
+                        }}
+                      >
+                        <Plus size={11} /> Log
+                      </Button>
+                    )}
+                  </div>
+                  <div className="text-xs font-black text-primary mt-1.5">
+                    {d.completedCount} / {d.targetCount} <span className="font-semibold text-muted-foreground">{d.unitLabel}</span>
                   </div>
                 </div>
-                {canEdit && (
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    onClick={() => {
-                      setDefaultDelId(d.id);
-                      setLogModalOpen(true);
-                    }}
-                  >
-                    <Plus size={12} /> Log
-                  </Button>
-                )}
               </div>
-              <div>
-                <div className="flex justify-between text-[11px] font-bold mb-1">
-                  <span>
-                    {d.completedCount} / {d.targetCount} {d.unitLabel}
-                  </span>
-                  <span className={pct >= 100 ? "text-emerald-600" : "text-primary"}>{pct}%</span>
-                </div>
-                <div className="w-full h-1.5 rounded-full bg-muted overflow-hidden">
-                  <div
-                    className={`h-full rounded-full ${pct >= 100 ? "bg-emerald-500" : "bg-primary"}`}
-                    style={{ width: `${pct}%` }}
-                  />
-                </div>
-              </div>
-              <div className="flex items-center justify-between text-[10px] text-muted-foreground pt-1 border-t border-border">
+              <div className="flex items-center justify-between text-[10px] text-muted-foreground pt-1.5 border-t border-border">
                 <span>Views: <b className="text-foreground">{dViews.toLocaleString("en-IN")}</b></span>
                 <span>Reach: <b className="text-foreground">{dReach.toLocaleString("en-IN")}</b></span>
                 <span>Leads: <b className="text-emerald-600">{dLeads.toLocaleString("en-IN")}</b></span>
