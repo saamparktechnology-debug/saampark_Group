@@ -620,7 +620,6 @@ export function DmDetailView({
         tabs={[
           { id: "posts", label: `Deliverable Posts & Creatives (${allPosts.length})` },
           { id: "leads", label: `Marketing Leads (${leadsList.length})` },
-          { id: "emi", label: `EMI & Billing (${eng.installments.length})` },
           { id: "overview", label: "Overview & Retainer Timeline" },
         ]}
       />
@@ -797,74 +796,6 @@ export function DmDetailView({
                   </div>
                 </div>
               ))}
-            </div>
-          )}
-        </div>
-      )}
-
-      {tab === "emi" && (
-        <div className="card-3d p-4 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="text-xs font-extrabold uppercase text-primary">
-              EMI &amp; Installment Schedule ({eng.installments.length})
-            </div>
-            <Link href={`/engagements/${eng.id}`}>
-              <Button size="sm" variant="secondary">
-                Manage Payments / Record Receipt <ExternalLink size={12} />
-              </Button>
-            </Link>
-          </div>
-          {eng.installments.length === 0 ? (
-            <div className="py-8 text-center text-xs text-muted-foreground">No EMI installments scheduled for this retainer.</div>
-          ) : (
-            <div className="overflow-x-auto border border-border rounded-sm">
-              <table className="w-full text-xs">
-                <thead className="bg-muted/60 border-b border-border text-[10.5px] uppercase tracking-wider text-muted-foreground">
-                  <tr>
-                    <th className="py-2 px-3 text-left">#</th>
-                    <th className="py-2 px-3 text-left">Installment</th>
-                    <th className="py-2 px-3 text-left">Due Date</th>
-                    <th className="py-2 px-3 text-right">Amount</th>
-                    <th className="py-2 px-3 text-right">Paid</th>
-                    <th className="py-2 px-3 text-right">Due</th>
-                    <th className="py-2 px-3 text-left">Status</th>
-                    <th className="py-2 px-3 text-right">Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border/70">
-                  {eng.installments.map((ins, i) => {
-                    const tot = Number(ins.totalAmount || 0);
-                    const paid = Number(ins.paidAmount || 0);
-                    const due = Math.max(0, tot - paid);
-                    return (
-                      <tr key={ins.id} className="hover:bg-muted/30">
-                        <td className="py-2 px-3 font-mono text-muted-foreground">{ins.installmentNo || i + 1}</td>
-                        <td className="py-2 px-3 font-bold text-foreground">{ins.label}</td>
-                        <td className="py-2 px-3 font-mono">{String(ins.dueDate).slice(0, 10)}</td>
-                        <td className="py-2 px-3 text-right font-mono font-bold">₹{tot.toLocaleString("en-IN")}</td>
-                        <td className="py-2 px-3 text-right font-mono text-emerald-600">₹{paid.toLocaleString("en-IN")}</td>
-                        <td className="py-2 px-3 text-right font-mono text-amber-600">₹{due.toLocaleString("en-IN")}</td>
-                        <td className="py-2 px-3">
-                          <Badge tone={ins.status === "PAID" ? "emerald" : ins.status === "PARTIAL" ? "blue" : "amber"}>
-                            {ins.status}
-                          </Badge>
-                        </td>
-                        <td className="py-2 px-3 text-right">
-                          {ins.status !== "PAID" ? (
-                            <Link href={`/invoices?new=1&sourceType=SUBSCRIPTION_DM&clientId=${eng.client.id}&engagementId=${eng.id}`}>
-                              <Button size="sm" variant="secondary" className="h-7 px-2 text-[11px]">
-                                Bill / Pay
-                              </Button>
-                            </Link>
-                          ) : (
-                            <span className="text-[11px] text-emerald-600 font-bold">Cleared</span>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
             </div>
           )}
         </div>
