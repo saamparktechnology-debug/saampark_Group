@@ -116,6 +116,8 @@ export function InvoiceForm({
   });
   const [advSplitAmt, setAdvSplitAmt] = useState<string>("");
   const [remMonthsCount, setRemMonthsCount] = useState<string>("");
+  const [paymentMode, setPaymentMode] = useState<"FULL" | "ADVANCE" | "DUE">("FULL");
+  const [advanceNowAmt, setAdvanceNowAmt] = useState<string>("");
   const [instantMode, setInstantMode] = useState(false);
   const [showAssigneeBox, setShowAssigneeBox] = useState(false);
   const submitSendRef = useRef<boolean>(false);
@@ -1486,23 +1488,122 @@ export function InvoiceForm({
           </div>
         )}
 
-        {/* Bottom of Section 4: Schedule Due Date when Not Fully Paid / EMI / Split (#17) */}
-        <div className="p-3 border border-border rounded-xl bg-muted/20 space-y-2.5 text-xs">
-          <label className="inline-flex items-center gap-2 font-bold text-foreground cursor-pointer">
-            <input
-              type="checkbox"
-              {...register("showDueDate")}
-              className="accent-primary"
-            />
-            <span>Not Fully Paid / Schedule Due Date (Show Due Date on Invoice)</span>
-            {splitFields.length > 0 && (
-              <Badge tone="blue">Auto-enabled for {splitFields.length} split / EMI schedule(s)</Badge>
-            )}
-          </label>
-          {(showDueDateChecked || splitFields.length > 0) && (
+        {/* Bottom of Section 4: Payment Mode (Full Payment / Advance Payment / Due) */}
+        <div className="p-3.5 border border-border rounded-xl bg-muted/20 space-y-3 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="font-extrabold text-foreground uppercase tracking-wide text-[11px]">
+              Payment Status &amp; Due Date
+            </span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                [
+                  { id: "FULL", label: "Full Payment" },
+                  { id: "ADVANCE", label: "Advance Payment" },
+                  { id: "DUE", label: "Due" },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => {
+                    setPaymentMode(opt.id);
+                    if (opt.id === "FULL") {
+                      setValue("showDueDate", false, { shouldDirty: true });
+                      replaceSplits([]);
+                    } else if (opt.id === "DUE") {
+                      setValue("showDueDate", true, { shouldDirty: true });
+                      replaceSplits([]);
+                    } else {
+                      setValue("showDueDate", true, { shouldDirty: true });
+                      const adv = Math.min(summary.grand, Math.max(0, Number(advanceNowAmt) || 0));
+                      const rem = Math.max(0, Math.round((summary.grand - adv) * 100) / 100);
+                      const due = watch("dueDate") || addDaysIso(7);
+                      if (!watch("dueDate")) setValue("dueDate", due, { shouldDirty: true });
+                      if (adv > 0 && summary.grand > 0) {
+                        replaceSplits([
+                          { label: "Advance Payment", dueDate: addDaysIso(0), amount: adv, notes: "" },
+                          ...(rem > 0 ? [{ label: "Balance Due", dueDate: due, amount: rem, notes: "" }] : []),
+                        ]);
+                      }
+                    }
+                  }}
+                  className={`px-3 py-1.5 rounded-full text-xs font-bold transition cursor-pointer ${
+                    paymentMode === opt.id
+                      ? "bg-primary text-primary-foreground shadow-sm"
+                      : "bg-background border border-border text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {paymentMode === "ADVANCE" && (
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+              <div>
+                <Label required>Advance Amount (₹)</Label>
+                <Input
+                  type="number"
+                  min={0}
+                  step="0.01"
+                  value={advanceNowAmt}
+                  placeholder="Enter advance ₹"
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setAdvanceNowAmt(val);
+                    const adv = Math.min(summary.grand, Math.max(0, Number(val) || 0));
+                    const rem = Math.max(0, Math.round((summary.grand - adv) * 100) / 100);
+                    const due = watch("dueDate") || addDaysIso(7);
+                    if (summary.grand > 0 && adv > 0) {
+                      replaceSplits([
+                        { label: "Advance Payment", dueDate: addDaysIso(0), amount: adv, notes: "" },
+                        ...(rem > 0 ? [{ label: "Balance Due", dueDate: due, amount: rem, notes: "" }] : []),
+                      ]);
+                    }
+                  }}
+                />
+              </div>
+              <div>
+                <Label required>Balance Due Date (Manual)</Label>
+                <Input
+                  type="date"
+                  value={watch("dueDate") || ""}
+                  onChange={(e) => {
+                    const nextDue = e.target.value;
+                    setValue("dueDate", nextDue, { shouldDirty: true });
+                    setValue("showDueDate", true, { shouldDirty: true });
+                    const adv = Math.min(summary.grand, Math.max(0, Number(advanceNowAmt) || 0));
+                    const rem = Math.max(0, Math.round((summary.grand - adv) * 100) / 100);
+                    if (summary.grand > 0 && adv > 0) {
+                      replaceSplits([
+                        { label: "Advance Payment", dueDate: addDaysIso(0), amount: adv, notes: "" },
+                        ...(rem > 0 ? [{ label: "Balance Due", dueDate: nextDue, amount: rem, notes: "" }] : []),
+                      ]);
+                    }
+                  }}
+                />
+              </div>
+              <div className="flex flex-col justify-end pb-1">
+                <span className="text-[11px] text-muted-foreground">Remaining Balance Due:</span>
+                <span className="text-sm font-black text-amber-600">
+                  ₹{Math.max(0, summary.grand - (Number(advanceNowAmt) || 0)).toLocaleString("en-IN")}
+                </span>
+              </div>
+            </div>
+          )}
+
+          {(paymentMode === "DUE" || (paymentMode === "FULL" && (showDueDateChecked || splitFields.length > 0))) && (
             <div className="max-w-xs pt-1">
-              <Label required>Payment Due Date</Label>
-              <Input type="date" {...register("dueDate")} />
+              <Label required>Payment Due Date (Manual)</Label>
+              <Input
+                type="date"
+                {...register("dueDate")}
+                onChange={(e) => {
+                  setValue("dueDate", e.target.value, { shouldDirty: true });
+                  setValue("showDueDate", true, { shouldDirty: true });
+                }}
+              />
             </div>
           )}
         </div>
