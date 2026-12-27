@@ -4,17 +4,21 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Eye, EyeOff, Lock, Mail, ShieldCheck } from "lucide-react";
+import { Eye, EyeOff, Lock, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/common/components/ui/button";
-import { Input } from "@/common/components/ui/input";
-import { Label } from "@/common/components/ui/label";
 import { useAuthStore, type GroupCompanyChoice, type GroupRoleChoice } from "@/store/useAuthStore";
 import { loginSchema, type LoginFormValues } from "./schemas/login.schema";
 import { loginFormDefaults } from "./constants/loginFormDefaults";
 import { useGroupLogin, useSelectContext } from "./hooks/useGroupAuth";
 import { CompanyPickerModal } from "./components/CompanyPickerModal";
 import { RolePickerModal } from "./components/RolePickerModal";
+
+const NEU_PANEL_SHADOW =
+  "20px 20px 40px rgba(163, 177, 198, 0.65), -20px -20px 40px rgba(255, 255, 255, 0.95)";
+const NEU_INSET =
+  "inset 6px 6px 12px rgba(163, 177, 198, 0.55), inset -6px -6px 12px rgba(255, 255, 255, 0.95)";
+const NEU_RAISED_SM =
+  "6px 6px 14px rgba(163, 177, 198, 0.6), -6px -6px 14px rgba(255, 255, 255, 0.95)";
 
 export function LoginIndex() {
   const router = useRouter();
@@ -25,6 +29,7 @@ export function LoginIndex() {
       router.replace("/dashboard");
     }
   }, [hydrated, token, user, router]);
+
   const loginMutation = useGroupLogin();
   const selectContextMutation = useSelectContext();
 
@@ -103,88 +108,81 @@ export function LoginIndex() {
   };
 
   return (
-    <div className="min-h-screen relative flex items-center justify-center p-4 bg-[#050a18] overflow-hidden select-none">
-      {/* Liquid Aurora 3D Orbs */}
-      <div className="absolute inset-0 pointer-events-none overflow-hidden">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,_rgba(14,165,233,0.22),_transparent_55%),radial-gradient(ellipse_at_bottom_right,_rgba(99,102,241,0.28),_transparent_55%),linear-gradient(135deg,#040814_0%,#0b1736_50%,#112659_100%)]" />
-        <div className="absolute -top-[18%] -left-[10%] w-[520px] h-[520px] rounded-full bg-cyan-500/25 blur-[130px] animate-pulse" />
-        <div className="absolute -bottom-[18%] -right-[10%] w-[520px] h-[520px] rounded-full bg-indigo-500/30 blur-[140px]" />
-        <div className="absolute inset-0 bg-auth-grid opacity-25" />
-      </div>
-
-      <div className="relative z-10 w-full max-w-md rounded-[28px] bg-white/[0.09] backdrop-blur-2xl border border-white/25 p-7 sm:p-9 shadow-[0_32px_80px_-14px_rgba(0,0,0,0.8),0_0_48px_-12px_rgba(56,189,248,0.25),inset_0_1px_1px_rgba(255,255,255,0.45)]">
-        <div className="pointer-events-none absolute inset-x-8 top-0 h-[1px] bg-gradient-to-r from-transparent via-white/70 to-transparent" />
-
-        <div className="flex flex-col items-center text-center mb-6">
-          <div className="mb-3 flex items-center justify-center">
-            <img
-              src="/saampark-logo.png"
-              alt="Saampark Group"
-              className="h-14 w-auto object-contain drop-shadow-[0_8px_20px_rgba(56,189,248,0.35)]"
-            />
+    <div
+      className="min-h-screen flex items-center justify-center p-4 sm:p-6 select-none overflow-hidden"
+      style={{
+        background: "linear-gradient(135deg, #dce5f0 0%, #c8d8ea 50%, #b5cbe2 100%)",
+      }}
+    >
+      <div
+        className="w-full max-w-[390px] p-8 sm:p-9 rounded-[35px] bg-[#e7ebf0] space-y-5"
+        style={{ boxShadow: NEU_PANEL_SHADOW }}
+      >
+        <div className="flex flex-col items-center text-center space-y-2.5">
+          <div
+            className="w-16 h-16 rounded-full bg-[#e7ebf0] flex items-center justify-center"
+            style={{ boxShadow: NEU_RAISED_SM }}
+          >
+            <Lock size={24} className="text-[#2563eb]" />
           </div>
-          <h1 className="text-xl font-black tracking-tight text-white drop-shadow-sm">SAAMPARK GROUP</h1>
-          <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-cyan-300 mt-1">
-            Aspire For Optimum Excellence
-          </p>
-          <p className="text-xs font-medium text-sky-100/80 mt-1.5">
-            Single Sign-On for all companies &amp; Control Plane
-          </p>
-          <div className="inline-flex items-center gap-1.5 mt-3 px-3.5 py-1 rounded-full bg-white/10 text-cyan-200 border border-white/20 text-[11px] font-bold shadow-inner">
-            <ShieldCheck size={13} className="text-cyan-300" /> Central Auth Portal
+          <div>
+            <h1 className="text-2xl font-extrabold tracking-tight text-slate-800">SAAMPARK GROUP</h1>
+            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#2563eb] mt-0.5">
+              Central Auth Portal
+            </p>
+            <p className="text-xs font-medium text-slate-500 mt-1">
+              Single Sign-On for all companies
+            </p>
           </div>
         </div>
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-          <div className="space-y-1.5">
-            <Label htmlFor="email" required className="text-xs font-bold text-slate-200">Email Address</Label>
-            <Input
+          <div>
+            <input
               id="email"
               type="email"
-              placeholder="superadmin@saampark.com"
-              leftIcon={<Mail size={15} className="text-cyan-300" />}
-              className="h-11 rounded-xl bg-white/[0.08] border-white/20 text-white placeholder:text-slate-300/55 focus-visible:border-cyan-400/70 focus-visible:bg-white/[0.13] shadow-[inset_0_2px_6px_rgba(0,0,0,0.2)]"
+              placeholder="Email Address"
+              className="w-full h-12 px-5 rounded-2xl bg-[#e7ebf0] text-slate-700 placeholder:text-slate-400 text-sm font-medium outline-none transition"
+              style={{ boxShadow: NEU_INSET }}
               {...register("email")}
             />
-            {errors.email && <p className="text-[11px] text-rose-300 mt-1">{errors.email.message}</p>}
+            {errors.email && <p className="text-[11px] text-rose-600 mt-1 px-2">{errors.email.message}</p>}
           </div>
 
-          <div className="space-y-1.5">
-            <Label htmlFor="password" required className="text-xs font-bold text-slate-200">Password</Label>
-            <Input
+          <div className="relative">
+            <input
               id="password"
               type={showPassword ? "text" : "password"}
-              placeholder="Enter password"
-              leftIcon={<Lock size={15} className="text-cyan-300" />}
-              className="h-11 rounded-xl bg-white/[0.08] border-white/20 text-white placeholder:text-slate-300/55 focus-visible:border-cyan-400/70 focus-visible:bg-white/[0.13] shadow-[inset_0_2px_6px_rgba(0,0,0,0.2)]"
-              rightIcon={
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((v) => !v)}
-                  className="text-slate-300 hover:text-white cursor-pointer"
-                  aria-label="Toggle password visibility"
-                >
-                  {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
-                </button>
-              }
+              placeholder="Password"
+              className="w-full h-12 pl-5 pr-11 rounded-2xl bg-[#e7ebf0] text-slate-700 placeholder:text-slate-400 text-sm font-medium outline-none transition"
+              style={{ boxShadow: NEU_INSET }}
               {...register("password")}
             />
-            {errors.password && <p className="text-[11px] text-rose-300 mt-1">{errors.password.message}</p>}
+            <button
+              type="button"
+              onClick={() => setShowPassword((v) => !v)}
+              className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-700 cursor-pointer"
+              aria-label="Toggle password visibility"
+            >
+              {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+            </button>
+            {errors.password && <p className="text-[11px] text-rose-600 mt-1 px-2">{errors.password.message}</p>}
           </div>
 
-          <Button
+          <button
             type="submit"
-            size="lg"
-            className="w-full h-11 rounded-xl text-sm font-bold bg-gradient-to-r from-cyan-500 via-blue-600 to-indigo-600 hover:from-cyan-400 hover:via-blue-500 hover:to-indigo-500 text-white border-0 border-b-[3px] border-blue-900/80 shadow-[0_14px_30px_-6px_rgba(37,99,235,0.65),inset_0_1px_1px_rgba(255,255,255,0.45)] hover:-translate-y-0.5 transition-all"
-            isLoading={loginMutation.isPending}
+            disabled={loginMutation.isPending}
+            className="w-full h-12 rounded-2xl bg-[#e7ebf0] text-[#2563eb] font-extrabold text-sm tracking-wide transition-all cursor-pointer active:scale-[0.98] disabled:opacity-60"
+            style={{ boxShadow: NEU_RAISED_SM }}
           >
-            Sign In to Saampark Group
-          </Button>
+            {loginMutation.isPending ? "Signing in..." : "Login"}
+          </button>
         </form>
 
-        <p className="text-[11px] font-medium text-center text-slate-300/85 mt-5 pt-4 border-t border-white/15">
-          After login, choose your company workspace. If multiple roles are assigned, you&apos;ll pick one next.
-        </p>
+        <div className="flex items-center justify-center gap-1.5 text-[11px] font-medium text-slate-500 pt-2">
+          <ShieldCheck size={13} className="text-[#2563eb]" />
+          <span>Choose company workspace after login</span>
+        </div>
       </div>
 
       <CompanyPickerModal
