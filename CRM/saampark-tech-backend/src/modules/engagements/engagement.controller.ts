@@ -922,7 +922,17 @@ export const createCyclesVerifyCommission = asyncHandler(async (req, res) => {
   }
 
   const eng = cycle.engagement;
-  const perCycleGrandTotal = round2(Number(eng.unitCyclePrice) * (1 + Number(eng.gstRate) / 100));
+  // Principal (pre-GST) amount per cycle for commission calculation
+  const perCyclePrincipal = round2(Number(eng.unitCyclePrice));
+
+  // Check if client has paid for this cycle (via linked PaymentInstallment or total paid on engagement)
+  const matchingInst = await req.tenantDb.paymentInstallment.findFirst({
+    where: { engagementId: eng.id, installmentNo: cycle.cycleNumber },
+  });
+  const isCyclePaid = matchingInst
+    ? matchingInst.status === InstallmentStatus.PAID || Number(matchingInst.paidAmount) >= Number(matchingInst.totalAmount) - 0.01
+    : false;
+  const earningStatus = isCyclePaid ? EarningStatus.ELIGIBLE : EarningStatus.AWAITING_CLIENT_PAYMENT;
 
   const createdEarnings = await req.tenantDb.$transaction(async (tx) => {
     await tx.serviceCycle.update({
@@ -938,7 +948,7 @@ export const createCyclesVerifyCommission = asyncHandler(async (req, res) => {
     for (const alloc of eng.commissionAllocations) {
       const amount =
         alloc.payoutType === PayoutType.PERCENTAGE
-          ? round2((perCycleGrandTotal * Number(alloc.rateValue)) / 100)
+          ? round2((perCyclePrincipal * Number(alloc.rateValue)) / 100)
           : round2(Number(alloc.rateValue));
       const e = await tx.userEarningLedger.create({
         data: {
@@ -947,12 +957,13 @@ export const createCyclesVerifyCommission = asyncHandler(async (req, res) => {
           engagementId: eng.id,
           cycleId: cycle.id,
           roleLabel: alloc.roleLabel,
-          grandTotalBasisAmount: perCycleGrandTotal,
+          grandTotalBasisAmount: perCyclePrincipal,
           rateApplied: alloc.rateValue,
           earnedAmount: amount,
-          status: EarningStatus.ELIGIBLE,
+          status: earningStatus,
           adminVerifiedAt: new Date(),
-          remarks: req.body.remarks || `Verified cycle ${cycle.cycleNumber}`,
+          ...(isCyclePaid ? { clientFullPaidAt: new Date() } : {}),
+          remarks: req.body.remarks || `Verified cycle ${cycle.cycleNumber} (Principal ₹${perCyclePrincipal})`,
         },
       });
       entries.push(e);

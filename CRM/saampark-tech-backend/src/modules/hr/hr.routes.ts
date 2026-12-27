@@ -2,6 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { EmployeeCategory, EmploymentStatus, EmploymentType, PayBasis, WorkMode } from "@prisma/client";
 import { requireAuth, requireAdminOrSuperAdmin, requireSuperAdmin } from "../../shared/middleware/auth";
+import { requirePermission } from "../../shared/middleware/rbac";
 import { validateBody } from "../../shared/middleware/validate";
 import { createUploader } from "../../shared/middleware/upload";
 import * as hrController from "./hr.controller";
@@ -121,7 +122,8 @@ router.get("/leave-types", hrController.listLeaveTypes);
 
 router.get("/leaves", hrController.listLeaves);
 
-router.get("/payroll/runs", requireAdminOrSuperAdmin, hrController.listPayrollRuns);
+router.get("/payroll/runs", requirePermission("PAYROLL", "canView"), hrController.listPayrollRuns);
+router.get("/payroll/earnings-summary", requirePermission("PAYROLL", "canView"), hrController.getEarningsSummary);
 
 router.post("/leaves/apply", validateBody(z.object({
   leaveTypeId: z.string().uuid(),
@@ -157,7 +159,7 @@ router.post("/salary-structures", requireAdminOrSuperAdmin, validateBody(z.objec
 
 router.get("/advances", hrController.listAdvances);
 
-router.get("/payroll/runs/:id/payslips", requireAdminOrSuperAdmin, hrController.getPayrollRunsPayslips);
+router.get("/payroll/runs/:id/payslips", requirePermission("PAYROLL", "canView"), hrController.getPayrollRunsPayslips);
 
 router.post("/advances", validateBody(z.object({
   employeeId: z.string().uuid(),

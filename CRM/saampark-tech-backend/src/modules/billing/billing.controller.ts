@@ -1581,6 +1581,23 @@ export const createReceipts = asyncHandler(async (req, res) => {
             ...(instStatus === InstallmentStatus.PAID ? { paidAt: new Date() } : {}),
           },
         });
+        if (instStatus === InstallmentStatus.PAID && inv.engagementId) {
+          const matchingCycle = await tx.serviceCycle.findFirst({
+            where: { engagementId: inv.engagementId, cycleNumber: inst.installmentNo },
+            select: { id: true },
+          });
+          if (matchingCycle) {
+            await tx.userEarningLedger.updateMany({
+              where: {
+                engagementId: inv.engagementId,
+                cycleId: matchingCycle.id,
+                sourceType: EarningSourceType.RECURRING_CYCLE,
+                status: EarningStatus.AWAITING_CLIENT_PAYMENT,
+              },
+              data: { status: EarningStatus.ELIGIBLE, clientFullPaidAt: new Date() },
+            });
+          }
+        }
       }
     }
 

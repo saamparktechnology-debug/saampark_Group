@@ -8,7 +8,7 @@ import { nextDocumentNumber, round2 } from "../../shared/finance";
 import { getFinancialYear, startOfDayUtc } from "../../shared/date";
 import { recordAutoExpense } from "../../shared/autoExpense";
 import { buildVerifyUrl, generateQrDataUrl, registerPublicQrDocument } from "../../shared/qr";
-import { assertBranchAccess, buildBranchScopeWhere } from "../../shared/middleware/branchScope";
+import { assertBranchAccess, buildBranchScopeWhere, isAdminOrSuperAdminUser } from "../../shared/middleware/branchScope";
 import { toPublicUploadUrl } from "../../shared/middleware/upload";
 
 // --- Biometric ADMS HTTP Push Protocol (/iclock/cdata) ---
@@ -372,24 +372,51 @@ export const listLeaves = asyncHandler(async (req, res) => {
 
 export const listPayrollRuns = asyncHandler(async (req, res) => {
   const p = parsePagination(req, { defaultLimit: 15 });
+  const isAdmin = isAdminOrSuperAdminUser(req.user);
+  const runWhere = isAdmin
+    ? {}
+    : { payslips: { some: { employee: { userId: req.user!.sub } } } };
   const [runs, total, settings] = await Promise.all([
     req.tenantDb.payrollRun.findMany({
+      where: runWhere,
       include: {
         branch: { select: { name: true } },
         _count: { select: { payslips: true } },
-        payslips: { select: { employee: { select: { kycStatus: true, employeeCode: true, user: { select: { fullName: true } } } } } },
+        payslips: {
+          ...(isAdmin ? {} : { where: { employee: { userId: req.user!.sub } } }),
+          select: {
+            grossEarnings: true,
+            totalDeductions: true,
+            netPayable: true,
+            employee: { select: { kycStatus: true, employeeCode: true, user: { select: { fullName: true } } } },
+          },
+        },
       },
       orderBy: [{ year: "desc" }, { month: "desc" }],
       skip: p.skip,
       take: p.take,
     }),
-    req.tenantDb.payrollRun.count(),
+    req.tenantDb.payrollRun.count({ where: runWhere }),
     req.tenantDb.companyGeneralSetting.findFirst({ select: { kycPayoutPolicy: true } }),
   ]);
   const enriched = runs.map((r) => {
     const unverified = r.payslips.filter((ps) => ps.employee.kycStatus !== "VERIFIED").map((ps) => `${ps.employee.user.fullName} (${ps.employee.employeeCode})`);
+    const selfTotals = isAdmin
+      ? {}
+      : {
+          _count: { payslips: r.payslips.length },
+          totalGross: r.payslips.reduce((s, ps) => s + Number(ps.grossEarnings || 0), 0),
+          totalDeduction: r.payslips.reduce((s, ps) => s + Number(ps.totalDeductions || 0), 0),
+          totalNetPay: r.payslips.reduce((s, ps) => s + Number(ps.netPayable || 0), 0),
+        };
     const { payslips: _drop, ...rest } = r;
-    return { ...rest, kycPayoutPolicy: settings?.kycPayoutPolicy ?? "HARD_BLOCK", unverifiedKycCount: unverified.length, unverifiedEmployees: unverified };
+    return {
+      ...rest,
+      ...selfTotals,
+      kycPayoutPolicy: settings?.kycPayoutPolicy ?? "HARD_BLOCK",
+      unverifiedKycCount: isAdmin ? unverified.length : 0,
+      unverifiedEmployees: isAdmin ? unverified : [],
+    };
   });
   return sendPaginated(res, enriched, total, p);
 });
@@ -441,7 +468,11 @@ export const listAdvances = asyncHandler(async (req, res) => {
 
 export const getPayrollRunsPayslips = asyncHandler(async (req, res) => {
   const p = parsePagination(req, { defaultLimit: 20 });
-  const where = { payrollRunId: req.params.id };
+  const isAdmin = isAdminOrSuperAdminUser(req.user);
+  const where = {
+    payrollRunId: req.params.id,
+    ...(!isAdmin ? { employee: { userId: req.user!.sub } } : {}),
+  };
   const [rows, total] = await Promise.all([
     req.tenantDb.payslip.findMany({
       where,
@@ -453,6 +484,55 @@ export const getPayrollRunsPayslips = asyncHandler(async (req, res) => {
     req.tenantDb.payslip.count({ where }),
   ]);
   return sendPaginated(res, rows, total, p);
+});
+
+export const getEarningsSummary = asyncHandler(async (req, res) => {
+  const isAdmin = isAdminOrSuperAdminUser(req.user);
+  const requestedUserId = isAdmin && req.query.userId ? String(req.query.userId) : req.user!.sub;
+  const userFilter = isAdmin && !req.query.userId ? {} : { userId: requestedUserId };
+
+  const [earnings, payslips] = await Promise.all([
+    req.tenantDb.userEarningLedger.findMany({
+      where: { ...userFilter, status: { not: "CANCELLED" } },
+      include: {
+        user: { select: { id: true, fullName: true, email: true, avatarUrl: true } },
+        project: { select: { id: true, projectCode: true, title: true, status: true, client: { select: { companyName: true } } } },
+        engagement: { select: { id: true, engagementCode: true, unitCyclePrice: true, service: { select: { name: true } }, client: { select: { companyName: true } } } },
+        cycle: { select: { id: true, cycleNumber: true, cycleLabel: true } },
+        invoice: { select: { id: true, invoiceNo: true, subtotal: true, grandTotal: true, amountPaid: true, balanceDue: true } },
+      },
+      orderBy: { createdAt: "desc" },
+      take: 200,
+    }),
+    req.tenantDb.payslip.findMany({
+      where: isAdmin && !req.query.userId ? {} : { employee: { userId: requestedUserId } },
+      include: {
+        payrollRun: { select: { month: true, year: true, status: true } },
+        employee: { select: { employeeCode: true, user: { select: { fullName: true } } } },
+      },
+      orderBy: { createdAt: "desc" },
+      take: 60,
+    }),
+  ]);
+
+  const salaryPaidTotal = round2(payslips.filter((ps) => ps.paymentStatus === "PAID").reduce((s, ps) => s + Number(ps.netPayable || 0), 0));
+  const salaryPendingTotal = round2(payslips.filter((ps) => ps.paymentStatus !== "PAID").reduce((s, ps) => s + Number(ps.netPayable || 0), 0));
+  const commissionEarnedTotal = round2(earnings.reduce((s, e) => s + Number(e.earnedAmount || 0), 0));
+  const commissionEligibleTotal = round2(earnings.filter((e) => e.status === "ELIGIBLE").reduce((s, e) => s + Number(e.earnedAmount || 0), 0));
+  const commissionAwaitingPaymentTotal = round2(earnings.filter((e) => e.status === "AWAITING_CLIENT_PAYMENT" || e.status === "PENDING_COMPLETION").reduce((s, e) => s + Number(e.earnedAmount || 0), 0));
+  const commissionPaidTotal = round2(earnings.filter((e) => e.status === "PAID").reduce((s, e) => s + Number(e.earnedAmount || 0), 0));
+
+  return sendSuccess(res, {
+    isAdmin,
+    salaryPaidTotal,
+    salaryPendingTotal,
+    commissionEarnedTotal,
+    commissionEligibleTotal,
+    commissionAwaitingPaymentTotal,
+    commissionPaidTotal,
+    earnings,
+    payslips,
+  });
 });
 
 export const createAdvances = asyncHandler(async (req, res) => {
