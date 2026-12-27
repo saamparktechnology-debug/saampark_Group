@@ -641,12 +641,16 @@ export const listTickets = asyncHandler(async (req, res) => {
   const branchOnlyWhere = req.user!.linkedClientId ? {} : await buildBranchOnlyWhere(req);
   const isAdmin = req.user!.isSuperAdmin || ["super-admin", "admin", "branch-admin"].includes((req.user!.activeRoleSlug || "").toLowerCase());
   const u = req.user!.sub;
-  const staffTicketScope =
+  const staffTicketScope: Prisma.SupportTicketWhereInput =
     !isAdmin && !req.user!.linkedClientId
       ? {
-          OR: [
-            { assignedToId: u },
-            { project: { OR: [{ leadManagerId: u }, { members: { some: { userId: u } } }] } },
+          AND: [
+            {
+              OR: [
+                { assignedToId: u },
+                { project: { is: { OR: [{ leadManagerId: u }, { members: { some: { userId: u } } }] } } },
+              ],
+            },
           ],
         }
       : {};

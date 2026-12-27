@@ -104,12 +104,16 @@ export const listInvoices = asyncHandler(async (req, res) => {
   const staffInvoiceScope =
     !isAdmin && !req.user!.linkedClientId
       ? {
-          OR: [
-            { referredByUserId: u },
-            { project: { OR: [{ leadManagerId: u }, { members: { some: { userId: u } } }] } },
-            { engagement: { serviceCycles: { some: { deliverables: { some: { assignedToUserId: u } } } } } },
-            { quotation: { createdById: u } },
-            { legalRecord: { assignedToUserId: u } },
+          AND: [
+            {
+              OR: [
+                { referredByUserId: u },
+                { project: { OR: [{ leadManagerId: u }, { members: { some: { userId: u } } }] } },
+                { engagement: { serviceCycles: { some: { deliverables: { some: { assignedToUserId: u } } } } } },
+                { quotation: { createdById: u } },
+                { legalRecord: { assignedToUserId: u } },
+              ],
+            },
           ],
         }
       : {};

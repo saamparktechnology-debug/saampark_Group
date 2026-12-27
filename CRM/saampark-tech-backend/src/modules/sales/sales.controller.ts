@@ -81,9 +81,13 @@ export const listQuotations = asyncHandler(async (req, res) => {
   const staffQuotationScope =
     !isAdmin && !req.user!.linkedClientId
       ? {
-          OR: [
-            { createdById: u },
-            { lead: { OR: [{ ownerId: u }, { assignedToId: u }, { telecallerId: u }] } },
+          AND: [
+            {
+              OR: [
+                { createdById: u },
+                { lead: { OR: [{ ownerId: u }, { assignedToId: u }, { telecallerId: u }] } },
+              ],
+            },
           ],
         }
       : {};

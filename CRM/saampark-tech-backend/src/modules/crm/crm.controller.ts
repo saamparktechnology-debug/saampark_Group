@@ -717,11 +717,15 @@ export const listClients = asyncHandler(async (req, res) => {
   const staffClientScope =
     !isAdmin && !req.user!.linkedClientId
       ? {
-          OR: [
-            { leads: { some: { deletedAt: null, OR: [{ ownerId: u }, { assignedToId: u }, { telecallerId: u }] } } },
-            { projects: { some: { deletedAt: null, OR: [{ leadManagerId: u }, { members: { some: { userId: u } } }] } } },
-            { engagements: { some: { deletedAt: null, serviceCycles: { some: { deliverables: { some: { assignedToUserId: u } } } } } } },
-            { legalRecords: { some: { deletedAt: null, assignedToUserId: u } } },
+          AND: [
+            {
+              OR: [
+                { leads: { some: { deletedAt: null, OR: [{ ownerId: u }, { assignedToId: u }, { telecallerId: u }] } } },
+                { projects: { some: { deletedAt: null, OR: [{ leadManagerId: u }, { members: { some: { userId: u } } }] } } },
+                { engagements: { some: { deletedAt: null, serviceCycles: { some: { deliverables: { some: { assignedToUserId: u } } } } } } },
+                { legalRecords: { some: { deletedAt: null, assignedToUserId: u } } },
+              ],
+            },
           ],
         }
       : {};
