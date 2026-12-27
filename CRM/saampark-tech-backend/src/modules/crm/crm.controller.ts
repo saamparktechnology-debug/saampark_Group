@@ -721,7 +721,7 @@ export const listClients = asyncHandler(async (req, res) => {
             {
               OR: [
                 { leads: { some: { deletedAt: null, OR: [{ ownerId: u }, { assignedToId: u }, { telecallerId: u }] } } },
-                { projects: { some: { deletedAt: null, OR: [{ leadManagerId: u }, { members: { some: { userId: u } } }] } } },
+                { projects: { some: { deletedAt: null, assignments: { some: { userId: u } } } } },
                 { engagements: { some: { deletedAt: null, serviceCycles: { some: { deliverables: { some: { assignedToUserId: u } } } } } } },
                 { legalRecords: { some: { deletedAt: null, assignedToUserId: u } } },
               ],

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { BillingTaxType, DiscountType, EarningSourceType, EarningStatus, EmailPurpose, InvoiceSourceType, InvoiceStatus, PayoutType, ProjectAddonStatus, ProjectStatus, TaskPriority, TaskStatus, TicketStatus, VerifiableDocType } from "@prisma/client";
+import { BillingTaxType, DiscountType, EarningSourceType, EarningStatus, EmailPurpose, InvoiceSourceType, InvoiceStatus, PayoutType, Prisma, ProjectAddonStatus, ProjectStatus, TaskPriority, TaskStatus, TicketStatus, VerifiableDocType } from "@prisma/client";
 import { buildVerifyUrl, registerPublicQrDocument } from "../../shared/qr";
 import { dispatchMultiChannelMessage } from "../../shared/comms";
 import { syncInvoiceReminders } from "../../core/reminders/reminder.service";
@@ -648,7 +648,7 @@ export const listTickets = asyncHandler(async (req, res) => {
             {
               OR: [
                 { assignedToId: u },
-                { project: { is: { OR: [{ leadManagerId: u }, { members: { some: { userId: u } } }] } } },
+                { project: { is: { assignments: { some: { userId: u } } } } },
               ],
             },
           ],

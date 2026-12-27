@@ -108,7 +108,7 @@ export const listInvoices = asyncHandler(async (req, res) => {
             {
               OR: [
                 { referredByUserId: u },
-                { project: { OR: [{ leadManagerId: u }, { members: { some: { userId: u } } }] } },
+                { project: { assignments: { some: { userId: u } } } },
                 { engagement: { serviceCycles: { some: { deliverables: { some: { assignedToUserId: u } } } } } },
                 { quotation: { createdById: u } },
                 { legalRecord: { assignedToUserId: u } },
