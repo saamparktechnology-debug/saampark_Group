@@ -223,108 +223,95 @@ export function DmDetailView({
         </div>
       </div>
 
-      {/* Client Card + 3-STAGE MARKETING LIFECYCLE (CRM2 Exact Layout) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
-        <div className="lg:col-span-5 card-3d p-4 flex items-center gap-3">
-          <div className="w-12 h-12 rounded-xl bg-primary/10 border border-primary/20 text-primary font-black text-base flex items-center justify-center shrink-0">
+      {/* Compact Side-by-Side Row: Client + 3-Stage Lifecycle + 3 KPIs */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-2.5 items-stretch">
+        <div className="xl:col-span-4 card-3d p-3 flex items-center gap-2.5">
+          <div className="w-10 h-10 rounded-lg bg-primary/10 border border-primary/20 text-primary font-black text-sm flex items-center justify-center shrink-0">
             {eng.client.companyName.slice(0, 2).toUpperCase()}
           </div>
           <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <span className="font-extrabold text-sm text-foreground truncate">{eng.client.companyName}</span>
+            <div className="flex items-center gap-1.5">
+              <span className="font-extrabold text-xs text-foreground truncate">{eng.client.companyName}</span>
               <Badge tone="emerald">Active</Badge>
             </div>
-            <div className="text-[11px] text-muted-foreground truncate mt-0.5">
-              {eng.client.email || "No email"} | Package: <b>{meta.packageName || eng.plan?.name || eng.service.name}</b>
+            <div className="text-[10.5px] text-muted-foreground truncate mt-0.5">
+              <b>{meta.packageName || eng.plan?.name || eng.service.name}</b> • {eng.client.email || "No email"}
             </div>
-            <div className="text-[10.5px] text-muted-foreground mt-0.5">
+            <div className="text-[10px] text-muted-foreground">
               {eng.totalServiceCycles} {eng.billingCycle.toLowerCase()} cycle(s) • Ends {String(expiryDate).slice(0, 10)}
             </div>
           </div>
         </div>
 
-        <div className="lg:col-span-7 card-3d p-4 space-y-2.5">
+        <div className="xl:col-span-4 card-3d p-2.5 flex flex-col justify-between gap-1.5">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-extrabold uppercase tracking-wider text-muted-foreground">
-              3-STAGE MARKETING LIFECYCLE
+            <span className="text-[9.5px] font-extrabold uppercase tracking-wider text-muted-foreground">
+              3-STAGE LIFECYCLE
             </span>
-            <Badge tone={stageInfo.tone}>CURRENT STAGE: {stageKey}</Badge>
+            <Badge tone={stageInfo.tone}>{stageKey}</Badge>
           </div>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-3 gap-1.5">
             {[
-              { key: "PENDING", step: "Stage 1", title: "Pending", sub: "Awaiting 1st Post", activeCls: "border-amber-400 bg-amber-50/70 dark:bg-amber-950/30" },
-              { key: "ACTION", step: "Stage 2", title: "In Action", sub: "1st Post Delivered", activeCls: "border-blue-400 bg-blue-50/70 dark:bg-blue-950/30" },
-              { key: "COMPLETED", step: "Stage 3", title: "Completed", sub: "All Posts Finished", activeCls: "border-emerald-400 bg-emerald-50/70 dark:bg-emerald-950/30" },
+              { key: "PENDING", step: "1", title: "Pending", activeCls: "border-amber-400 bg-amber-50/70 dark:bg-amber-950/30" },
+              { key: "ACTION", step: "2", title: "Action", activeCls: "border-blue-400 bg-blue-50/70 dark:bg-blue-950/30" },
+              { key: "COMPLETED", step: "3", title: "Completed", activeCls: "border-emerald-400 bg-emerald-50/70 dark:bg-emerald-950/30" },
             ].map((st) => {
               const isCurr = stageKey === st.key;
               return (
                 <div
                   key={st.key}
-                  className={`p-2.5 rounded-lg border text-center transition ${
-                    isCurr ? `${st.activeCls} shadow-sm` : "border-border bg-muted/20 opacity-65"
+                  className={`px-2 py-1.5 rounded-md border text-center transition ${
+                    isCurr ? `${st.activeCls} shadow-sm` : "border-border bg-muted/20 opacity-60"
                   }`}
                 >
-                  <div className="text-[10px] font-bold text-muted-foreground">{st.step}</div>
-                  <div className="text-xs font-extrabold text-foreground mt-0.5">{st.title}</div>
-                  <div className="text-[10px] text-muted-foreground">{st.sub}</div>
+                  <div className="text-[9px] font-bold text-muted-foreground">Stage {st.step}</div>
+                  <div className="text-[11px] font-extrabold text-foreground">{st.title}</div>
                 </div>
               );
             })}
           </div>
         </div>
-      </div>
 
-      {/* 3 Clean KPI Cards (CRM2 Style) */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div className="card-3d p-3.5 flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 flex items-center justify-center shrink-0">
-            <Layers size={18} />
+        <div className="xl:col-span-4 grid grid-cols-3 gap-2">
+          <div className="card-3d p-2.5 flex flex-col justify-center">
+            <div className="text-[9.5px] font-bold text-muted-foreground flex items-center gap-1">
+              <Layers size={11} className="text-indigo-600" /> Commitment
+            </div>
+            <div className="text-lg font-black text-foreground mt-0.5">{totalTarget}</div>
+            <div className="text-[9.5px] text-muted-foreground truncate">Contracted</div>
           </div>
-          <div>
-            <div className="text-[11px] font-bold text-muted-foreground">Total Commitment</div>
-            <div className="text-xl font-black text-foreground">{totalTarget}</div>
-            <div className="text-[10px] text-muted-foreground">Deliverables contracted</div>
+          <div className="card-3d p-2.5 flex flex-col justify-center">
+            <div className="text-[9.5px] font-bold text-muted-foreground flex items-center gap-1">
+              <CheckCircle2 size={11} className="text-purple-600" /> Delivered
+            </div>
+            <div className="text-lg font-black text-purple-600 mt-0.5">{totalDone}</div>
+            <div className="text-[9.5px] text-emerald-600 font-bold truncate">{totalPct}% • {aggViews} views</div>
           </div>
-        </div>
-        <div className="card-3d p-3.5 flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full bg-purple-50 dark:bg-purple-950/50 text-purple-600 flex items-center justify-center shrink-0">
-            <CheckCircle2 size={18} />
-          </div>
-          <div>
-            <div className="text-[11px] font-bold text-muted-foreground">Delivered So Far</div>
-            <div className="text-xl font-black text-purple-600">{totalDone}</div>
-            <div className="text-[10px] text-emerald-600 font-bold">{totalPct}% fulfilled • {aggViews.toLocaleString("en-IN")} views</div>
-          </div>
-        </div>
-        <div className="card-3d p-3.5 flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 flex items-center justify-center shrink-0">
-            <TrendingUp size={18} />
-          </div>
-          <div>
-            <div className="text-[11px] font-bold text-muted-foreground">Total Marketing Leads</div>
-            <div className="text-xl font-black text-emerald-600">+{(aggLeads + leadsList.length).toLocaleString("en-IN")}</div>
-            <div className="text-[10px] text-muted-foreground">Across Meta, IG, YT &amp; Ads • {aggReach.toLocaleString("en-IN")} reach</div>
+          <div className="card-3d p-2.5 flex flex-col justify-center">
+            <div className="text-[9.5px] font-bold text-muted-foreground flex items-center gap-1">
+              <TrendingUp size={11} className="text-emerald-600" /> Leads
+            </div>
+            <div className="text-lg font-black text-emerald-600 mt-0.5">+{(aggLeads + leadsList.length).toLocaleString("en-IN")}</div>
+            <div className="text-[9.5px] text-muted-foreground truncate">{aggReach} reach</div>
           </div>
         </div>
       </div>
 
-      {/* Contract Fulfillment Progress Bar */}
-      <div className="card-3d p-3.5 space-y-2">
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div className="flex items-center gap-2 font-extrabold text-foreground">
-            <span>Contract Fulfillment Progress</span>
-            <Badge tone="blue">{totalPct}% Completed</Badge>
-          </div>
-          <span className="text-muted-foreground font-semibold">
-            <b>{totalDone}</b> out of <b>{totalTarget}</b> deliverables fulfilled ({remainingCount} remaining)
-          </span>
+      {/* Compact Contract Fulfillment Progress Bar */}
+      <div className="card-3d px-3 py-2 flex flex-wrap items-center gap-3 text-xs">
+        <div className="flex items-center gap-1.5 font-extrabold text-foreground shrink-0">
+          <span>Fulfillment</span>
+          <Badge tone="blue">{totalPct}%</Badge>
         </div>
-        <div className="w-full h-2 rounded-full bg-muted overflow-hidden">
+        <div className="flex-1 min-w-[140px] h-1.5 rounded-full bg-muted overflow-hidden">
           <div
             className={`h-full rounded-full transition-all ${totalPct >= 100 ? "bg-emerald-500" : "bg-primary"}`}
             style={{ width: `${totalPct}%` }}
           />
         </div>
+        <span className="text-[11px] text-muted-foreground font-semibold shrink-0">
+          <b>{totalDone}</b>/{totalTarget} ({remainingCount} left)
+        </span>
       </div>
 
       {/* Service Quotas Grid (CRM2 MarketingServiceQuota Cards) */}
