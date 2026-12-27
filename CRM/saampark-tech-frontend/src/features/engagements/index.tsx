@@ -139,6 +139,7 @@ export function EngagementsIndex() {
   const [healthFilter, setHealthFilter] = useState("");
   const [assigneeFilter, setAssigneeFilter] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
+  const [dmDetailId, setDmDetailId] = useState<string | null>(null);
 
   useEffect(() => {
     if (trackParam === "digital-marketing") setTab("digital-marketing");
@@ -301,51 +302,64 @@ export function EngagementsIndex() {
     [router]
   );
 
+  const isDmDetailOpen = tab === "digital-marketing" && viewMode === "table" && Boolean(dmDetailId);
+
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h1 className="text-lg font-extrabold tracking-tight inline-flex items-center gap-2">
-            <Repeat size={18} className="text-primary" /> {headingTitle}
-          </h1>
-          <p className="text-xs text-muted-foreground">
-            Track monthly deliverable commitments, team ownership, live proofs &amp; cycle commissions across all client retainers.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {tab !== "mine" && (
-            <div className="inline-flex rounded-sm border border-border bg-surface p-0.5">
-              <button type="button" onClick={() => setViewMode("table")} className={`px-2.5 py-1 rounded-sm text-xs font-semibold inline-flex items-center gap-1 cursor-pointer ${viewMode === "table" ? "bg-primary text-white" : "text-muted-foreground hover:text-foreground"}`}>
-                <List size={13} /> Table
-              </button>
-              <button type="button" onClick={() => setViewMode("cards")} className={`px-2.5 py-1 rounded-sm text-xs font-semibold inline-flex items-center gap-1 cursor-pointer ${viewMode === "cards" ? "bg-primary text-white" : "text-muted-foreground hover:text-foreground"}`}>
-                <LayoutGrid size={13} /> Board
-              </button>
+    <div className="space-y-3">
+      {!isDmDetailOpen && (
+        <>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h1 className="text-lg font-extrabold tracking-tight inline-flex items-center gap-2">
+                <Repeat size={18} className="text-primary" /> {headingTitle}
+              </h1>
+              <p className="text-xs text-muted-foreground">
+                Track monthly deliverable commitments, team ownership, live proofs &amp; cycle commissions across all client retainers.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {tab !== "mine" && (
+                <div className="inline-flex rounded-sm border border-border bg-surface p-0.5">
+                  <button type="button" onClick={() => setViewMode("table")} className={`px-2.5 py-1 rounded-sm text-xs font-semibold inline-flex items-center gap-1 cursor-pointer ${viewMode === "table" ? "bg-primary text-white" : "text-muted-foreground hover:text-foreground"}`}>
+                    <List size={13} /> Table
+                  </button>
+                  <button type="button" onClick={() => setViewMode("cards")} className={`px-2.5 py-1 rounded-sm text-xs font-semibold inline-flex items-center gap-1 cursor-pointer ${viewMode === "cards" ? "bg-primary text-white" : "text-muted-foreground hover:text-foreground"}`}>
+                    <LayoutGrid size={13} /> Board
+                  </button>
+                </div>
+              )}
+              {perm.canCreate && (
+                <Button size="sm" onClick={() => setCreateOpen(true)}>
+                  <Plus size={14} /> {tab === "digital-marketing" ? "New DM Retainer" : "New Subscription"}
+                </Button>
+              )}
+            </div>
+          </div>
+
+          {tab !== "digital-marketing" && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
+              <KpiCard icon={Repeat} colorClass="bg-gradient-to-br from-blue-500 to-indigo-600" value={activeCount} label="Active Retainers" badgeText={`${baseTrackList.length} Total`} badgeTone="blue" />
+              <KpiCard icon={TrendingUp} colorClass="bg-gradient-to-br from-emerald-500 to-teal-600" value={`₹${mrrValue.toLocaleString("en-IN")}`} label="Monthly Recurring Revenue" badgeText="Active Cycle Rate" badgeTone="emerald" />
+              <KpiCard icon={ShieldCheck} colorClass="bg-gradient-to-br from-violet-500 to-purple-600" value={readyVerifyCount} label="Ready for Verification" badgeText={readyVerifyCount > 0 ? "100% Tasks Done" : "None Pending"} badgeTone={readyVerifyCount > 0 ? "emerald" : "slate"} />
+              <KpiCard icon={AlertTriangle} colorClass={overdueOrRiskCount > 0 ? "bg-gradient-to-br from-rose-500 to-pink-600" : "bg-gradient-to-br from-amber-500 to-orange-600"} value={overdueOrRiskCount} label="Overdue / Unassigned" badgeText={overdueOrRiskCount > 0 ? "Needs Attention" : "Healthy Pipeline"} badgeTone={overdueOrRiskCount > 0 ? "rose" : "emerald"} />
             </div>
           )}
-          {perm.canCreate && (
-            <Button size="sm" onClick={() => setCreateOpen(true)}><Plus size={14} /> New Subscription</Button>
-          )}
-        </div>
-      </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
-        <KpiCard icon={Repeat} colorClass="bg-gradient-to-br from-blue-500 to-indigo-600" value={activeCount} label="Active Retainers" badgeText={`${baseTrackList.length} Total`} badgeTone="blue" />
-        <KpiCard icon={TrendingUp} colorClass="bg-gradient-to-br from-emerald-500 to-teal-600" value={`₹${mrrValue.toLocaleString("en-IN")}`} label="Monthly Recurring Revenue" badgeText="Active Cycle Rate" badgeTone="emerald" />
-        <KpiCard icon={ShieldCheck} colorClass="bg-gradient-to-br from-violet-500 to-purple-600" value={readyVerifyCount} label="Ready for Verification" badgeText={readyVerifyCount > 0 ? "100% Tasks Done" : "None Pending"} badgeTone={readyVerifyCount > 0 ? "emerald" : "slate"} />
-        <KpiCard icon={AlertTriangle} colorClass={overdueOrRiskCount > 0 ? "bg-gradient-to-br from-rose-500 to-pink-600" : "bg-gradient-to-br from-amber-500 to-orange-600"} value={overdueOrRiskCount} label="Overdue / Unassigned" badgeText={overdueOrRiskCount > 0 ? "Needs Attention" : "Healthy Pipeline"} badgeTone={overdueOrRiskCount > 0 ? "rose" : "emerald"} />
-      </div>
-
-      <Tabs
-        activeTab={tab}
-        onChange={handleTabChange}
-        tabs={[
-          { id: "retainers", label: `Retainers & AMC (${engSummary?.retainerCount ?? 0})` },
-          { id: "digital-marketing", label: `Digital Marketing (${engSummary?.dmCount ?? 0})` },
-          { id: "all", label: `All Subscriptions (${engSummary?.allCount ?? res?.meta.total ?? enrichedAll.length})` },
-          { id: "mine", label: `My Assigned Tasks (${myTasksTotal})` },
-        ]}
-      />
+          <Tabs
+            activeTab={tab}
+            onChange={(next) => {
+              setDmDetailId(null);
+              handleTabChange(next);
+            }}
+            tabs={[
+              { id: "retainers", label: `Retainers & AMC (${engSummary?.retainerCount ?? 0})` },
+              { id: "digital-marketing", label: `Digital Marketing (${engSummary?.dmCount ?? 0})` },
+              { id: "all", label: `All Subscriptions (${engSummary?.allCount ?? res?.meta.total ?? enrichedAll.length})` },
+              { id: "mine", label: `My Assigned Tasks (${myTasksTotal})` },
+            ]}
+          />
+        </>
+      )}
 
       {tab === "mine" ? (
         <MyDeliverablesTab />
@@ -353,6 +367,8 @@ export function EngagementsIndex() {
         <DigitalMarketingHubView
           engagements={res?.items ?? []}
           canEdit={perm.canCreate}
+          selectedId={dmDetailId}
+          onSelectId={setDmDetailId}
           onOpenNew={perm.canCreate ? () => setCreateOpen(true) : undefined}
         />
       ) : viewMode === "table" ? (

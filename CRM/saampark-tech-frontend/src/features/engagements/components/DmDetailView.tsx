@@ -161,28 +161,32 @@ export function DmDetailView({
   const remainingCount = Math.max(0, totalTarget - totalDone);
 
   return (
-    <div className="space-y-4">
-      {/* Top Bar (CRM2 Marketing Overview Style) */}
-      <div className="card-3d p-3.5 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
+    <div className="space-y-2.5">
+      {/* Compact Single Top Header (Client Info + Actions, Zero Duplication) */}
+      <div className="card-3d px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex items-center gap-2.5 min-w-0">
           <Button variant="secondary" size="sm" onClick={onBack}>
-            <ArrowLeft size={14} /> Back to Clients
+            <ArrowLeft size={14} /> Back
           </Button>
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-base font-extrabold text-foreground">{eng.client.companyName}</h2>
-              <Badge tone="blue">Marketing Overview</Badge>
+          <div className="w-9 h-9 rounded-lg bg-primary/10 border border-primary/20 text-primary font-black text-xs flex items-center justify-center shrink-0">
+            {eng.client.companyName.slice(0, 2).toUpperCase()}
+          </div>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <h2 className="text-sm font-extrabold text-foreground truncate">{eng.client.companyName}</h2>
+              <Badge tone="emerald">Active</Badge>
               <Badge tone="slate">{eng.engagementCode}</Badge>
+              <Badge tone="blue">{meta.packageName || eng.plan?.name || eng.service.name}</Badge>
             </div>
-            <p className="text-[11px] text-muted-foreground">
-              Live Deliverables, Quotas &amp; ROI Analytics • {eng.service.name}
+            <p className="text-[10.5px] text-muted-foreground truncate">
+              {eng.client.email || "No email"} • {eng.totalServiceCycles} {eng.billingCycle.toLowerCase()} cycle(s) • Ends {String(expiryDate).slice(0, 10)}
             </p>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
           {allEngagements.length > 1 && onSwitchEngagement && (
-            <div className="w-48">
+            <div className="w-44">
               <SearchableSelect
                 value={eng.id}
                 isClearable={false}
@@ -196,14 +200,6 @@ export function DmDetailView({
               />
             </div>
           )}
-          <div className="px-2.5 py-1 rounded-full border border-purple-200 bg-purple-50 dark:bg-purple-950/40 dark:border-purple-800 text-[11px] font-bold text-purple-700 dark:text-purple-300 flex items-center gap-1.5">
-            <Clock size={12} />
-            {firstPostDate
-              ? remainingDays !== null && remainingDays > 0
-                ? `${remainingDays} days left (Started ${String(firstPostDate).slice(0, 10)})`
-                : "Retainer Expired"
-              : "Awaiting 1st Post (Retainer countdown starts on 1st live post)"}
-          </div>
           <Link href={`/engagements/${eng.id}`}>
             <Button variant="secondary" size="sm">
               Cycles &amp; Billing <ExternalLink size={12} />
@@ -223,76 +219,65 @@ export function DmDetailView({
         </div>
       </div>
 
-      {/* Compact Side-by-Side Row: Client + 3-Stage Lifecycle + 3 KPIs */}
+      {/* Compact Side-by-Side Row: 3-Stage Lifecycle + 3 KPIs (No Duplicate Client Card) */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-2.5 items-stretch">
-        <div className="xl:col-span-4 card-3d p-3 flex items-center gap-2.5">
-          <div className="w-10 h-10 rounded-lg bg-primary/10 border border-primary/20 text-primary font-black text-sm flex items-center justify-center shrink-0">
-            {eng.client.companyName.slice(0, 2).toUpperCase()}
-          </div>
-          <div className="min-w-0">
-            <div className="flex items-center gap-1.5">
-              <span className="font-extrabold text-xs text-foreground truncate">{eng.client.companyName}</span>
-              <Badge tone="emerald">Active</Badge>
-            </div>
-            <div className="text-[10.5px] text-muted-foreground truncate mt-0.5">
-              <b>{meta.packageName || eng.plan?.name || eng.service.name}</b> • {eng.client.email || "No email"}
-            </div>
-            <div className="text-[10px] text-muted-foreground">
-              {eng.totalServiceCycles} {eng.billingCycle.toLowerCase()} cycle(s) • Ends {String(expiryDate).slice(0, 10)}
-            </div>
-          </div>
-        </div>
-
-        <div className="xl:col-span-4 card-3d p-2.5 flex flex-col justify-between gap-1.5">
-          <div className="flex items-center justify-between">
+        <div className="xl:col-span-6 card-3d px-3 py-2 flex flex-col justify-between gap-1.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-[9.5px] font-extrabold uppercase tracking-wider text-muted-foreground">
               3-STAGE LIFECYCLE
             </span>
-            <Badge tone={stageInfo.tone}>{stageKey}</Badge>
+            <div className="flex items-center gap-1.5 text-[10px] font-bold text-purple-700 dark:text-purple-300">
+              <Clock size={11} />
+              {firstPostDate
+                ? remainingDays !== null && remainingDays > 0
+                  ? `${remainingDays} days left (Started ${String(firstPostDate).slice(0, 10)})`
+                  : "Retainer Expired"
+                : "Awaiting 1st Post (countdown starts on 1st live post)"}
+            </div>
           </div>
           <div className="grid grid-cols-3 gap-1.5">
             {[
               { key: "PENDING", step: "1", title: "Pending", activeCls: "border-amber-400 bg-amber-50/70 dark:bg-amber-950/30" },
-              { key: "ACTION", step: "2", title: "Action", activeCls: "border-blue-400 bg-blue-50/70 dark:bg-blue-950/30" },
+              { key: "ACTION", step: "2", title: "In Action", activeCls: "border-blue-400 bg-blue-50/70 dark:bg-blue-950/30" },
               { key: "COMPLETED", step: "3", title: "Completed", activeCls: "border-emerald-400 bg-emerald-50/70 dark:bg-emerald-950/30" },
             ].map((st) => {
               const isCurr = stageKey === st.key;
               return (
                 <div
                   key={st.key}
-                  className={`px-2 py-1.5 rounded-md border text-center transition ${
+                  className={`px-2 py-1 rounded-md border flex items-center justify-center gap-1.5 transition ${
                     isCurr ? `${st.activeCls} shadow-sm` : "border-border bg-muted/20 opacity-60"
                   }`}
                 >
-                  <div className="text-[9px] font-bold text-muted-foreground">Stage {st.step}</div>
-                  <div className="text-[11px] font-extrabold text-foreground">{st.title}</div>
+                  <span className="text-[9.5px] font-bold text-muted-foreground">S{st.step}:</span>
+                  <span className="text-[11px] font-extrabold text-foreground">{st.title}</span>
                 </div>
               );
             })}
           </div>
         </div>
 
-        <div className="xl:col-span-4 grid grid-cols-3 gap-2">
-          <div className="card-3d p-2.5 flex flex-col justify-center">
-            <div className="text-[9.5px] font-bold text-muted-foreground flex items-center gap-1">
-              <Layers size={11} className="text-indigo-600" /> Commitment
+        <div className="xl:col-span-6 grid grid-cols-3 gap-2">
+          <div className="card-3d px-3 py-2 flex items-center gap-2.5">
+            <Layers size={16} className="text-indigo-600 shrink-0" />
+            <div className="min-w-0">
+              <div className="text-base font-black text-foreground leading-tight">{totalTarget}</div>
+              <div className="text-[10px] text-muted-foreground truncate">Commitment</div>
             </div>
-            <div className="text-lg font-black text-foreground mt-0.5">{totalTarget}</div>
-            <div className="text-[9.5px] text-muted-foreground truncate">Contracted</div>
           </div>
-          <div className="card-3d p-2.5 flex flex-col justify-center">
-            <div className="text-[9.5px] font-bold text-muted-foreground flex items-center gap-1">
-              <CheckCircle2 size={11} className="text-purple-600" /> Delivered
+          <div className="card-3d px-3 py-2 flex items-center gap-2.5">
+            <CheckCircle2 size={16} className="text-purple-600 shrink-0" />
+            <div className="min-w-0">
+              <div className="text-base font-black text-purple-600 leading-tight">{totalDone}</div>
+              <div className="text-[10px] text-emerald-600 font-bold truncate">{totalPct}% • {aggViews} views</div>
             </div>
-            <div className="text-lg font-black text-purple-600 mt-0.5">{totalDone}</div>
-            <div className="text-[9.5px] text-emerald-600 font-bold truncate">{totalPct}% • {aggViews} views</div>
           </div>
-          <div className="card-3d p-2.5 flex flex-col justify-center">
-            <div className="text-[9.5px] font-bold text-muted-foreground flex items-center gap-1">
-              <TrendingUp size={11} className="text-emerald-600" /> Leads
+          <div className="card-3d px-3 py-2 flex items-center gap-2.5">
+            <TrendingUp size={16} className="text-emerald-600 shrink-0" />
+            <div className="min-w-0">
+              <div className="text-base font-black text-emerald-600 leading-tight">+{(aggLeads + leadsList.length).toLocaleString("en-IN")}</div>
+              <div className="text-[10px] text-muted-foreground truncate">Leads • {aggReach} reach</div>
             </div>
-            <div className="text-lg font-black text-emerald-600 mt-0.5">+{(aggLeads + leadsList.length).toLocaleString("en-IN")}</div>
-            <div className="text-[9.5px] text-muted-foreground truncate">{aggReach} reach</div>
           </div>
         </div>
       </div>

@@ -14,7 +14,6 @@ import {
   TrendingUp,
   Users,
 } from "lucide-react";
-import { KpiCard } from "@/common/components/KpiCard";
 import { Badge, type BadgeTone } from "@/common/components/ui/badge";
 import { Button } from "@/common/components/ui/button";
 import { Input } from "@/common/components/ui/input";
@@ -33,13 +32,22 @@ const STAGE_META: Record<Exclude<StageFilter, "ALL">, { label: string; tone: Bad
 export function DigitalMarketingHubView({
   engagements,
   canEdit,
+  selectedId: controlledSelectedId,
+  onSelectId,
   onOpenNew,
 }: {
   engagements: EngagementRecord[];
   canEdit: boolean;
+  selectedId?: string | null;
+  onSelectId?: (id: string | null) => void;
   onOpenNew?: () => void;
 }) {
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [internalSelectedId, setInternalSelectedId] = useState<string | null>(null);
+  const selectedId = controlledSelectedId !== undefined ? controlledSelectedId : internalSelectedId;
+  const setSelectedId = (id: string | null) => {
+    if (onSelectId) onSelectId(id);
+    else setInternalSelectedId(id);
+  };
   const [stageFilter, setStageFilter] = useState<StageFilter>("ALL");
   const [search, setSearch] = useState("");
   const [quickLogEng, setQuickLogEng] = useState<EngagementRecord | null>(null);
@@ -115,24 +123,43 @@ export function DigitalMarketingHubView({
   const actionCount = enriched.filter((e) => e.stage === "ACTION").length;
   const completedCount = enriched.filter((e) => e.stage === "COMPLETED").length;
   const totalLeads = enriched.reduce((s, e) => s + e.totalLeads, 0);
+  const mrrValue = Math.round(
+    enriched.filter((e) => e.status === "ACTIVE").reduce((s, e) => s + Number(e.unitCyclePrice || 0), 0)
+  );
 
   return (
-    <div className="space-y-4">
-      {/* CRM2 Project-Style KPI Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
-        <KpiCard label="Total Retainers" value={enriched.length} icon={Repeat} colorClass="bg-gradient-to-br from-indigo-500 to-blue-600" badgeText="DM Hub" badgeTone="blue" />
-        <KpiCard label="Pending (1st Post)" value={pendingCount} icon={Clock} colorClass="bg-gradient-to-br from-amber-500 to-orange-600" badgeText="Awaiting" badgeTone="amber" />
-        <KpiCard label="In Action (Live)" value={actionCount} icon={TrendingUp} colorClass="bg-gradient-to-br from-blue-500 to-cyan-600" badgeText="Live" badgeTone="blue" />
-        <KpiCard label="Completed (100%)" value={completedCount} icon={CheckCircle2} colorClass="bg-gradient-to-br from-emerald-500 to-teal-600" badgeText="Delivered" badgeTone="emerald" />
-        <KpiCard label="Total DM Leads" value={totalLeads} icon={Users} colorClass="bg-gradient-to-br from-purple-500 to-violet-600" badgeText="Captured" badgeTone="purple" />
+    <div className="space-y-2.5">
+      {/* Compact Single-Row Stat Strip */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+        {[
+          { label: "Active Retainers", val: enriched.length, icon: Repeat, color: "text-indigo-600 bg-indigo-500/10" },
+          { label: "Monthly MRR", val: `₹${mrrValue.toLocaleString("en-IN")}`, icon: TrendingUp, color: "text-emerald-600 bg-emerald-500/10" },
+          { label: "Pending (1st Post)", val: pendingCount, icon: Clock, color: "text-amber-600 bg-amber-500/10" },
+          { label: "In Action (Live)", val: actionCount, icon: Share2, color: "text-blue-600 bg-blue-500/10" },
+          { label: "Completed", val: completedCount, icon: CheckCircle2, color: "text-teal-600 bg-teal-500/10" },
+          { label: "Total DM Leads", val: `+${totalLeads}`, icon: Users, color: "text-purple-600 bg-purple-500/10" },
+        ].map((st) => {
+          const Icon = st.icon;
+          return (
+            <div key={st.label} className="card-3d px-3 py-2 flex items-center gap-2.5">
+              <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${st.color}`}>
+                <Icon size={15} />
+              </div>
+              <div className="min-w-0">
+                <div className="text-sm font-black text-foreground leading-tight truncate">{st.val}</div>
+                <div className="text-[10px] font-semibold text-muted-foreground truncate">{st.label}</div>
+              </div>
+            </div>
+          );
+        })}
       </div>
 
-      {/* Stage Filter Pills & Search (CRM2 ProjectList Header) */}
-      <div className="card-3d p-3 flex flex-wrap items-center justify-between gap-3">
+      {/* Stage Filter Pills & Search */}
+      <div className="card-3d px-3 py-2 flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1.5">
           {(
             [
-              { id: "ALL", label: `All Retainers (${enriched.length})` },
+              { id: "ALL", label: `All (${enriched.length})` },
               { id: "PENDING", label: `Pending (${pendingCount})` },
               { id: "ACTION", label: `In Action (${actionCount})` },
               { id: "COMPLETED", label: `Completed (${completedCount})` },
@@ -142,7 +169,7 @@ export function DigitalMarketingHubView({
               key={pill.id}
               type="button"
               onClick={() => setStageFilter(pill.id)}
-              className={`px-3 py-1.5 rounded-full text-xs font-bold transition ${
+              className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition ${
                 stageFilter === pill.id
                   ? "bg-primary text-primary-foreground shadow-sm"
                   : "bg-muted/50 text-muted-foreground hover:bg-muted"
@@ -153,21 +180,14 @@ export function DigitalMarketingHubView({
           ))}
         </div>
 
-        <div className="flex items-center gap-2">
-          <div className="relative w-56">
-            <Search size={13} className="absolute left-2.5 top-2.5 text-muted-foreground" />
-            <Input
-              className="pl-8 h-8 text-xs"
-              placeholder="Search client, package, code..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </div>
-          {onOpenNew && canEdit && (
-            <Button size="sm" onClick={onOpenNew}>
-              <Plus size={13} /> New DM Retainer
-            </Button>
-          )}
+        <div className="relative w-64">
+          <Search size={13} className="absolute left-2.5 top-2 text-muted-foreground" />
+          <Input
+            className="pl-8 h-7 text-xs"
+            placeholder="Search client, package, code..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
         </div>
       </div>
 
