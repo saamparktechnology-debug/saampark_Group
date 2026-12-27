@@ -63,10 +63,22 @@ export const createTags = asyncHandler(async (req, res) => {
   return sendSuccess(res, await req.tenantDb.crmTag.create({ data: req.body }), "Tag created", 201);
 });
 
+function isLeadAdminUser(user?: { isSuperAdmin?: boolean; activeRoleSlug?: string | null }): boolean {
+  if (!user) return false;
+  if (user.isSuperAdmin) return true;
+  const slug = (user.activeRoleSlug || "").toLowerCase();
+  return slug === "super-admin" || slug === "admin" || slug === "branch-admin";
+}
+
 // --- Leads ---
 export const listLeads = asyncHandler(async (req, res) => {
   const p = parsePagination(req, { defaultLimit: 15, defaultSortBy: "createdAt" });
   const branchWhere = await buildBranchScopeWhere(req);
+  const isAdmin = isLeadAdminUser(req.user);
+  const selfUserId = req.user!.sub;
+  const selfLeadScope = isAdmin
+    ? {}
+    : { OR: [{ ownerId: selfUserId }, { assignedToId: selfUserId }, { telecallerId: selfUserId }] };
   const fyRange = parseFinancialYearRange(req.query.financialYear ? String(req.query.financialYear) : null);
   const dateRange = mergeDateRanges(fyRange, buildDateRangeFilter(p));
   const todayUtc = startOfDayUtc(new Date());
@@ -123,9 +135,18 @@ export const listLeads = asyncHandler(async (req, res) => {
   }
 
   const customerType = String(req.query.customerType || "ALL").toUpperCase();
-  const baseScopeAllCustomers = { deletedAt: null, ...branchWhere, ...(fyRange ? { createdAt: { gte: fyRange.gte, lte: fyRange.lte } } : {}) };
+  const baseScopeAllCustomers = {
+    deletedAt: null,
+    ...branchWhere,
+    ...selfLeadScope,
+    ...(fyRange ? { createdAt: { gte: fyRange.gte, lte: fyRange.lte } } : {}),
+  };
   const customerTypeClause = customerType === "EXISTING" ? { isExistingCustomer: true } : customerType === "NEW" ? { isExistingCustomer: false } : {};
   const baseScopeWhere = { ...baseScopeAllCustomers, ...customerTypeClause };
+
+  if (!isAdmin) {
+    andClauses.push({ OR: [{ ownerId: selfUserId }, { assignedToId: selfUserId }, { telecallerId: selfUserId }] });
+  }
 
   const where = {
     deletedAt: null,
@@ -311,6 +332,14 @@ export const getLeadsById = asyncHandler(async (req, res) => {
   });
   if (!lead || lead.deletedAt) throw new AppError(404, "Lead not found");
   await assertBranchAccess(req, lead.branchId, lead.subBranchId);
+  if (
+    !isLeadAdminUser(req.user) &&
+    lead.ownerId !== req.user!.sub &&
+    lead.assignedToId !== req.user!.sub &&
+    lead.telecallerId !== req.user!.sub
+  ) {
+    throw new AppError(403, "You can only view leads assigned to you");
+  }
   return sendSuccess(res, lead);
 });
 
@@ -318,11 +347,13 @@ export const createLeads = asyncHandler(async (req, res) => {
   const { tagIds, reminderDate, ...data } = req.body;
   await assertBranchAccess(req, data.branchId, data.subBranchId);
   const leadCode = await nextDocumentNumber(req.tenantDb, { docType: "LEAD", prefix: "LD", financialYear: getFinancialYear(), branchId: data.branchId });
+  const autoAssignSelf = !isLeadAdminUser(req.user) && !data.ownerId && !data.assignedToId && !data.telecallerId;
 
   const lead = await req.tenantDb.$transaction(async (tx) => {
     const created = await tx.lead.create({
       data: {
         ...data,
+        ...(autoAssignSelf ? { ownerId: req.user!.sub, assignedToId: req.user!.sub } : {}),
         leadCode,
         reminderDate: reminderDate ? new Date(reminderDate) : null,
         status: LeadStatus.NEW,
