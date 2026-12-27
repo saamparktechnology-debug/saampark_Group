@@ -570,8 +570,17 @@ export function DmDetailView({
                         <Icon size={13} className="shrink-0" style={{ color }} />
                         <span className="text-xs font-extrabold text-foreground truncate" title={d.title}>{d.title}</span>
                       </div>
-                      <div className="text-[10px] text-muted-foreground truncate">
-                        {d.assignedToUser?.fullName || (d.assignedTeam ? `Team: ${d.assignedTeam.name}` : "Unassigned")}
+                      <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground truncate mt-0.5">
+                        {d.assignedToUser?.avatarUrl && (
+                          <img
+                            src={resolveUploadUrl(d.assignedToUser.avatarUrl)}
+                            alt={d.assignedToUser.fullName}
+                            className="w-4 h-4 rounded-full object-cover border border-border shrink-0"
+                          />
+                        )}
+                        <span className="truncate">
+                          {d.assignedToUser?.fullName || (d.assignedTeam ? `Team: ${d.assignedTeam.name}` : "Unassigned")}
+                        </span>
                       </div>
                     </div>
                     {canEdit && (

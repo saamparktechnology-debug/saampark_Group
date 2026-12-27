@@ -83,7 +83,7 @@ export interface CycleDeliverableItem {
   instructions: string | null;
   assignedToUserId: string | null;
   assignedTeamId: string | null;
-  assignedToUser?: { id: string; fullName: string; email?: string } | null;
+  assignedToUser?: { id: string; fullName: string; email?: string; avatarUrl?: string | null } | null;
   assignedTeam?: { id: string; name: string } | null;
   taskMaster?: { id: string; code: string; name: string } | null;
   logs?: DeliverableLogItem[];

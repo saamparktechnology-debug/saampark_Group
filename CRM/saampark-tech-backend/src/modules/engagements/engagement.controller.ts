@@ -49,7 +49,7 @@ export const listAll = asyncHandler(async (req, res) => {
       include: {
         deliverables: {
           include: {
-            assignedToUser: { select: { id: true, fullName: true, email: true } },
+            assignedToUser: { select: { id: true, fullName: true, email: true, avatarUrl: true } },
             assignedTeam: { select: { id: true, name: true } },
           },
         },
@@ -208,7 +208,7 @@ export const getById = asyncHandler(async (req, res) => {
           },
           deliverables: {
             include: {
-              assignedToUser: { select: { id: true, fullName: true, email: true } },
+              assignedToUser: { select: { id: true, fullName: true, email: true, avatarUrl: true } },
               assignedTeam: { select: { id: true, name: true } },
               taskMaster: { select: { id: true, code: true, name: true } },
               logs: {
@@ -833,7 +833,7 @@ export const updateDeliverablesAssign = asyncHandler(async (req, res) => {
       ...(req.body.instructions !== undefined ? { instructions: req.body.instructions } : {}),
     },
     include: {
-      assignedToUser: { select: { id: true, fullName: true, email: true } },
+      assignedToUser: { select: { id: true, fullName: true, email: true, avatarUrl: true } },
       assignedTeam: { select: { id: true, name: true } },
     },
   });

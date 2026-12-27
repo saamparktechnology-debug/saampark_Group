@@ -17,6 +17,7 @@ import {
 import { Badge, type BadgeTone } from "@/common/components/ui/badge";
 import { Button } from "@/common/components/ui/button";
 import { Input } from "@/common/components/ui/input";
+import { resolveUploadUrl } from "@/common/utility/apiClient";
 import type { EngagementRecord } from "../hooks/useEngagements";
 import { DmDetailView } from "./DmDetailView";
 import { LogDmPostModal } from "./LogDmPostModal";
@@ -65,13 +66,21 @@ export function DigitalMarketingHubView({
       const meta = eng.marketingMetaJson || {};
       const stage: Exclude<StageFilter, "ALL"> =
         meta.stage || (targetSum > 0 && doneSum >= targetSum ? "COMPLETED" : doneSum > 0 ? "ACTION" : "PENDING");
-      const assignees = Array.from(
-        new Set(
-          allDels
-            .map((d) => d.assignedToUser?.fullName || (d.assignedTeam ? `Team: ${d.assignedTeam.name}` : null))
-            .filter(Boolean) as string[]
-        )
-      );
+      const squadMap = new Map<string, { name: string; avatarUrl?: string | null }>();
+      allDels.forEach((d) => {
+        if (d.assignedToUser?.fullName) {
+          squadMap.set(d.assignedToUser.id || d.assignedToUser.fullName, {
+            name: d.assignedToUser.fullName,
+            avatarUrl: d.assignedToUser.avatarUrl,
+          });
+        } else if (d.assignedTeam?.name) {
+          squadMap.set(`team:${d.assignedTeam.id || d.assignedTeam.name}`, {
+            name: `Team: ${d.assignedTeam.name}`,
+          });
+        }
+      });
+      const squadMembers = Array.from(squadMap.values());
+      const assignees = squadMembers.map((m) => m.name);
       const expiry = meta.retainerExpiryDate || eng.serviceEndDate;
       const remainingDays = expiry
         ? Math.ceil((new Date(expiry).getTime() - Date.now()) / (1000 * 60 * 60 * 24))
@@ -83,6 +92,7 @@ export function DigitalMarketingHubView({
         pct,
         stage,
         assignees,
+        squadMembers,
         remainingDays,
         totalViews: Number(meta.totalViews || 0),
         totalReach: Number(meta.totalReach || 0),
@@ -254,20 +264,30 @@ export function DigitalMarketingHubView({
                       )}
                     </td>
                     <td className="p-3">
-                      {e.assignees.length > 0 ? (
-                        <div className="flex -space-x-1.5">
-                          {e.assignees.slice(0, 3).map((name) => (
-                            <span
-                              key={name}
-                              title={name}
-                              className="w-6 h-6 rounded-full bg-primary/15 border border-background text-[10px] font-extrabold text-primary flex items-center justify-center"
-                            >
-                              {name.slice(0, 2).toUpperCase()}
-                            </span>
-                          ))}
-                          {e.assignees.length > 3 && (
-                            <span className="w-6 h-6 rounded-full bg-muted border border-background text-[9px] font-bold flex items-center justify-center">
-                              +{e.assignees.length - 3}
+                      {e.squadMembers.length > 0 ? (
+                        <div className="flex -space-x-1.5 items-center">
+                          {e.squadMembers.slice(0, 4).map((m) =>
+                            m.avatarUrl ? (
+                              <img
+                                key={m.name}
+                                src={resolveUploadUrl(m.avatarUrl)}
+                                alt={m.name}
+                                title={m.name}
+                                className="w-7 h-7 rounded-full object-cover border-2 border-background shadow-sm"
+                              />
+                            ) : (
+                              <span
+                                key={m.name}
+                                title={m.name}
+                                className="w-7 h-7 rounded-full bg-primary/15 border-2 border-background text-[10px] font-extrabold text-primary flex items-center justify-center"
+                              >
+                                {m.name.slice(0, 2).toUpperCase()}
+                              </span>
+                            )
+                          )}
+                          {e.squadMembers.length > 4 && (
+                            <span className="w-7 h-7 rounded-full bg-muted border-2 border-background text-[9px] font-bold flex items-center justify-center">
+                              +{e.squadMembers.length - 4}
                             </span>
                           )}
                         </div>
