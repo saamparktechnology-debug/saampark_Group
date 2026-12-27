@@ -5,18 +5,26 @@ import Link from "next/link";
 import {
   ArrowLeft,
   Calendar,
+  Camera,
   CheckCircle2,
+  Clapperboard,
   Clock,
   ExternalLink,
   Eye,
+  FileText,
+  Flame,
+  Hash,
   Heart,
   Image as ImageIcon,
   Layers,
+  Layout,
   Plus,
+  Settings2,
   Share2,
   Sparkles,
   TrendingUp,
   Users,
+  Video,
 } from "lucide-react";
 import { toast } from "sonner";
 import { DetailPageSkeleton } from "@/common/components/Skeleton";
@@ -35,6 +43,24 @@ const STAGE_BADGE: Record<string, { label: string; tone: BadgeTone }> = {
   ACTION: { label: "In Action (Live)", tone: "blue" },
   COMPLETED: { label: "100% Completed", tone: "emerald" },
 };
+
+const FALLBACK_COLORS = ["#3b82f6", "#10b981", "#f59e0b", "#8b5cf6", "#ec4899", "#06b6d4", "#f97316", "#6366f1", "#14b8a6"];
+
+function getDeliverableVisual(title: string, idx = 0) {
+  const t = title.toLowerCase();
+  if (t.includes("real model") || t.includes("model")) return { Icon: Camera, color: "#ec4899" };
+  if (t.includes("story")) return { Icon: Flame, color: "#f59e0b" };
+  if (t.includes("promotional") || t.includes("video")) return { Icon: Video, color: "#8b5cf6" };
+  if (t.includes("reel")) return { Icon: Clapperboard, color: "#06b6d4" };
+  if (t.includes("festive")) return { Icon: Sparkles, color: "#f97316" };
+  if (t.includes("cover")) return { Icon: Layout, color: "#6366f1" };
+  if (t.includes("content") || t.includes("writing")) return { Icon: FileText, color: "#10b981" };
+  if (t.includes("setup")) return { Icon: Settings2, color: "#14b8a6" };
+  if (t.includes("hashtag")) return { Icon: Hash, color: "#a855f7" };
+  if (t.includes("management")) return { Icon: Share2, color: "#2563eb" };
+  if (t.includes("post") || t.includes("poster")) return { Icon: ImageIcon, color: "#3b82f6" };
+  return { Icon: Layers, color: FALLBACK_COLORS[idx % FALLBACK_COLORS.length] };
+}
 
 export function DmDetailView({
   engagementId,
@@ -282,21 +308,119 @@ export function DmDetailView({
         </div>
       </div>
 
-      {/* Compact Contract Fulfillment Progress Bar */}
-      <div className="card-3d px-3 py-2 flex flex-wrap items-center gap-3 text-xs">
-        <div className="flex items-center gap-1.5 font-extrabold text-foreground shrink-0">
-          <span>Fulfillment</span>
-          <Badge tone="blue">{totalPct}%</Badge>
+      {/* CRM2-Style Round Diagrams Overview (Progress Donut + Multi-Segment Deliverable Donut) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
+        {/* Left: Overall Progress Donut */}
+        <div className="lg:col-span-4 card-3d p-4 flex flex-col items-center justify-between gap-3">
+          <div className="relative w-32 h-32 flex items-center justify-center">
+            {(() => {
+              const r = 48;
+              const c = 2 * Math.PI * r;
+              const offset = c - (totalPct / 100) * c;
+              return (
+                <svg className="w-32 h-32 -rotate-90" viewBox="0 0 120 120">
+                  <circle cx="60" cy="60" r={r} fill="none" stroke="currentColor" strokeWidth="11" className="text-muted/50" />
+                  <circle
+                    cx="60"
+                    cy="60"
+                    r={r}
+                    fill="none"
+                    stroke={totalPct >= 100 ? "#10b981" : "#3b82f6"}
+                    strokeWidth="11"
+                    strokeLinecap="round"
+                    strokeDasharray={c}
+                    strokeDashoffset={offset}
+                  />
+                </svg>
+              );
+            })()}
+            <div className="absolute text-center">
+              <div className="text-2xl font-black text-foreground leading-none">{totalPct}%</div>
+              <div className="text-[10px] font-semibold text-muted-foreground mt-0.5">
+                {totalDone}/{totalTarget}
+              </div>
+            </div>
+          </div>
+          <div className="w-full pt-2.5 border-t border-border/70 space-y-1 text-[11px]">
+            <div className="flex justify-between">
+              <span className="font-bold text-foreground">Start date:</span>
+              <span className="text-muted-foreground font-mono">
+                {firstPostDate ? String(firstPostDate).slice(0, 10) : String(eng.serviceStartDate).slice(0, 10)}
+              </span>
+            </div>
+            <div className="flex justify-between">
+              <span className="font-bold text-foreground">Deadline:</span>
+              <span className="text-muted-foreground font-mono">{String(expiryDate).slice(0, 10)}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="font-bold text-foreground">Status:</span>
+              <span className="font-bold text-primary">{stageInfo.label}</span>
+            </div>
+          </div>
         </div>
-        <div className="flex-1 min-w-[140px] h-1.5 rounded-full bg-muted overflow-hidden">
-          <div
-            className={`h-full rounded-full transition-all ${totalPct >= 100 ? "bg-emerald-500" : "bg-primary"}`}
-            style={{ width: `${totalPct}%` }}
-          />
+
+        {/* Right: Multi-Segment Deliverable Breakdown Donut with Specific Icons & Names */}
+        <div className="lg:col-span-8 card-3d p-4 flex flex-col sm:flex-row items-center gap-4">
+          <div className="relative w-36 h-36 shrink-0 flex items-center justify-center">
+            {(() => {
+              const r = 46;
+              const c = 2 * Math.PI * r;
+              const sumTargets = allDeliverables.reduce((s, d) => s + Math.max(1, d.targetCount), 0) || 1;
+              let acc = 0;
+              return (
+                <svg className="w-36 h-36 -rotate-90" viewBox="0 0 120 120">
+                  <circle cx="60" cy="60" r={r} fill="none" stroke="currentColor" strokeWidth="14" className="text-muted/30" />
+                  {allDeliverables.map((d, idx) => {
+                    const weight = Math.max(1, d.targetCount) / sumTargets;
+                    const segLen = Math.max(2, weight * c - (allDeliverables.length > 1 ? 2.5 : 0));
+                    const dashOffset = -(acc * c);
+                    acc += weight;
+                    const { color } = getDeliverableVisual(d.title, idx);
+                    return (
+                      <circle
+                        key={d.id}
+                        cx="60"
+                        cy="60"
+                        r={r}
+                        fill="none"
+                        stroke={color}
+                        strokeWidth="14"
+                        strokeDasharray={`${segLen} ${c}`}
+                        strokeDashoffset={dashOffset}
+                      />
+                    );
+                  })}
+                </svg>
+              );
+            })()}
+            <div className="absolute text-center">
+              <div className="text-xl font-black text-foreground leading-none">{totalTarget}</div>
+              <div className="text-[9.5px] font-bold uppercase tracking-wider text-muted-foreground mt-0.5">
+                Deliverables
+              </div>
+            </div>
+          </div>
+
+          <div className="flex-1 w-full grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2">
+            {allDeliverables.map((d, idx) => {
+              const { Icon, color } = getDeliverableVisual(d.title, idx);
+              return (
+                <div key={d.id} className="flex items-center justify-between gap-2 text-xs min-w-0">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: color }} />
+                    <Icon size={13} className="shrink-0" style={{ color }} />
+                    <span className="font-semibold text-foreground truncate" title={d.title}>
+                      {d.title}
+                    </span>
+                  </div>
+                  <span className="font-mono text-[11px] font-bold text-muted-foreground shrink-0">
+                    {d.completedCount}/{d.targetCount}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
         </div>
-        <span className="text-[11px] text-muted-foreground font-semibold shrink-0">
-          <b>{totalDone}</b>/{totalTarget} ({remainingCount} left)
-        </span>
       </div>
 
       {/* Service Quotas Grid (CRM2 MarketingServiceQuota Cards) */}
@@ -348,16 +472,17 @@ export function DmDetailView({
           })()}
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-        {allDeliverables.map((d) => {
+        {allDeliverables.map((d, idx) => {
           const pct = d.targetCount > 0 ? Math.min(100, Math.round((d.completedCount / d.targetCount) * 100)) : 0;
           const dLogs = d.logs ?? [];
           const dViews = dLogs.reduce((s, l) => s + Number(l.metricsJson?.views || 0), 0);
           const dReach = dLogs.reduce((s, l) => s + Number(l.metricsJson?.reach || 0), 0);
           const dLeads = dLogs.reduce((s, l) => s + Number(l.metricsJson?.leads || 0), 0);
+          const { Icon, color } = getDeliverableVisual(d.title, idx);
           const radius = 26;
           const circumference = 2 * Math.PI * radius;
           const dashOffset = circumference - (pct / 100) * circumference;
-          const ringColor = pct >= 100 ? "#10b981" : pct > 0 ? "#2563eb" : "#94a3b8";
+          const ringColor = pct >= 100 ? "#10b981" : color;
           return (
             <div key={d.id} className="card-3d p-3.5 space-y-2.5">
               <div className="flex items-center gap-3">
@@ -393,7 +518,10 @@ export function DmDetailView({
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start justify-between gap-1.5">
                     <div className="min-w-0">
-                      <div className="text-xs font-extrabold text-foreground truncate" title={d.title}>{d.title}</div>
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <Icon size={13} className="shrink-0" style={{ color }} />
+                        <span className="text-xs font-extrabold text-foreground truncate" title={d.title}>{d.title}</span>
+                      </div>
                       <div className="text-[10px] text-muted-foreground truncate">
                         {d.assignedToUser?.fullName || (d.assignedTeam ? `Team: ${d.assignedTeam.name}` : "Unassigned")}
                       </div>
