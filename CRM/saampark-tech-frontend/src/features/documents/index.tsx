@@ -60,9 +60,11 @@ interface ClientCertRow {
 export function DocumentsIndex() {
   const qc = useQueryClient();
   const confirm = useConfirm();
-  const perm = useModulePermission("DOCUMENTS");
+  const certPerm = useModulePermission("CERTIFICATES");
+  const idPerm = useModulePermission("ID_CARDS");
+  const qrPerm = useModulePermission("QR_VERIFICATION");
   const activeBranchId = useTenantStore((s) => s.activeBranchId);
-  const [tab, setTab] = useState("certs");
+  const [tab, setTab] = useState(() => (certPerm.canView ? "certs" : idPerm.canView ? "id-cards" : qrPerm.canView ? "logs" : "certs"));
   const [printCertId, setPrintCertId] = useState<string | null>(null);
   const [printIdCardId, setPrintIdCardId] = useState<string | null>(null);
   const [idStudioOpen, setIdStudioOpen] = useState(false);
@@ -73,10 +75,10 @@ export function DocumentsIndex() {
   const idTbl = useServerTableState({ defaultLimit: 12 });
   const letterTbl = useServerTableState({ defaultLimit: 15 });
   const qrTbl = useServerTableState({ defaultLimit: 15 });
-  const { data: idCardsRes, isFetching: fetchingIds } = usePaginatedApi<{ id: string; cardNumber: string; versionNo: number; status: string; publicVerifyToken: string; issuedAt: string; employee: { employeeCode: string; employmentType: string; user: { fullName: string } } }>(["doc-id-cards"], "/api/documents/id-cards", idTbl.queryParams);
-  const { data: certsRes, isLoading: loadingCerts, isFetching: fetchingCerts } = usePaginatedApi<ClientCertRow>(["doc-certs"], "/api/documents/certificates", certTbl.queryParams);
-  const { data: lettersRes, isFetching: fetchingLetters } = usePaginatedApi<{ id: string; letterNo: string; letterType: string; recipientName: string; subject: string; publicVerifyToken: string; issuedDate: string }>(["doc-letters"], "/api/documents/letters", letterTbl.queryParams);
-  const { data: qrLogsRes, isFetching: fetchingQr } = usePaginatedApi<{ id: string; scanResult: string; scannedAt: string; ipAddress: string | null; qrDocument: { docType: string; documentNumber: string; holderName: string } }>(["doc-qr-logs"], "/api/documents/qr-logs", qrTbl.queryParams);
+  const { data: idCardsRes, isFetching: fetchingIds } = usePaginatedApi<{ id: string; cardNumber: string; versionNo: number; status: string; publicVerifyToken: string; issuedAt: string; employee: { employeeCode: string; employmentType: string; user: { fullName: string } } }>(["doc-id-cards"], "/api/documents/id-cards", idTbl.queryParams, { enabled: idPerm.canView });
+  const { data: certsRes, isLoading: loadingCerts, isFetching: fetchingCerts } = usePaginatedApi<ClientCertRow>(["doc-certs"], "/api/documents/certificates", certTbl.queryParams, { enabled: certPerm.canView });
+  const { data: lettersRes, isFetching: fetchingLetters } = usePaginatedApi<{ id: string; letterNo: string; letterType: string; recipientName: string; subject: string; publicVerifyToken: string; issuedDate: string }>(["doc-letters"], "/api/documents/letters", letterTbl.queryParams, { enabled: certPerm.canView || idPerm.canView });
+  const { data: qrLogsRes, isFetching: fetchingQr } = usePaginatedApi<{ id: string; scanResult: string; scannedAt: string; ipAddress: string | null; qrDocument: { docType: string; documentNumber: string; holderName: string } }>(["doc-qr-logs"], "/api/documents/qr-logs", qrTbl.queryParams, { enabled: qrPerm.canView });
   const idCards = idCardsRes?.items ?? [];
   const certs = certsRes?.items ?? [];
   const letters = lettersRes?.items ?? [];
@@ -293,7 +295,7 @@ export function DocumentsIndex() {
                   toast.success("Website HTML badge copied!");
                 },
               },
-              ...(perm.canDelete && row.original.status === "ACTIVE"
+              ...(certPerm.canDelete && row.original.status === "ACTIVE"
                 ? [
                     {
                       label: "Revoke",
@@ -315,8 +317,16 @@ export function DocumentsIndex() {
         ),
       },
     ],
-    [confirm, revokeCertMut, perm.canDelete]
+    [confirm, revokeCertMut, certPerm.canDelete]
   );
+
+  const visibleTabs = [
+    ...(certPerm.canView ? [{ id: "certs", label: `Client Service Certificates (${certsRes?.meta.total ?? certs.length})` }] : []),
+    ...(idPerm.canView ? [{ id: "id-cards", label: `Employee ID Cards (${idCardsRes?.meta.total ?? idCards.length})` }] : []),
+    ...(certPerm.canView || idPerm.canView ? [{ id: "letters", label: `Official Letters (${lettersRes?.meta.total ?? letters.length})` }] : []),
+    ...(qrPerm.canView ? [{ id: "logs", label: `QR Scan Audit (${qrLogsRes?.meta.total ?? qrLogs.length})` }] : []),
+  ];
+  const effectiveTab = visibleTabs.some((t) => t.id === tab) ? tab : (visibleTabs[0]?.id ?? "");
 
   return (
     <div className="space-y-4">
@@ -329,27 +339,28 @@ export function DocumentsIndex() {
             Issue decorated, printable QR-verified certificates for client-purchased products &amp; services, Full-Time ID cards, and official letters.
           </p>
         </div>
-        {perm.canCreate && (
+        {(certPerm.canCreate || idPerm.canCreate) && (
           <div className="flex flex-wrap gap-1.5">
-            <Button variant="secondary" size="sm" onClick={() => setModal("letter")}><Plus size={13} /> Letter</Button>
-            <Button variant="secondary" size="sm" onClick={() => { setEditIdCardId(null); setIdStudioOpen(true); }}><Plus size={13} /> Employee ID Card</Button>
-            <Button size="sm" onClick={() => setModal("cert")}><Plus size={13} /> Issue Client Certificate</Button>
+            {(certPerm.canCreate || idPerm.canCreate) && (
+              <Button variant="secondary" size="sm" onClick={() => setModal("letter")}><Plus size={13} /> Letter</Button>
+            )}
+            {idPerm.canCreate && (
+              <Button variant="secondary" size="sm" onClick={() => { setEditIdCardId(null); setIdStudioOpen(true); }}><Plus size={13} /> Employee ID Card</Button>
+            )}
+            {certPerm.canCreate && (
+              <Button size="sm" onClick={() => setModal("cert")}><Plus size={13} /> Issue Client Certificate</Button>
+            )}
           </div>
         )}
       </div>
 
       <Tabs
-        activeTab={tab}
+        activeTab={effectiveTab}
         onChange={setTab}
-        tabs={[
-          { id: "certs", label: `Client Service Certificates (${certsRes?.meta.total ?? certs.length})` },
-          { id: "id-cards", label: `Employee ID Cards (${idCardsRes?.meta.total ?? idCards.length})` },
-          { id: "letters", label: `Official Letters (${lettersRes?.meta.total ?? letters.length})` },
-          { id: "logs", label: `QR Scan Audit (${qrLogsRes?.meta.total ?? qrLogs.length})` },
-        ]}
+        tabs={visibleTabs}
       />
 
-      {tab === "certs" && (
+      {effectiveTab === "certs" && (
         <DataTable
           columns={certColumns}
           data={certs}
@@ -359,7 +370,7 @@ export function DocumentsIndex() {
         />
       )}
 
-      {tab === "id-cards" && (
+      {effectiveTab === "id-cards" && (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
           {idCards.map((c) => (
             <div key={c.id} className="card-3d p-4 space-y-2.5 text-xs">
@@ -370,23 +381,23 @@ export function DocumentsIndex() {
               <div className="flex items-center justify-between pt-2 border-t border-border">
                 <div className="flex items-center gap-1.5 flex-wrap">
                   <Button size="sm" onClick={() => setPrintIdCardId(c.id)}><Printer size={12} /> Print ID</Button>
-                  {perm.canEdit && (
+                  {idPerm.canEdit && (
                     <Button size="sm" variant="secondary" onClick={() => { setEditIdCardId(c.id); setIdStudioOpen(true); }}><Pencil size={12} /> Edit</Button>
                   )}
                   <Button size="sm" variant="secondary" onClick={() => openVerify(c.publicVerifyToken)}><ExternalLink size={12} /> Verify</Button>
                 </div>
-                {perm.canDelete && c.status === "ACTIVE" && <Button size="sm" variant="danger" onClick={() => revokeIdMut.mutate(c.id)}><Ban size={12} /> Revoke</Button>}
+                {idPerm.canDelete && c.status === "ACTIVE" && <Button size="sm" variant="danger" onClick={() => revokeIdMut.mutate(c.id)}><Ban size={12} /> Revoke</Button>}
               </div>
             </div>
           ))}
         </div>
       )}
 
-      {tab === "id-cards" && (
+      {effectiveTab === "id-cards" && (
         <PaginationBar page={idTbl.page} limit={idTbl.limit} total={idCardsRes?.meta.total ?? idCards.length} totalPages={idCardsRes?.meta.totalPages} isFetching={fetchingIds} onPageChange={idTbl.setPage} onLimitChange={idTbl.setLimit} pageSizeOptions={[6, 12, 24, 48]} />
       )}
 
-      {tab === "letters" && (
+      {effectiveTab === "letters" && (
         <div className="space-y-3">
         <div className="card-3d overflow-x-auto">
           <table className="w-full text-xs">
@@ -412,7 +423,7 @@ export function DocumentsIndex() {
         </div>
       )}
 
-      {tab === "logs" && (
+      {effectiveTab === "logs" && (
         <div className="space-y-3">
         <div className="card-3d overflow-x-auto">
           <table className="w-full text-xs">

@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import { requireAuth, requireAdminOrSuperAdmin } from "../../shared/middleware/auth";
+import { requirePermission } from "../../shared/middleware/rbac";
 import { validateBody } from "../../shared/middleware/validate";
 import * as documentsController from "./documents.controller";
 
@@ -12,9 +13,9 @@ router.get("/public/verify", documentsController.listPublicVerify);
 router.use(requireAuth);
 
 // --- Full-Time Employee ID Cards ---
-router.get("/id-cards", documentsController.listIdCards);
+router.get("/id-cards", requirePermission("ID_CARDS", "canView"), documentsController.listIdCards);
 
-router.get("/id-cards/:id", documentsController.getIdCards);
+router.get("/id-cards/:id", requirePermission("ID_CARDS", "canView"), documentsController.getIdCards);
 
 const idCardDesignSchema = z.object({
   cardOrientation: z.enum(["VERTICAL", "HORIZONTAL"]).optional(),
@@ -65,9 +66,9 @@ router.patch("/id-cards/:id", requireAdminOrSuperAdmin, validateBody(z.object({
 router.post("/id-cards/:id/revoke", requireAdminOrSuperAdmin, validateBody(z.object({ reason: z.string().min(3) })), documentsController.revokeIdCards);
 
 // --- Client Service / Product Delivery Certificates (Printable Decorated + Live QR) ---
-router.get("/certificates", documentsController.listCertificates);
+router.get("/certificates", requirePermission("CERTIFICATES", "canView"), documentsController.listCertificates);
 
-router.get("/certificates/:id", documentsController.getCertificatesById);
+router.get("/certificates/:id", requirePermission("CERTIFICATES", "canView"), documentsController.getCertificatesById);
 
 router.post("/certificates/issue", requireAdminOrSuperAdmin, validateBody(z.object({
   clientId: z.string().uuid(),
@@ -97,6 +98,6 @@ router.post("/letters", requireAdminOrSuperAdmin, validateBody(z.object({
 })), documentsController.createLetters);
 
 // --- QR Scan Logs ---
-router.get("/qr-logs", requireAdminOrSuperAdmin, documentsController.listQrLogs);
+router.get("/qr-logs", requirePermission("QR_VERIFICATION", "canView"), documentsController.listQrLogs);
 
 export default router;
