@@ -74,7 +74,7 @@ export const upsertPermissions = asyncHandler(async (req, res) => {
 });
 
 export async function fetchGroupCompanyRolesMap(companyId?: string | null) {
-  const map = new Map<string, { roleName: string | null; roleSlug: string | null; avatarUrl: string | null }>();
+  const map = new Map<string, { roleId: string | null; roleName: string | null; roleSlug: string | null; avatarUrl: string | null }>();
   if (!companyId || companyId === "dev-local-tech") return map;
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 3000);
@@ -90,12 +90,13 @@ export async function fetchGroupCompanyRolesMap(companyId?: string | null) {
         id: string;
         avatarUrl?: string | null;
         isSuperAdmin?: boolean;
-        companyRoles?: Array<{ role?: { name?: string; slug?: string } | null }>;
+        companyRoles?: Array<{ role?: { id?: string; name?: string; slug?: string } | null }>;
       }>;
     } | null;
     for (const u of json?.data ?? []) {
       const r = u.companyRoles?.[0]?.role;
       map.set(u.id, {
+        roleId: r?.id || null,
         roleName: r?.name || (u.isSuperAdmin ? "Super Admin" : null),
         roleSlug: r?.slug || (u.isSuperAdmin ? "super-admin" : null),
         avatarUrl: u.avatarUrl ?? null,
@@ -233,7 +234,7 @@ export const getUsersPermissionOverrides = asyncHandler(async (req, res) => {
     const g = groupRoleMap.get(targetUser.masterUserId);
     const effectiveRolePerms = await resolveEffectivePermissions(req.tenantDb, {
       userId: "__role_defaults_only__",
-      activeRoleId: "",
+      activeRoleId: g?.roleId || "",
       activeRoleSlug: g?.roleSlug || (targetUser.isSuperAdmin ? "super-admin" : ""),
       isSuperAdmin: targetUser.isSuperAdmin,
     });

@@ -6,6 +6,7 @@ import { AppError } from "../../shared/errors";
 import { nextDocumentNumber } from "../../shared/finance";
 import { getFinancialYear } from "../../shared/date";
 import { buildVerifyUrl, generateQrDataUrl, registerPublicQrDocument } from "../../shared/qr";
+import { isAdminOrSuperAdminUser } from "../../shared/middleware/branchScope";
 
 // --- Public Universal QR Verification Endpoint (No Login Required) ---
 export const listPublicVerify = asyncHandler(async (req, res) => {
@@ -378,8 +379,10 @@ export const listPublicVerify = asyncHandler(async (req, res) => {
 // --- Full-Time Employee ID Cards ---
 export const listIdCards = asyncHandler(async (req, res) => {
   const p = parsePagination(req, { defaultLimit: 12 });
+  const isAdmin = isAdminOrSuperAdminUser(req.user);
   const where = {
-    ...(req.query.employeeId ? { employeeId: String(req.query.employeeId) } : {}),
+    ...(!isAdmin ? { employee: { userId: req.user!.sub } } : {}),
+    ...(req.query.employeeId && isAdmin ? { employeeId: String(req.query.employeeId) } : {}),
     ...(p.search ? { OR: [{ cardNumber: { contains: p.search } }, { employee: { user: { fullName: { contains: p.search } } } }] } : {}),
   };
   const [rows, total] = await Promise.all([
@@ -404,6 +407,9 @@ export const getIdCards = asyncHandler(async (req, res) => {
     },
   });
   if (!card) throw new AppError(404, "Employee ID card not found");
+  if (!isAdminOrSuperAdminUser(req.user) && card.employee.userId !== req.user!.sub) {
+    throw new AppError(403, "You can only view your own ID card");
+  }
 
   const billingProfile = await req.tenantDb.billingDesignProfile.findFirst({
     where: { OR: [{ branchId: card.employee.branchId }, { branchId: null }] },
@@ -595,9 +601,25 @@ export const listCertificates = asyncHandler(async (req, res) => {
     : req.query.clientId
       ? String(req.query.clientId)
       : undefined;
+  const isAdmin = isAdminOrSuperAdminUser(req.user);
+  const staffCertScope =
+    !isAdmin && !req.user!.linkedClientId
+      ? {
+          AND: [
+            {
+              OR: [
+                { recipientName: req.user!.fullName },
+                { linkedProject: { is: { assignments: { some: { userId: req.user!.sub } } } } },
+                { linkedEngagement: { is: { serviceCycles: { some: { deliverables: { some: { assignedToUserId: req.user!.sub } } } } } } },
+              ],
+            },
+          ],
+        }
+      : {};
   const dateRange = buildDateRangeFilter(p);
   const where = {
     ...(clientIdFilter ? { clientId: clientIdFilter } : {}),
+    ...staffCertScope,
     ...(dateRange ? { issuedDate: dateRange } : {}),
     ...(p.search ? { OR: [{ certificateNo: { contains: p.search } }, { certificateTitle: { contains: p.search } }, { awardedForSummary: { contains: p.search } }, { recipientName: { contains: p.search } }, { client: { companyName: { contains: p.search } } }] } : {}),
   };
@@ -771,7 +793,11 @@ export const revokeCertificates = asyncHandler(async (req, res) => {
 
 export const listLetters = asyncHandler(async (req, res) => {
   const p = parsePagination(req, { defaultLimit: 15 });
-  const where = p.search ? { OR: [{ letterNo: { contains: p.search } }, { recipientName: { contains: p.search } }, { subject: { contains: p.search } }] } : {};
+  const isAdmin = isAdminOrSuperAdminUser(req.user);
+  const where = {
+    ...(!isAdmin ? { OR: [{ recipientId: req.user!.sub }, { recipientName: req.user!.fullName }] } : {}),
+    ...(p.search ? { OR: [{ letterNo: { contains: p.search } }, { recipientName: { contains: p.search } }, { subject: { contains: p.search } }] } : {}),
+  };
   const [rows, total] = await Promise.all([
     req.tenantDb.officialLetter.findMany({ where, orderBy: { issuedDate: "desc" }, skip: p.skip, take: p.take }),
     req.tenantDb.officialLetter.count({ where }),

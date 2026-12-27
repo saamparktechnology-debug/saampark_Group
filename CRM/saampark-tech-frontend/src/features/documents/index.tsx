@@ -21,7 +21,7 @@ import { Input } from "@/common/components/ui/input";
 import { Textarea } from "@/common/components/ui/textarea";
 import { Label } from "@/common/components/ui/label";
 import { useConfirm } from "@/common/hooks/useConfirm";
-import { useTenantStore } from "@/store/useTenantStore";
+import { useModulePermission, useTenantStore } from "@/store/useTenantStore";
 import { useBillableSources } from "@/features/invoices/hooks/useInvoices";
 import dynamic from "next/dynamic";
 
@@ -60,6 +60,7 @@ interface ClientCertRow {
 export function DocumentsIndex() {
   const qc = useQueryClient();
   const confirm = useConfirm();
+  const perm = useModulePermission("DOCUMENTS");
   const activeBranchId = useTenantStore((s) => s.activeBranchId);
   const [tab, setTab] = useState("certs");
   const [printCertId, setPrintCertId] = useState<string | null>(null);
@@ -292,7 +293,7 @@ export function DocumentsIndex() {
                   toast.success("Website HTML badge copied!");
                 },
               },
-              ...(row.original.status === "ACTIVE"
+              ...(perm.canDelete && row.original.status === "ACTIVE"
                 ? [
                     {
                       label: "Revoke",
@@ -314,7 +315,7 @@ export function DocumentsIndex() {
         ),
       },
     ],
-    [confirm, revokeCertMut]
+    [confirm, revokeCertMut, perm.canDelete]
   );
 
   return (
@@ -328,11 +329,13 @@ export function DocumentsIndex() {
             Issue decorated, printable QR-verified certificates for client-purchased products &amp; services, Full-Time ID cards, and official letters.
           </p>
         </div>
-        <div className="flex flex-wrap gap-1.5">
-          <Button variant="secondary" size="sm" onClick={() => setModal("letter")}><Plus size={13} /> Letter</Button>
-          <Button variant="secondary" size="sm" onClick={() => { setEditIdCardId(null); setIdStudioOpen(true); }}><Plus size={13} /> Employee ID Card</Button>
-          <Button size="sm" onClick={() => setModal("cert")}><Plus size={13} /> Issue Client Certificate</Button>
-        </div>
+        {perm.canCreate && (
+          <div className="flex flex-wrap gap-1.5">
+            <Button variant="secondary" size="sm" onClick={() => setModal("letter")}><Plus size={13} /> Letter</Button>
+            <Button variant="secondary" size="sm" onClick={() => { setEditIdCardId(null); setIdStudioOpen(true); }}><Plus size={13} /> Employee ID Card</Button>
+            <Button size="sm" onClick={() => setModal("cert")}><Plus size={13} /> Issue Client Certificate</Button>
+          </div>
+        )}
       </div>
 
       <Tabs
@@ -367,10 +370,12 @@ export function DocumentsIndex() {
               <div className="flex items-center justify-between pt-2 border-t border-border">
                 <div className="flex items-center gap-1.5 flex-wrap">
                   <Button size="sm" onClick={() => setPrintIdCardId(c.id)}><Printer size={12} /> Print ID</Button>
-                  <Button size="sm" variant="secondary" onClick={() => { setEditIdCardId(c.id); setIdStudioOpen(true); }}><Pencil size={12} /> Edit</Button>
+                  {perm.canEdit && (
+                    <Button size="sm" variant="secondary" onClick={() => { setEditIdCardId(c.id); setIdStudioOpen(true); }}><Pencil size={12} /> Edit</Button>
+                  )}
                   <Button size="sm" variant="secondary" onClick={() => openVerify(c.publicVerifyToken)}><ExternalLink size={12} /> Verify</Button>
                 </div>
-                {c.status === "ACTIVE" && <Button size="sm" variant="danger" onClick={() => revokeIdMut.mutate(c.id)}><Ban size={12} /> Revoke</Button>}
+                {perm.canDelete && c.status === "ACTIVE" && <Button size="sm" variant="danger" onClick={() => revokeIdMut.mutate(c.id)}><Ban size={12} /> Revoke</Button>}
               </div>
             </div>
           ))}
