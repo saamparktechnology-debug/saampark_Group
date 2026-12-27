@@ -33,7 +33,6 @@ export const resetPasswordOtp = asyncHandler(async (req: Request, res: Response)
 
 export const internalResetPassword = asyncHandler(async (req: Request, res: Response) => {
   const bcrypt = await import("bcryptjs");
-  const { prisma } = await import("../../shared/prisma");
   const cleanEmail = String(req.body.email).toLowerCase().trim();
   const existing = await prisma.user.findUnique({ where: { email: cleanEmail }, select: { id: true } });
   if (!existing) {
