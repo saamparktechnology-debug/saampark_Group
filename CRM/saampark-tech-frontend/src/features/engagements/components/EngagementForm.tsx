@@ -74,6 +74,7 @@ export function EngagementForm({
   const [assignedTeamId, setAssignedTeamId] = useState("");
   const [commUserId, setCommUserId] = useState("");
   const [commRate, setCommRate] = useState(5);
+  const [assignedCommRates, setAssignedCommRates] = useState<Record<string, number>>({});
   const [commitments, setCommitments] = useState<CommitmentDraft[]>([]);
   const [isDmMode, setIsDmMode] = useState(defaultTrack === "digital-marketing");
   const [selectedDmPkgId, setSelectedDmPkgId] = useState("");
@@ -219,9 +220,18 @@ export function EngagementForm({
               },
             }
           : {}),
-        commissions: commUserId
-          ? [{ userId: commUserId, roleLabel: "Marketing Monitor", payoutType: "PERCENTAGE", rateValue: commRate }]
-          : undefined,
+        commissions: (() => {
+          const map = new Map<string, { userId: string; roleLabel: string; payoutType: "PERCENTAGE"; rateValue: number }>();
+          for (const [uid, rate] of Object.entries(assignedCommRates)) {
+            if (uid && Number(rate) > 0) {
+              map.set(uid, { userId: uid, roleLabel: "Deliverable / Retainer Assignee", payoutType: "PERCENTAGE", rateValue: Number(rate) });
+            }
+          }
+          if (commUserId && Number(commRate) > 0) {
+            map.set(commUserId, { userId: commUserId, roleLabel: "Marketing Monitor", payoutType: "PERCENTAGE", rateValue: Number(commRate) });
+          }
+          return map.size > 0 ? Array.from(map.values()) : undefined;
+        })(),
       });
       toast.success("Subscription & monthly deliverable commitments created!");
       setCommitments([]);
@@ -497,8 +507,45 @@ export function EngagementForm({
         )}
 
         <SectionHeading title="4. Recurring Cycle Commission (Principal Ex-GST)" />
+        {(() => {
+          const assignedIds = Array.from(
+            new Set([
+              ...(assignedUserId ? [assignedUserId] : []),
+              ...commitments.map((c) => c.assignedToUserId).filter((x): x is string => Boolean(x)),
+            ])
+          );
+          if (assignedIds.length === 0) return null;
+          return (
+            <div className="rounded-xl border border-border/70 bg-muted/20 p-3 space-y-2 mb-3">
+              <p className="text-[11px] font-bold text-muted-foreground">
+                Assigned Deliverable / Default Staff — enter Commission % (Ex-GST) if commission-based, or keep 0% for salaried staff:
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {assignedIds.map((uid) => {
+                  const uLabel = userOptions.find((o) => o.value === uid)?.label || "Assigned Staff";
+                  return (
+                    <div key={uid} className="flex items-center justify-between gap-2 rounded-lg border border-border/60 bg-background px-2.5 py-1.5">
+                      <span className="text-xs font-semibold truncate">{uLabel}</span>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <Input
+                          type="number"
+                          min={0}
+                          step="0.5"
+                          className="w-20 h-7 text-xs text-right"
+                          value={assignedCommRates[uid] ?? 0}
+                          onChange={(e) => setAssignedCommRates((prev) => ({ ...prev, [uid]: Number(e.target.value) }))}
+                        />
+                        <span className="text-xs font-bold text-muted-foreground">%</span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })()}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div><Label>Commission Earner (Team Member)</Label><SearchableSelect options={userOptions} value={commUserId} onChange={setCommUserId} placeholder="Select earner for commission..." /></div>
+          <div><Label>Additional Commission Earner (Optional)</Label><SearchableSelect options={userOptions} value={commUserId} onChange={setCommUserId} placeholder="Select earner for commission..." /></div>
           <div><Label>Commission % (Principal Ex-GST)</Label><Input type="number" step="0.5" value={commRate} onChange={(e) => setCommRate(Number(e.target.value))} /></div>
         </div>
       </div>
