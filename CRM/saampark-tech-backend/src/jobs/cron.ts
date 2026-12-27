@@ -5,7 +5,7 @@ import { EmailPurpose, EngagementStatus } from "@prisma/client";
 import { env } from "../config/env";
 import { getAllActivePools, warmupActiveTenantPools } from "../core/tenant-manager/poolManager";
 import { processDueReminders } from "../core/reminders/reminder.service";
-import { startOfDayUtc } from "../shared/date";
+import { startOfDayIst } from "../shared/date";
 import { dispatchMultiChannelMessage } from "../shared/comms";
 
 async function cleanupExpiredTicketFiles(db: ReturnType<typeof getAllActivePools>[number]["prisma"]) {
@@ -166,7 +166,7 @@ export function startCronJobs() {
     await warmupActiveTenantPools();
     const pools = getAllActivePools();
     const now = new Date();
-    const today = startOfDayUtc(now);
+    const today = startOfDayIst(now);
 
     for (const pool of pools) {
       const db = pool.prisma;
@@ -179,6 +179,30 @@ export function startCronJobs() {
           data: { isLocked: true, lockedReason: "Overdue: Follow-up date exceeded without updates. Request Admin unlock permission.", lockedAt: now },
         });
 
+        await db.quotation.updateMany({
+          where: { deletedAt: null, status: { in: ["DRAFT", "SENT", "REVISED"] }, validUntil: { lt: today } },
+          data: { status: "EXPIRED" },
+        });
+
+        await db.serviceEngagement.updateMany({
+          where: { deletedAt: null, status: "PENDING_START", serviceStartDate: { lte: now } },
+          data: { status: "ACTIVE" },
+        });
+      } catch (err) {
+        console.error(`[CRON ERROR] ${pool.info.code}:`, err);
+      }
+    }
+  });
+
+  // Daily 09:00 AM IST (03:30 UTC) — Once-daily reminders, overdue notices, auto-stop & birthday wishes
+  cron.schedule("30 3 * * *", async () => {
+    await warmupActiveTenantPools();
+    const pools = getAllActivePools();
+    const now = new Date();
+    const today = startOfDayIst(now);
+    for (const pool of pools) {
+      const db = pool.prisma;
+      try {
         const newlyOverdueInvoices = await db.invoice.findMany({
           where: { deletedAt: null, status: { in: ["UNPAID", "PARTIALLY_PAID"] }, balanceDue: { gt: 0 }, dueDate: { lt: today } },
           include: { client: { select: { companyName: true, primaryContact: true, email: true, phone: true, whatsappPhone: true } } },
@@ -212,20 +236,10 @@ export function startCronJobs() {
         }
 
         await autoStopOverdueServicesAndNotify(db, today);
-
-        await db.quotation.updateMany({
-          where: { deletedAt: null, status: { in: ["DRAFT", "SENT", "REVISED"] }, validUntil: { lt: today } },
-          data: { status: "EXPIRED" },
-        });
-
-        await db.serviceEngagement.updateMany({
-          where: { deletedAt: null, status: "PENDING_START", serviceStartDate: { lte: now } },
-          data: { status: "ACTIVE" },
-        });
-
         await processDueReminders(db);
+        await sendClientBirthdayWishes(db);
       } catch (err) {
-        console.error(`[CRON ERROR] ${pool.info.code}:`, err);
+        console.error(`[CRON DAILY REMINDER ERROR] ${pool.info.code}:`, err);
       }
     }
   });
@@ -246,17 +260,7 @@ export function startCronJobs() {
     }
   });
 
-  cron.schedule("30 3 * * *", async () => {
-    await warmupActiveTenantPools();
-    const pools = getAllActivePools();
-    for (const pool of pools) {
-      try {
-        await sendClientBirthdayWishes(pool.prisma);
-      } catch (err) {
-        console.error(`[CRON BIRTHDAY ERROR] ${pool.info.code}:`, err);
-      }
-    }
-  });
+
 
   console.log("[CRON] Scheduled tenant warmup, overdue locks, 60-day ticket file cleanup, birthday wishes & reminder dispatcher.");
 }

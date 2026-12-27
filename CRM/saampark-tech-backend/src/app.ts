@@ -10,6 +10,7 @@ import { notFoundHandler, errorHandler } from "./shared/middleware/errorHandler"
 
 // Core routes
 import ssoRoutes from "./core/sso-session/sso.routes";
+import { whatsappOtpWebhook } from "./core/sso-session/sso.controller";
 import orgRoutes from "./core/organization/org.routes";
 import rbacRoutes from "./core/rbac/rbac.routes";
 import approvalRoutes from "./core/approvals/approval.routes";
@@ -54,6 +55,8 @@ app.use("/uploads", express.static(path.resolve(process.cwd(), env.UPLOAD_ROOT))
 app.get("/health", (_req, res) => {
   return sendSuccess(res, { service: "saampark-erp-backend", status: "OK", time: new Date().toISOString() });
 });
+
+app.post("/api/webhooks/whatsapp-otp", whatsappOtpWebhook);
 
 // Dynamically resolve isolated tenant MySQL database pool by domain / X-Tenant-Domain header
 app.use(tenantResolver);

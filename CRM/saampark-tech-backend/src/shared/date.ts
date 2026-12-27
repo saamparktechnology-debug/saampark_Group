@@ -38,7 +38,19 @@ export function startOfDayUtc(date = new Date()): Date {
   return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
 }
 
+const IST_OFFSET_MS = (5 * 60 + 30) * 60 * 1000;
+
+export function startOfDayIst(date = new Date()): Date {
+  const ist = new Date(date.getTime() + IST_OFFSET_MS);
+  return new Date(Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth(), ist.getUTCDate()));
+}
+
 export function daysBetweenUtc(a: Date, b: Date): number {
   const ms = startOfDayUtc(b).getTime() - startOfDayUtc(a).getTime();
+  return Math.round(ms / (24 * 60 * 60 * 1000));
+}
+
+export function daysBetweenIstToTarget(now: Date, targetDate: Date): number {
+  const ms = startOfDayUtc(targetDate).getTime() - startOfDayIst(now).getTime();
   return Math.round(ms / (24 * 60 * 60 * 1000));
 }

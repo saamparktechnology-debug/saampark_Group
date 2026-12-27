@@ -1,7 +1,7 @@
 import { EmailPurpose, PrismaClient, ReminderChannel, ReminderStatus, ReminderTriggerKind, ReminderType } from "@prisma/client";
 import { dispatchTenantEmail } from "../../shared/mailer";
 import { dispatchMultiChannelMessage } from "../../shared/comms";
-import { daysBetweenUtc } from "../../shared/date";
+import { daysBetweenIstToTarget } from "../../shared/date";
 import { sendWhatsappPanelMessage, syncWhatsappContactWithTags } from "../whatsapp/whatsappPanelSync.service";
 
 export async function upsertReminderTracker(
@@ -438,8 +438,6 @@ function buildDueReminderCopy(
     `• *Ref:* ${refLabel}`,
     `• *Amount:* ₹${amountStr}`,
     `• *Due Date:* ${dueStr}`,
-    `────────────────────`,
-    `_Saampark Technology & Research Pvt. Ltd._`,
   ].join("\n");
   return { subject, html, waText };
 }
@@ -455,7 +453,7 @@ export async function processDueReminders(db: PrismaClient) {
 
   let dispatched = 0;
   for (const t of trackers) {
-    const daysLeft = daysBetweenUtc(now, t.targetDate);
+    const daysLeft = daysBetweenIstToTarget(now, t.targetDate);
     const offsets = Array.isArray(t.scheduleOffsetsJson) ? (t.scheduleOffsetsJson as number[]) : [3, 2, 1, 0];
 
     let scheduleKey: string | null = null;
@@ -652,20 +650,37 @@ export async function processDueReminders(db: PrismaClient) {
         // Also send WhatsApp alert directly to client if WABA configured
         const waPhone = eng.client.whatsappPhone || eng.client.phone;
         if (waPhone) {
-          await dispatchMultiChannelMessage(db, {
-            branchId: eng.branchId,
-            subBranchId: eng.subBranchId,
-            purpose: EmailPurpose.DEFAULT,
-            toEmail: null,
-            toPhone: waPhone,
-            recipientName: eng.client.primaryContact || eng.client.companyName,
-            subject: customSubject,
-            htmlBody: customHtml,
-            textBody: `${isFree ? "Complimentary Offer Expiring" : "Renewal Alert"}: ${offerTitle}${domainName ? ` (${domainName})` : ""} expires on ${expDateStr}.${renewPrice > 0 ? ` Renewal rate: Rs.${renewPrice.toLocaleString("en-IN")}.` : ""} Reply to renew before expiry.`,
-            templateCode: "REMINDER_DOMAIN_SERVER_RENEWAL",
-            entityType: "ServiceEngagement",
-            entityId: eng.id,
+          const alreadyWa = await db.reminderDispatchLog.findFirst({
+            where: { reminderTrackerId: t.id, scheduleKey, channel: ReminderChannel.WHATSAPP },
           });
+          if (!alreadyWa) {
+            await dispatchMultiChannelMessage(db, {
+              branchId: eng.branchId,
+              subBranchId: eng.subBranchId,
+              purpose: EmailPurpose.DEFAULT,
+              toEmail: null,
+              toPhone: waPhone,
+              recipientName: eng.client.primaryContact || eng.client.companyName,
+              subject: customSubject,
+              htmlBody: customHtml,
+              textBody: `${isFree ? "Complimentary Offer Expiring" : "Renewal Alert"}: ${offerTitle}${domainName ? ` (${domainName})` : ""} expires on ${expDateStr}.${renewPrice > 0 ? ` Renewal rate: Rs.${renewPrice.toLocaleString("en-IN")}.` : ""} Reply to renew before expiry.`,
+              templateCode: "REMINDER_DOMAIN_SERVER_RENEWAL",
+              entityType: "ServiceEngagement",
+              entityId: eng.id,
+            });
+            await db.reminderDispatchLog.create({
+              data: {
+                reminderTrackerId: t.id,
+                attemptNumber: t.totalSentCount + t.failedCount + 1,
+                scheduleKey,
+                triggerKind,
+                channel: ReminderChannel.WHATSAPP,
+                recipientAddress: waPhone,
+                subjectOrPreview: customSubject,
+                deliveryStatus: "SENT",
+              },
+            });
+          }
         }
       }
     } else if (t.reminderType === "SUBSCRIPTION_RENEWAL" && t.entityType === "ServiceEngagement") {
