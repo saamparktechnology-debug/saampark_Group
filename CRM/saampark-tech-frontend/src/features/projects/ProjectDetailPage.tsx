@@ -358,7 +358,7 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
         tabs={[
           { id: "overview", label: "Overview" },
           { id: "invoices", label: `Invoices (${invoices.length})` },
-          ...(quotations.length > 0 ? [{ id: "quotations", label: `Quotations (${quotations.length})` }] : []),
+          { id: "quotations", label: `Quotations (${quotations.length})` },
           { id: "tasks-list", label: `Tasks List (${tasks.length})` },
           { id: "tasks-kanban", label: "Tasks Kanban" },
           { id: "milestones", label: `Milestones (${doneMilestones}/${milestones.length})` },
@@ -429,7 +429,7 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
         </div>
       )}
 
-      {projTab === "quotations" && quotations.length > 0 && (
+      {projTab === "quotations" && (
         <div className="card-3d overflow-x-auto">
           <table className="w-full text-xs">
             <thead className="bg-muted border-b border-border">
@@ -443,7 +443,13 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
               </tr>
             </thead>
             <tbody className="divide-y divide-border/70">
-              {quotations.map((q) => (
+              {quotations.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="p-6 text-center text-muted-foreground">
+                    No quotations created for this project yet.
+                  </td>
+                </tr>
+              ) : quotations.map((q) => (
                 <tr key={q.id}>
                   <td className="p-2.5 font-mono font-bold text-primary">{q.quotationNo}</td>
                   <td className="p-2.5">
