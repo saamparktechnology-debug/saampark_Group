@@ -121,7 +121,9 @@ export const listDashboardSummary = asyncHandler(async (req, res) => {
   const branchFilter = isClient ? {} : await buildBranchScopeWhere(req);
   const branchOnlyFilter = isClient ? {} : await buildBranchOnlyWhere(req);
   const staffAssignProjectFilter = !isClient && !isAdmin ? { assignments: { some: { userId } } } : {};
-  const staffAssignUserFilter = !isClient && !isAdmin ? { assignedToUserId: userId } : {};
+  const staffAssignToIdFilter = !isClient && !isAdmin ? { assignedToId: userId } : {};
+  const staffAssignLeadFilter = !isClient && !isAdmin ? { OR: [{ assignedToId: userId }, { ownerId: userId }, { telecallerId: userId }] } : {};
+  const staffAssignUserIdFilter = !isClient && !isAdmin ? { assignedToUserId: userId } : {};
 
   const now = new Date();
   const todayUtc = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
@@ -148,7 +150,7 @@ export const listDashboardSummary = asyncHandler(async (req, res) => {
   ] = await Promise.all([
     isAdmin ? req.tenantDb.branch.count({ where: { isActive: true } }) : 0,
     isAdmin || dashboardMode === "ACCOUNTS" ? req.tenantDb.client.count({ where: { deletedAt: null, ...branchFilter } }) : isClient ? 1 : 0,
-    isClient ? [] : req.tenantDb.lead.groupBy({ by: ["status"], where: { deletedAt: null, ...branchFilter, ...staffAssignUserFilter }, _count: { _all: true } }),
+    isClient ? [] : req.tenantDb.lead.groupBy({ by: ["status"], where: { deletedAt: null, ...branchFilter, ...staffAssignLeadFilter }, _count: { _all: true } }),
     req.tenantDb.project.findMany({
       where: { deletedAt: null, ...clientFilter, ...branchFilter, ...staffAssignProjectFilter },
       select: { id: true, projectCode: true, title: true, status: true, progressPercent: true, deadlineDate: true },
@@ -157,7 +159,7 @@ export const listDashboardSummary = asyncHandler(async (req, res) => {
     isClient
       ? []
       : req.tenantDb.task.findMany({
-          where: { ...branchOnlyFilter, ...staffAssignUserFilter },
+          where: { ...branchOnlyFilter, ...staffAssignToIdFilter },
           select: { status: true },
         }),
     isAdmin || isClient || dashboardMode === "ACCOUNTS"
@@ -188,8 +190,8 @@ export const listDashboardSummary = asyncHandler(async (req, res) => {
       : { _sum: { amount: 0 } },
     isAdmin || dashboardMode === "HR" || dashboardMode === "ACCOUNTS" ? req.tenantDb.approvalRequest.count({ where: { status: "PENDING" } }) : 0,
     req.tenantDb.reminderTracker.count({ where: { status: "ACTIVE", ...(!isAdmin ? { ownerUserId: userId } : branchFilter) } }),
-    req.tenantDb.supportTicket.count({ where: { status: { in: ["OPEN", "IN_PROGRESS", "WAITING_CLIENT"] }, ...clientFilter, ...branchOnlyFilter, ...staffAssignUserFilter } }),
-    req.tenantDb.legalComplianceRecord.count({ where: { deletedAt: null, status: { in: ["ACTIVE", "DUE_SOON", "DOCS_PENDING", "OVERDUE"] }, ...clientFilter, ...branchFilter, ...staffAssignUserFilter } }),
+    req.tenantDb.supportTicket.count({ where: { status: { in: ["OPEN", "IN_PROGRESS", "WAITING_CLIENT"] }, ...clientFilter, ...branchOnlyFilter, ...staffAssignToIdFilter } }),
+    req.tenantDb.legalComplianceRecord.count({ where: { deletedAt: null, status: { in: ["ACTIVE", "DUE_SOON", "DOCS_PENDING", "OVERDUE"] }, ...clientFilter, ...branchFilter, ...staffAssignUserIdFilter } }),
   ]);
 
   const [
@@ -219,7 +221,7 @@ export const listDashboardSummary = asyncHandler(async (req, res) => {
     isClient
       ? []
       : req.tenantDb.task.findMany({
-          where: { ...branchOnlyFilter, ...staffAssignUserFilter, status: { not: "DONE" } },
+          where: { ...branchOnlyFilter, ...staffAssignToIdFilter, status: { not: "DONE" } },
           include: {
             project: { select: { id: true, projectCode: true, title: true } },
             assignedTo: { select: { id: true, fullName: true, avatarUrl: true } },
@@ -230,7 +232,7 @@ export const listDashboardSummary = asyncHandler(async (req, res) => {
     isClient
       ? []
       : req.tenantDb.lead.findMany({
-          where: { deletedAt: null, ...branchFilter, ...staffAssignUserFilter, status: { notIn: ["WON", "LOST"] }, reminderDate: { not: null } },
+          where: { deletedAt: null, ...branchFilter, ...staffAssignLeadFilter, status: { notIn: ["WON", "LOST"] }, reminderDate: { not: null } },
           select: {
             id: true, leadCode: true, businessName: true, primaryContact: true, phone: true,
             status: true, reminderDate: true, reminderTime: true, isLocked: true,
@@ -259,7 +261,7 @@ export const listDashboardSummary = asyncHandler(async (req, res) => {
       take: 6,
     }),
     req.tenantDb.supportTicket.findMany({
-      where: { status: { in: ["OPEN", "IN_PROGRESS", "WAITING_CLIENT"] }, ...clientFilter, ...branchOnlyFilter, ...staffAssignUserFilter },
+      where: { status: { in: ["OPEN", "IN_PROGRESS", "WAITING_CLIENT"] }, ...clientFilter, ...branchOnlyFilter, ...staffAssignToIdFilter },
       select: {
         id: true, ticketNo: true, subject: true, priority: true, status: true, createdAt: true,
         client: { select: { companyName: true } },

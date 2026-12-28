@@ -44,7 +44,16 @@ export function DashboardIndex() {
   const { user, activeRole, company, activeBranchId, activeSubBranchId, activeFinancialYear } = useTenantStore();
   const isClientPortal = Boolean(user?.linkedClientId);
   const isAdmin = !isClientPortal && (Boolean(user?.isSuperAdmin) || ["super-admin", "admin", "branch-admin"].includes(String(activeRole?.slug || "").toLowerCase()));
-  const { data, isLoading } = useDashboardSummary(activeBranchId, activeSubBranchId, activeFinancialYear, user?.id);
+  const { data, isLoading, isError, error, refetch } = useDashboardSummary(activeBranchId, activeSubBranchId, activeFinancialYear, user?.id);
+
+  if (isError) {
+    return (
+      <div className="surface-card p-6 text-center space-y-3 text-xs">
+        <p className="font-bold text-rose-600">{error instanceof Error ? error.message : "Failed to load dashboard"}</p>
+        <Button size="sm" onClick={() => refetch()}>Retry</Button>
+      </div>
+    );
+  }
 
   if (isLoading || !data) {
     return <DashboardSkeleton />;
