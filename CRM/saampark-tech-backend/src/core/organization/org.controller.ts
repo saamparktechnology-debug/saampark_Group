@@ -245,7 +245,7 @@ export const listDashboardSummary = asyncHandler(async (req, res) => {
         ...clientFilter,
         ...branchFilter,
         ...(!isAdmin && !isClient
-          ? { OR: [{ assignments: { some: { userId } } }, { deliverables: { some: { assignedToUserId: userId } } }] }
+          ? { deliverables: { some: { assignedToUserId: userId } } }
           : {}),
         serviceEndDate: { lte: new Date(Date.now() + 60 * 86400000) },
       },
@@ -306,7 +306,7 @@ export const listDashboardSummary = asyncHandler(async (req, res) => {
             status: "ACTIVE",
             ...clientFilter,
             ...(!isAdmin && !isClient
-              ? { OR: [{ assignedToUserId: userId }, { assignments: { some: { userId } } }, { deliverables: { some: { assignedToUserId: userId } } }] }
+              ? { deliverables: { some: { assignedToUserId: userId } } }
               : {}),
           },
           select: {
