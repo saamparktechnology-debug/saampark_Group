@@ -200,13 +200,6 @@ export const listDashboardSummary = asyncHandler(async (req, res) => {
     expiringOffers,
     openTicketsList,
     attendanceTodayRows,
-    allExpensesForTrend,
-    allInvoicesForTrend,
-    myEarningsRows,
-    myMonthAttendanceRows,
-    myEngagementsList,
-    myDeliverablesRows,
-    pendingKycCount,
   ] = await Promise.all([
     isAdmin || dashboardMode === "HR"
       ? req.tenantDb.employeeProfile.findMany({
@@ -253,7 +246,7 @@ export const listDashboardSummary = asyncHandler(async (req, res) => {
         ...clientFilter,
         ...branchFilter,
         ...(!isAdmin && !isClient
-          ? { deliverables: { some: { assignedToUserId: userId } } }
+          ? { cycles: { some: { deliverables: { some: { assignedToUserId: userId } } } } }
           : {}),
         serviceEndDate: { lte: new Date(Date.now() + 60 * 86400000) },
       },
@@ -281,6 +274,17 @@ export const listDashboardSummary = asyncHandler(async (req, res) => {
           select: { status: true },
         })
       : [],
+  ]);
+
+  const [
+    allExpensesForTrend,
+    allInvoicesForTrend,
+    myEarningsRows,
+    myMonthAttendanceRows,
+    myEngagementsList,
+    myDeliverablesRows,
+    pendingKycCount,
+  ] = await Promise.all([
     isAdmin
       ? req.tenantDb.expense.findMany({
           where: { deletedAt: null, approvalStatus: "APPROVED", ...branchFilter, expenseDate: { gte: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 5, 1)) } },
@@ -314,7 +318,7 @@ export const listDashboardSummary = asyncHandler(async (req, res) => {
             status: "ACTIVE",
             ...clientFilter,
             ...(!isAdmin && !isClient
-              ? { deliverables: { some: { assignedToUserId: userId } } }
+              ? { cycles: { some: { deliverables: { some: { assignedToUserId: userId } } } } }
               : {}),
           },
           select: {
@@ -330,14 +334,14 @@ export const listDashboardSummary = asyncHandler(async (req, res) => {
         })
       : [],
     dashboardMode === "DM"
-      ? req.tenantDb.engagementDeliverable.findMany({
+      ? req.tenantDb.cycleDeliverable.findMany({
           where: { assignedToUserId: userId },
           select: {
             id: true,
-            targetQuantity: true,
-            completedQuantity: true,
-            deliverableTask: { select: { name: true } },
-            engagement: { select: { id: true, engagementCode: true, client: { select: { companyName: true } } } },
+            title: true,
+            targetCount: true,
+            completedCount: true,
+            cycle: { select: { engagement: { select: { id: true, engagementCode: true, client: { select: { companyName: true } } } } } },
           },
           take: 8,
         })
@@ -429,12 +433,12 @@ export const listDashboardSummary = asyncHandler(async (req, res) => {
     myEngagements: myEngagementsList,
     myDeliverables: myDeliverablesRows.map((d) => ({
       id: d.id,
-      name: d.deliverableTask?.name || "Deliverable",
-      target: d.targetQuantity,
-      completed: d.completedQuantity,
-      engagementId: d.engagement.id,
-      engagementCode: d.engagement.engagementCode,
-      clientName: d.engagement.client?.companyName || "Client",
+      name: d.title || "Deliverable",
+      target: d.targetCount,
+      completed: d.completedCount,
+      engagementId: d.cycle.engagement.id,
+      engagementCode: d.cycle.engagement.engagementCode,
+      clientName: d.cycle.engagement.client?.companyName || "Client",
     })),
     pendingKycCount,
     personalSummary,
