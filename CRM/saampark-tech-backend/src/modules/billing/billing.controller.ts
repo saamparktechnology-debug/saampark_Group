@@ -1066,9 +1066,11 @@ export const createInvoices = asyncHandler(async (req, res) => {
 
   // Pre-generate document numbers outside interactive transaction lock if auto-provisioning
   const fy = getFinancialYear();
+  const explicitLegalSource = b.sourceType === InvoiceSourceType.LEGAL_SERVICE && !b.legalRecordId;
+  const effectiveLegalLines = legalLines.length > 0 ? legalLines : explicitLegalSource ? computedItems : [];
   const shouldAutoProject = Boolean(b.autoProvisionDelivery && !b.projectId && projectLines.length > 0);
   const shouldAutoEngagement = Boolean(b.autoProvisionDelivery && !b.engagementId && dmLines.length > 0);
-  const shouldAutoLegal = Boolean(b.autoProvisionDelivery && !b.legalRecordId && legalLines.length > 0);
+  const shouldAutoLegal = Boolean(!b.legalRecordId && effectiveLegalLines.length > 0 && (b.autoProvisionDelivery || explicitLegalSource));
 
   const [autoProjectCode, autoEngagementCode, autoLegalCode, fallbackDmService, fallbackLegalCat] = await Promise.all([
     shouldAutoProject ? nextDocumentNumber(req.tenantDb, { docType: "PROJECT", prefix: "PRJ", financialYear: fy, branchId: b.branchId }) : Promise.resolve(null),
@@ -1288,8 +1290,20 @@ export const createInvoices = asyncHandler(async (req, res) => {
     }
 
     // 3. Auto-create Client Legal & Compliance Record
-    if (shouldAutoLegal && autoLegalCode && fallbackLegalCat) {
-      const firstLegal = legalLines[0];
+    if (shouldAutoLegal && autoLegalCode) {
+      const legalCategory =
+        fallbackLegalCat ||
+        (await tx.legalDocCategory.upsert({
+          where: { code: "LGL-CUSTOM" },
+          update: {},
+          create: {
+            code: "LGL-CUSTOM",
+            name: "Custom",
+            defaultReminderOffsetsJson: [30, 15, 7, 1, 0],
+            defaultRequiredDocsJson: ["ID Proof", "Address Proof", "Application Form"],
+          },
+        }));
+      const firstLegal = effectiveLegalLines[0];
       const nextYear = new Date();
       nextYear.setFullYear(nextYear.getFullYear() + 1);
       const legal = await tx.legalComplianceRecord.create({
@@ -1298,7 +1312,7 @@ export const createInvoices = asyncHandler(async (req, res) => {
           clientId: b.clientId,
           branchId: b.branchId,
           subBranchId: b.subBranchId ?? null,
-          categoryId: fallbackLegalCat.id,
+          categoryId: legalCategory.id,
           serviceId: firstLegal.serviceId ?? null,
           title: firstLegal.description.slice(0, 180),
           dueOrExpiryDate: nextYear,
