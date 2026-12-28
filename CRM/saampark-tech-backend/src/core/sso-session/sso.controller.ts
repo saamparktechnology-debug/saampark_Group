@@ -608,64 +608,67 @@ export const whatsappOtpWebhook = asyncHandler(async (req, res) => {
     return sendSuccess(res, { ignored: true }, "Event ignored");
   }
   const msgText = String(data?.text || "").trim().toUpperCase();
-  if (msgText !== "OTP") {
+  if (msgText !== "OTP" && msgText !== "GET OTP") {
     return sendSuccess(res, { ignored: true }, "Not an OTP trigger");
   }
 
-  let phone = data?.phone ? String(data.phone) : "";
-  let contactName = "";
-  if (!phone && data?.contact_id) {
-    const supaUrl = (process.env.WHATSAPP_SUPABASE_URL || "").replace(/\/+$/, "");
-    const supaKey = process.env.WHATSAPP_SUPABASE_SERVICE_KEY || "";
-    if (supaUrl && supaKey) {
-      const resp = await fetch(
-        `${supaUrl}/rest/v1/contacts?id=eq.${encodeURIComponent(data.contact_id)}&select=phone,name&limit=1`,
-        { headers: { apikey: supaKey, Authorization: `Bearer ${supaKey}` } }
-      );
-      if (resp.ok) {
-        const rows = (await resp.json().catch(() => [])) as Array<{ phone?: string; name?: string }>;
-        phone = rows[0]?.phone || "";
-        contactName = rows[0]?.name || "";
+  // Respond immediately (<50ms) so whatsapp-panel's 5s webhook delivery timeout never trips
+  sendSuccess(res, { accepted: true }, "OTP webhook accepted");
+
+  void (async () => {
+    let phone = data?.phone ? String(data.phone) : "";
+    let contactName = "";
+    if (!phone && data?.contact_id) {
+      const supaUrl = (process.env.WHATSAPP_SUPABASE_URL || "").replace(/\/+$/, "");
+      const supaKey = process.env.WHATSAPP_SUPABASE_SERVICE_KEY || "";
+      if (supaUrl && supaKey) {
+        const resp = await fetch(
+          `${supaUrl}/rest/v1/contacts?id=eq.${encodeURIComponent(data.contact_id)}&select=phone,name&limit=1`,
+          { headers: { apikey: supaKey, Authorization: `Bearer ${supaKey}` } }
+        );
+        if (resp.ok) {
+          const rows = (await resp.json().catch(() => [])) as Array<{ phone?: string; name?: string }>;
+          phone = rows[0]?.phone || "";
+          contactName = rows[0]?.name || "";
+        }
       }
     }
-  }
 
-  const last10 = phone.replace(/\D/g, "").slice(-10);
-  if (last10.length < 10) {
-    return sendSuccess(res, { sent: false, reason: "no_phone" }, "No valid phone");
-  }
+    const last10 = phone.replace(/\D/g, "").slice(-10);
+    if (last10.length < 10) return;
 
-  await warmupActiveTenantPools();
-  const pools = getAllActivePools();
-  for (const pool of pools) {
-    const db = pool.prisma;
-    const [client, staff, settings] = await Promise.all([
-      db.client.findFirst({
-        where: { deletedAt: null, OR: [{ phone: { endsWith: last10 } }, { whatsappPhone: { endsWith: last10 } }] },
-        select: { id: true, email: true, companyName: true, primaryContact: true, phone: true },
-      }),
-      db.tenantUserRef.findFirst({
-        where: { isActive: true, phone: { endsWith: last10 } },
-        select: { id: true, email: true, fullName: true, phone: true },
-      }),
-      db.companyGeneralSetting.findFirst({ select: { companyName: true } }),
-    ]);
+    await warmupActiveTenantPools();
+    const pools = getAllActivePools();
+    for (const pool of pools) {
+      const db = pool.prisma;
+      const [client, staff, settings] = await Promise.all([
+        db.client.findFirst({
+          where: { deletedAt: null, OR: [{ phone: { endsWith: last10 } }, { whatsappPhone: { endsWith: last10 } }] },
+          select: { id: true, email: true, companyName: true, primaryContact: true, phone: true },
+        }),
+        db.tenantUserRef.findFirst({
+          where: { isActive: true, phone: { endsWith: last10 } },
+          select: { id: true, email: true, fullName: true, phone: true },
+        }),
+        db.companyGeneralSetting.findFirst({ select: { companyName: true } }),
+      ]);
 
-    if (!client && !staff) continue;
+      if (!client && !staff) continue;
 
-    const resolvedEmail = (client?.email || staff?.email || "").trim().toLowerCase();
-    const otpKey = resolvedEmail || `phone:${last10}`;
-    const otp = issuePasswordResetOtp(otpKey, client?.id);
-    const recipientName = client?.primaryContact || client?.companyName || staff?.fullName || contactName || phone;
+      const resolvedEmail = (client?.email || staff?.email || "").trim().toLowerCase();
+      const otpKey = resolvedEmail || `phone:${last10}`;
+      const otp = issuePasswordResetOtp(otpKey, client?.id);
+      const recipientName = client?.primaryContact || client?.companyName || staff?.fullName || contactName || phone;
 
-    const sent = await sendWhatsappPanelMessage(db, {
-      phone,
-      contactName: recipientName,
-      contactEmail: resolvedEmail || undefined,
-      text: `🔐 *${settings?.companyName || "Saampark CRM"} — Password Reset*\n\nYour 6-digit OTP is: *${otp}*\nValid for 5 minutes. Do not share this code with anyone.`,
-    });
-    return sendSuccess(res, { sent, otpIssued: true }, sent ? "OTP replied on WhatsApp" : "Failed to send OTP");
-  }
-
-  return sendSuccess(res, { sent: false, reason: "user_not_found" }, "No matching CRM account for this WhatsApp number");
+      await sendWhatsappPanelMessage(db, {
+        phone,
+        contactName: recipientName,
+        contactEmail: resolvedEmail || undefined,
+        text: `🔐 *${settings?.companyName || "Saampark CRM"} — Password Reset*\n\nYour 6-digit OTP is: *${otp}*\nValid for 5 minutes. Do not share this code with anyone.`,
+      });
+      return;
+    }
+  })().catch((err) => {
+    console.error("[whatsappOtpWebhook] async error:", err);
+  });
 });
