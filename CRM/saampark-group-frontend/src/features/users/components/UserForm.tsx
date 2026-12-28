@@ -62,7 +62,7 @@ export function UserForm({
       dateOfBirth: record.dateOfBirth ? String(record.dateOfBirth).slice(0, 10) : "",
       password: "",
       isSuperAdmin: record.isSuperAdmin,
-      canAccessGroupPanel: Boolean(record.canAccessGroupPanel ?? record.isSuperAdmin),
+      canAccessGroupPanel: Boolean(record.canAccessGroupPanel ?? true),
       isActive: record.isActive,
       companyId: "",
       roleId: "",
@@ -171,7 +171,7 @@ export function UserForm({
           {!isSuperAdminChecked && (
             <label className="inline-flex items-center gap-2 text-xs font-medium cursor-pointer">
               <input type="checkbox" {...register("canAccessGroupPanel")} className="accent-primary" />
-              <span>Allow Group Panel Login (keep unchecked for company-only direct login)</span>
+              <span>Allow Group Panel Login (crm.saampark.com — uncheck for company-only direct login)</span>
             </label>
           )}
           {!isAddMode && (

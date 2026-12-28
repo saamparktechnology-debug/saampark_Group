@@ -64,7 +64,7 @@ model User {
   passwordHash        String
   avatarUrl           String?
   isSuperAdmin        Boolean   @default(false)
-  canAccessGroupPanel Boolean   @default(false)
+  canAccessGroupPanel Boolean   @default(true)
   isActive            Boolean   @default(true)
   lastLoginAt         DateTime?
   createdAt           DateTime  @default(now())

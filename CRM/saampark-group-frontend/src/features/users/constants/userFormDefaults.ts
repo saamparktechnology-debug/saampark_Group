@@ -7,7 +7,7 @@ export const userFormDefaults: UserFormValues = {
   dateOfBirth: "",
   password: "",
   isSuperAdmin: false,
-  canAccessGroupPanel: false,
+  canAccessGroupPanel: true,
   isActive: true,
   companyId: "",
   roleId: "",

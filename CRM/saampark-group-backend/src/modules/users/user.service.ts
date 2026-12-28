@@ -193,7 +193,7 @@ export async function createCompanyUserInternal(input: {
         dateOfBirth: input.dateOfBirth ? new Date(input.dateOfBirth) : null,
         passwordHash,
         isSuperAdmin: role.slug === "super-admin",
-        canAccessGroupPanel: Boolean(input.canAccessGroupPanel ?? false),
+        canAccessGroupPanel: Boolean(input.canAccessGroupPanel ?? true),
         isActive: true,
       },
     });
@@ -314,7 +314,7 @@ export async function createUser(
       dateOfBirth: input.dateOfBirth ? new Date(input.dateOfBirth) : null,
       passwordHash,
       isSuperAdmin: input.isSuperAdmin,
-      canAccessGroupPanel: input.isSuperAdmin ? true : Boolean(input.canAccessGroupPanel ?? false),
+      canAccessGroupPanel: input.isSuperAdmin ? true : Boolean(input.canAccessGroupPanel ?? true),
       companyRoles: input.assignments?.length
         ? {
             create: input.assignments.map((a) => ({
