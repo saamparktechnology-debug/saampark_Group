@@ -182,7 +182,7 @@ export function buildIdCardPrintHtml(card: IdCardDetail): string {
   .h-pill { margin-top: 0.8mm; padding: 0.5mm 2mm; border-radius: 999px; background: ${escapeHtml(pillBg)}; color: #fff; font-size: 4.5pt; font-weight: 800; text-transform: uppercase; }
   .h-rows { flex: 1; display: flex; flex-direction: column; gap: 0.9mm; font-size: 5pt; }
   .h-row { display: flex; align-items: center; gap: 1.2mm; }
-  .h-ico { width: 2.8mm; height: 2.8mm; border-radius: 0.6mm; background: ${isDefaultNavy ? "#0B1B36" : escapeHtml(t.accent)}; color: #fff; font-size: 3.6pt; font-weight: 900; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .h-ico { width: 2.6mm; height: 2.6mm; color: #475569; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
   .h-lbl { width: 12mm; font-weight: 700; flex-shrink: 0; }
   .h-foot { background: linear-gradient(90deg, #07172E 0%, #0B1B36 65%, #059669 100%); color: #fff; padding: 1.1mm 3.5mm; font-size: 4.6pt; font-weight: 700; text-transform: uppercase; display: flex; justify-content: space-between; }
   .b-mid { flex: 1; padding: 1.2mm 3.5mm; display: flex; gap: 3mm; }
@@ -213,11 +213,11 @@ export function buildIdCardPrintHtml(card: IdCardDetail): string {
           <div class="h-pill">${escapeHtml(dept || card.designationLabel)}</div>
         </div>
         <div class="h-rows">
-          <div class="h-row"><span class="h-ico">ID</span><span class="h-lbl">ID No</span><span>:</span><b>${escapeHtml(card.employee.employeeCode)}</b></div>
-          <div class="h-row"><span class="h-ico">PH</span><span class="h-lbl">Phone</span><span>:</span><span>${escapeHtml(phone)}</span></div>
-          <div class="h-row"><span class="h-ico">DG</span><span class="h-lbl">Designation</span><span>:</span><b style="text-transform:uppercase;">${escapeHtml(card.designationLabel)}</b></div>
-          ${blood ? `<div class="h-row"><span class="h-ico" style="background:#dc2626;">BG</span><span class="h-lbl">Blood Grp</span><span>:</span><b style="color:#dc2626;">${escapeHtml(blood)}</b></div>` : ""}
-          ${t.frontCustom.slice(0, 2).map((cf) => `<div class="h-row"><span class="h-ico" style="background:#0284c7;">•</span><span class="h-lbl">${escapeHtml(cf.label)}</span><span>:</span><b>${escapeHtml(cf.value)}</b></div>`).join("")}
+          <div class="h-row"><span class="h-ico"><svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2l3 3h4v4l3 3-3 3v4h-4l-3 3-3-3H5v-4l-3-3 3-3V5h4z"/><path d="m9 12 2 2 4-4"/></svg></span><span class="h-lbl">ID No</span><span>:</span><b>${escapeHtml(card.employee.employeeCode)}</b></div>
+          <div class="h-row"><span class="h-ico"><svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg></span><span class="h-lbl">Phone</span><span>:</span><span>${escapeHtml(phone)}</span></div>
+          <div class="h-row"><span class="h-ico"><svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><span class="h-lbl">Designation</span><span>:</span><b style="text-transform:uppercase;">${escapeHtml(card.designationLabel)}</b></div>
+          ${blood ? `<div class="h-row"><span class="h-ico"><svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg></span><span class="h-lbl">Blood Grp</span><span>:</span><b style="color:#dc2626;">${escapeHtml(blood)}</b></div>` : ""}
+          ${t.frontCustom.slice(0, 2).map((cf) => `<div class="h-row"><span class="h-ico">•</span><span class="h-lbl">${escapeHtml(cf.label)}</span><span>:</span><b>${escapeHtml(cf.value)}</b></div>`).join("")}
         </div>
         ${t.showQrCode ? `<div style="text-align:center;"><div style="width:11mm;height:11mm;border:0.5px solid #e4e4e7;padding:0.4mm;border-radius:1mm;"><img src="${card.qrDataUrl}" style="width:100%;height:100%;object-fit:contain;" /></div><div style="font-size:3.6pt;font-weight:900;margin-top:0.4mm;">SCAN FOR CONTACT</div></div>` : ""}
       </div>
@@ -274,7 +274,7 @@ export function buildIdCardPrintHtml(card: IdCardDetail): string {
   body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #fff; color: #0B1B36; }
   .wrap { display: flex; gap: 12mm; justify-content: center; flex-wrap: wrap; padding-top: 8mm; }
   .card { width: 64mm; height: 96mm; border-radius: 4.5mm; overflow: hidden; border: 1px solid #d4d4d8; position: relative; background: #fff; box-shadow: 0 4px 16px rgba(11,27,54,0.12); }
-  .front { background-image: url('${escapeHtml(frontBgUrl)}'); background-size: 111% 102%; background-position: center; background-repeat: no-repeat; }
+  .front { background-image: url('${escapeHtml(frontBgUrl)}'); background-size: 112% 106%; background-position: center; background-repeat: no-repeat; }
   .photo-wrap { position: absolute; left: 50%; transform: translateX(-50%); top: 21.2%; width: 28.5%; height: 19%; border-radius: 999px; overflow: hidden; border: 2px solid #fff; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.18); display: flex; align-items: center; justify-content: center; }
   .photo-wrap img { width: 100%; height: 100%; object-fit: cover; }
   .photo-fb { width: 100%; height: 100%; background: linear-gradient(135deg,#4338ca,#0284c7,#059669); color: #fff; font-weight: 900; font-size: 13pt; display: flex; align-items: center; justify-content: center; }
@@ -289,12 +289,11 @@ export function buildIdCardPrintHtml(card: IdCardDetail): string {
   .f-qr { position: absolute; left: 50%; transform: translateX(-50%); top: 72.4%; width: 19%; height: 12.6%; background: #fff; padding: 0.5mm; border-radius: 1mm; }
   .f-qr img { width: 100%; height: 100%; object-fit: contain; }
   .back { display: flex; flex-direction: column; justify-content: space-between; }
-  .slot { width: 10mm; height: 1.6mm; border-radius: 999px; background: #e4e4e7; border: 1px solid #d4d4d8; margin: 1.6mm auto 0; }
-  .b-head { padding: 1mm 3.5mm; display: flex; align-items: center; gap: 2mm; }
+  .b-head { padding: 2.5mm 3.5mm 1mm; display: flex; align-items: center; gap: 2mm; }
   .b-head img { width: 7mm; height: 7mm; object-fit: contain; }
   .b-vals { padding: 0 3.5mm; display: flex; flex-direction: column; gap: 1.1mm; font-size: 4.8pt; }
   .b-val-row { display: flex; align-items: flex-start; gap: 1.8mm; }
-  .b-dot { width: 4.2mm; height: 4.2mm; border-radius: 999px; color: #fff; font-weight: 900; font-size: 5pt; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .b-dot { width: 4.2mm; height: 4.2mm; border-radius: 1.1mm; border: 0.4px solid #cbd5e1; background: #f8fafc; color: #0B1B36; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
   .b-guide { padding: 0 3.5mm; }
   .b-tab { display: inline-block; background: ${escapeHtml(t.accent)}; color: #fff; font-size: 4.6pt; font-weight: 900; text-transform: uppercase; padding: 0.5mm 2mm; border-radius: 1.2mm 1.2mm 0 0; }
   .b-box { background: #F3F7FA; border: 0.5px solid #e4e4e7; border-radius: 0 2mm 2mm 2mm; padding: 1.4mm 1.8mm; font-size: 4.4pt; color: #3f3f46; line-height: 1.32; }
@@ -322,7 +321,6 @@ export function buildIdCardPrintHtml(card: IdCardDetail): string {
     </div>
 
     <div class="card back">
-      <div class="slot"></div>
       <div class="b-head">
         <img src="${escapeHtml(logoSrc)}" alt="Logo" />
         <div>
@@ -332,9 +330,9 @@ export function buildIdCardPrintHtml(card: IdCardDetail): string {
         </div>
       </div>
       <div class="b-vals">
-        <div class="b-val-row"><div class="b-dot" style="background:#f97316;">V</div><div><b>Our Vision —</b><br/>Empowering people and businesses through technology.</div></div>
-        <div class="b-val-row"><div class="b-dot" style="background:#2563eb;">M</div><div><b>Our Mission —</b><br/>Innovate solutions, create opportunities, build a better tomorrow.</div></div>
-        <div class="b-val-row"><div class="b-dot" style="background:#059669;">★</div><div><b>Our Values —</b><br/>Integrity | Innovation | Growth | Customer Success</div></div>
+        <div class="b-val-row"><div class="b-dot"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg></div><div><b>Our Vision —</b><br/>Empowering people and businesses through technology.</div></div>
+        <div class="b-val-row"><div class="b-dot"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/></svg></div><div><b>Our Mission —</b><br/>Innovate solutions, create opportunities, build a better tomorrow.</div></div>
+        <div class="b-val-row"><div class="b-dot"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div><div><b>Our Values —</b><br/>Integrity | Innovation | Growth | Customer Success</div></div>
       </div>
       <div class="b-guide">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:2mm;">

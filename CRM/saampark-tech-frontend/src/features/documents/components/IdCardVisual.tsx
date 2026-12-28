@@ -215,7 +215,7 @@ export function IdCardFrontVisual({
       className={`${wClass} rounded-[22px] overflow-hidden bg-white text-zinc-900 shadow-2xl border border-zinc-200 relative select-none shrink-0`}
       style={{
         backgroundImage: "url('/idcard/front_template_web.png')",
-        backgroundSize: "111% 102%",
+        backgroundSize: "112% 106%",
         backgroundPosition: "center",
         backgroundRepeat: "no-repeat",
       }}
@@ -355,15 +355,15 @@ export function IdCardBackVisual({
         {/* Compact Vision / Mission / Values Strip */}
         <div className="px-4 pt-1 grid grid-cols-3 gap-2 text-[5.5px] shrink-0">
           <div className="flex items-center gap-1 min-w-0">
-            <span className="w-3.5 h-3.5 rounded-full bg-orange-500 text-white flex items-center justify-center shrink-0"><Lightbulb size={7} /></span>
+            <span className="w-3.5 h-3.5 rounded border border-slate-200 bg-slate-50 text-[#0B1B36] flex items-center justify-center shrink-0"><Lightbulb size={7.5} /></span>
             <span className="truncate"><b className="text-[#0B1B36]">Vision:</b> Tech empowerment</span>
           </div>
           <div className="flex items-center gap-1 min-w-0">
-            <span className="w-3.5 h-3.5 rounded-full bg-blue-600 text-white flex items-center justify-center shrink-0"><Rocket size={7} /></span>
+            <span className="w-3.5 h-3.5 rounded border border-slate-200 bg-slate-50 text-[#0B1B36] flex items-center justify-center shrink-0"><Rocket size={7.5} /></span>
             <span className="truncate"><b className="text-[#0B1B36]">Mission:</b> Innovate solutions</span>
           </div>
           <div className="flex items-center gap-1 min-w-0">
-            <span className="w-3.5 h-3.5 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0"><Users size={7} /></span>
+            <span className="w-3.5 h-3.5 rounded border border-slate-200 bg-slate-50 text-[#0B1B36] flex items-center justify-center shrink-0"><Users size={7.5} /></span>
             <span className="truncate"><b className="text-[#0B1B36]">Values:</b> Integrity &amp; Growth</span>
           </div>
         </div>
@@ -431,9 +431,7 @@ export function IdCardBackVisual({
     <div
       className={`${wClass} rounded-[22px] overflow-hidden bg-white text-zinc-900 shadow-2xl border border-zinc-200 relative select-none shrink-0 flex flex-col justify-between`}
     >
-      <div className="w-12 h-1.5 rounded-full bg-zinc-200 border border-zinc-300 mx-auto mt-2 shrink-0" />
-
-      <div className="px-4 pt-1 pb-1 flex items-center gap-2.5 shrink-0">
+      <div className="px-4 pt-3 pb-1 flex items-center gap-2.5 shrink-0">
         <img src={logoSrc} alt="Logo" className="w-8 h-8 object-contain" />
         <div className="leading-tight min-w-0">
           <div className="flex items-center gap-1">
@@ -453,10 +451,10 @@ export function IdCardBackVisual({
         </div>
       </div>
 
-      <div className="px-4 space-y-1 shrink-0">
+      <div className="px-4 space-y-1.5 shrink-0">
         <div className="flex items-start gap-2">
-          <div className="w-5 h-5 rounded-full bg-orange-500 text-white flex items-center justify-center shrink-0">
-            <Lightbulb size={10} />
+          <div className="w-5 h-5 rounded-md border border-slate-200 bg-slate-50 text-[#0B1B36] flex items-center justify-center shrink-0">
+            <Lightbulb size={11} />
           </div>
           <div className="leading-tight">
             <span className="font-extrabold text-[8.5px] text-[#0B1B36]">Our Vision</span>
@@ -464,8 +462,8 @@ export function IdCardBackVisual({
           </div>
         </div>
         <div className="flex items-start gap-2">
-          <div className="w-5 h-5 rounded-full bg-blue-600 text-white flex items-center justify-center shrink-0">
-            <Rocket size={10} />
+          <div className="w-5 h-5 rounded-md border border-slate-200 bg-slate-50 text-[#0B1B36] flex items-center justify-center shrink-0">
+            <Rocket size={11} />
           </div>
           <div className="leading-tight">
             <span className="font-extrabold text-[8.5px] text-[#0B1B36]">Our Mission</span>
@@ -473,8 +471,8 @@ export function IdCardBackVisual({
           </div>
         </div>
         <div className="flex items-start gap-2">
-          <div className="w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0">
-            <Users size={10} />
+          <div className="w-5 h-5 rounded-md border border-slate-200 bg-slate-50 text-[#0B1B36] flex items-center justify-center shrink-0">
+            <Users size={11} />
           </div>
           <div className="leading-tight">
             <span className="font-extrabold text-[8.5px] text-[#0B1B36]">Our Values</span>
@@ -505,7 +503,7 @@ export function IdCardBackVisual({
             "Report loss or damage immediately to HR.",
           ].map((rule) => (
             <div key={rule} className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#0B1B36] text-white flex items-center justify-center text-[5.5px] font-black shrink-0">
+              <span className="text-slate-600 font-bold text-[6.5px] shrink-0">
                 ✓
               </span>
               <span>{rule}</span>
@@ -540,19 +538,19 @@ export function IdCardBackVisual({
         <div className="flex items-center justify-between gap-2">
           <div className="space-y-0.5 text-[6px] text-zinc-200 flex-1 min-w-0">
             <div className="flex items-start gap-1">
-              <MapPin size={8} className="text-sky-400 shrink-0 mt-0.5" />
+              <MapPin size={8} className="text-zinc-300 shrink-0 mt-0.5" />
               <span className="line-clamp-2 leading-tight">{data.backAddress || data.branchName || "Head Office"}</span>
             </div>
             <div className="flex items-center gap-1">
-              <Globe size={8} className="text-sky-400 shrink-0" />
+              <Globe size={8} className="text-zinc-300 shrink-0" />
               <span className="truncate">{data.websiteUrl || "www.saamparktechnology.com"}</span>
             </div>
             <div className="flex items-center gap-1">
-              <Mail size={8} className="text-sky-400 shrink-0" />
+              <Mail size={8} className="text-zinc-300 shrink-0" />
               <span className="truncate">{data.email || "info@saamparktechnology.com"}</span>
             </div>
             <div className="flex items-center gap-1">
-              <Phone size={8} className="text-sky-400 shrink-0" />
+              <Phone size={8} className="text-zinc-300 shrink-0" />
               <span className="truncate">{data.emergencyHelpline || "+91 78118 64966"}</span>
             </div>
           </div>
