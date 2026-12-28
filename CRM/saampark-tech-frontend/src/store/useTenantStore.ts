@@ -134,6 +134,31 @@ export const useTenantStore = create<TenantState>((set, get) => ({
   hydrated: false,
 
   hydrate: () => {
+    const lastActiveRaw = typeof window !== "undefined" ? window.localStorage.getItem("saampark_last_active_at") : null;
+    const isIdleExpired = lastActiveRaw ? Date.now() - Number(lastActiveRaw) > 30 * 60 * 1000 : false;
+    if (isIdleExpired) {
+      storageService.remove(TENANT_TOKEN_KEY);
+      storageService.remove(KEYS.user);
+      storageService.remove(KEYS.role);
+      storageService.remove(KEYS.company);
+      storageService.remove(KEYS.perms);
+      storageService.remove(KEYS.branch);
+      storageService.remove(KEYS.subBranch);
+      if (typeof window !== "undefined") window.localStorage.removeItem("saampark_last_active_at");
+      set({
+        token: null,
+        user: null,
+        activeRole: null,
+        company: null,
+        permissions: [],
+        activeBranchId: null,
+        activeSubBranchId: null,
+        activeFinancialYear: storageService.get<string | null>(KEYS.fy, null) || getCurrentFinancialYear(),
+        hydrated: true,
+      });
+      return;
+    }
+    if (typeof window !== "undefined") window.localStorage.setItem("saampark_last_active_at", String(Date.now()));
     set({
       token: storageService.getRaw(TENANT_TOKEN_KEY),
       user: storageService.get<TenantUser | null>(KEYS.user, null),
@@ -148,6 +173,7 @@ export const useTenantStore = create<TenantState>((set, get) => ({
   },
 
   setSession: ({ token, user, activeRole, company, permissions }) => {
+    if (typeof window !== "undefined") window.localStorage.setItem("saampark_last_active_at", String(Date.now()));
     storageService.setRaw(TENANT_TOKEN_KEY, token);
     storageService.set(KEYS.user, user);
     storageService.set(KEYS.role, activeRole);
