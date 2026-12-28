@@ -557,12 +557,29 @@ export const listExpensesAnalytics = asyncHandler(async (req, res) => {
     include: {
       category: { select: { id: true, name: true, isPersonal: true } },
       branch: { select: { id: true, name: true, branchCode: true } },
-      project: { select: { id: true, projectCode: true, title: true, client: { select: { companyName: true } } } },
-      engagement: { select: { id: true, engagementCode: true, client: { select: { companyName: true } } } },
-      createdBy: { select: { id: true, fullName: true } },
     },
     orderBy: { expenseDate: "desc" },
   });
+
+  const projIds = Array.from(new Set(expenses.map((e) => e.projectId).filter(Boolean) as string[]));
+  const engIds = Array.from(new Set(expenses.map((e) => e.engagementId).filter(Boolean) as string[]));
+  const userIds = Array.from(new Set(expenses.map((e) => e.paidByUserId).filter(Boolean) as string[]));
+
+  const [projRows, engRows, userRows] = await Promise.all([
+    projIds.length > 0
+      ? req.tenantDb.project.findMany({ where: { id: { in: projIds } }, select: { id: true, projectCode: true, title: true, client: { select: { companyName: true } } } })
+      : [],
+    engIds.length > 0
+      ? req.tenantDb.serviceEngagement.findMany({ where: { id: { in: engIds } }, select: { id: true, engagementCode: true, client: { select: { companyName: true } } } })
+      : [],
+    userIds.length > 0
+      ? req.tenantDb.tenantUserRef.findMany({ where: { id: { in: userIds } }, select: { id: true, fullName: true } })
+      : [],
+  ]);
+
+  const projById = new Map(projRows.map((p) => [p.id, p]));
+  const engById = new Map(engRows.map((e) => [e.id, e]));
+  const userById = new Map(userRows.map((u) => [u.id, u]));
 
   const totalAmount = round2(expenses.reduce((s, e) => s + Number(e.amount), 0));
   const gstInputTotal = round2(expenses.reduce((s, e) => s + Number(e.gstInputAmount || 0), 0));
@@ -577,27 +594,31 @@ export const listExpensesAnalytics = asyncHandler(async (req, res) => {
     const amt = Number(e.amount);
     const gst = Number(e.gstInputAmount || 0);
     const catName = e.category?.name || "General";
+    const proj = e.projectId ? projById.get(e.projectId) : undefined;
+    const eng = e.engagementId ? engById.get(e.engagementId) : undefined;
+    const paidUser = e.paidByUserId ? userById.get(e.paidByUserId) : undefined;
+
     const cSlot = catMap.get(catName) ?? { categoryName: catName, count: 0, totalAmount: 0, gstInputAmount: 0 };
     cSlot.count += 1;
     cSlot.totalAmount = round2(cSlot.totalAmount + amt);
     cSlot.gstInputAmount = round2(cSlot.gstInputAmount + gst);
     catMap.set(catName, cSlot);
 
-    if (e.project) {
-      const pSlot = projMap.get(e.project.id) ?? {
-        projectId: e.project.id,
-        projectCode: e.project.projectCode,
-        title: e.project.title,
-        clientName: e.project.client?.companyName || "—",
+    if (proj) {
+      const pSlot = projMap.get(proj.id) ?? {
+        projectId: proj.id,
+        projectCode: proj.projectCode,
+        title: proj.title,
+        clientName: proj.client?.companyName || "—",
         count: 0,
         totalAmount: 0,
       };
       pSlot.count += 1;
       pSlot.totalAmount = round2(pSlot.totalAmount + amt);
-      projMap.set(e.project.id, pSlot);
+      projMap.set(proj.id, pSlot);
     }
 
-    const scope = e.project ? "PROJECT" : e.engagement ? "ENGAGEMENT" : "COMPANY";
+    const scope = proj ? "PROJECT" : eng ? "ENGAGEMENT" : "COMPANY";
     return {
       id: e.id,
       expenseCode: e.expenseCode,
@@ -605,12 +626,12 @@ export const listExpensesAnalytics = asyncHandler(async (req, res) => {
       categoryName: catName,
       branchName: e.branch.name,
       scope,
-      projectId: e.project?.id || null,
-      projectCode: e.project?.projectCode || null,
-      projectTitle: e.project?.title || null,
-      engagementId: e.engagement?.id || null,
-      engagementCode: e.engagement?.engagementCode || null,
-      clientName: e.project?.client?.companyName || e.engagement?.client?.companyName || null,
+      projectId: proj?.id || null,
+      projectCode: proj?.projectCode || null,
+      projectTitle: proj?.title || null,
+      engagementId: eng?.id || null,
+      engagementCode: eng?.engagementCode || null,
+      clientName: proj?.client?.companyName || eng?.client?.companyName || null,
       vendorName: e.vendorName || null,
       paymentMode: e.paymentMode,
       expenseDate: e.expenseDate,
@@ -618,7 +639,7 @@ export const listExpensesAnalytics = asyncHandler(async (req, res) => {
       gstInputAmount: gst,
       approvalStatus: e.approvalStatus,
       billFileUrl: e.billFileUrl || null,
-      loggedBy: e.createdBy?.fullName || "Staff",
+      loggedBy: paidUser?.fullName || "Staff",
     };
   });
 
