@@ -118,7 +118,7 @@ export function useInvoiceById(id: string | null) {
 export function useCreateInvoice() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (v: InvoiceFormValues & { instantClient?: Record<string, unknown> | null; projectAddonId?: string | null }) =>
+    mutationFn: async (v: InvoiceFormValues & { instantClient?: Record<string, unknown> | null; projectAddonId?: string | null; invoiceDate?: string; initialPaymentAmount?: number; initialPaymentMode?: string }) =>
       (
         await apiClient.post<InvoiceRecord & { instantCreatedClient?: { clientCode: string; companyName: string; portalPassword: string | null } | null; dispatched?: boolean }>("/api/billing/invoices", {
           ...v,
