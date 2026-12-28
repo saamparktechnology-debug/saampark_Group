@@ -65,6 +65,15 @@ export const deleteById = asyncHandler(async (req, res) => {
   const clientId = await assertExclusiveClientOwner(req);
   const existing = await req.tenantDb.clientOwnLead.findUnique({ where: { id: req.params.id } });
   if (!existing || existing.clientId !== clientId) throw new AppError(404, "Lead not found");
-  await req.tenantDb.clientOwnLead.delete({ where: { id: existing.id } });
-  return sendSuccess(res, { deleted: true }, "Private lead deleted");
+  const { archiveAndDeleteEntity } = await import("../../core/audit-files/recycleBin.service");
+  await archiveAndDeleteEntity(req.tenantDb, {
+    moduleCode: "LEADS",
+    entityType: "ClientOwnLead",
+    entityId: existing.id,
+    displayTitle: `${existing.leadName} (${existing.phone})`,
+    deletedById: req.user!.sub,
+    snapshotJson: JSON.parse(JSON.stringify(existing)),
+    deleteFn: (tx) => tx.clientOwnLead.delete({ where: { id: existing.id } }),
+  });
+  return sendSuccess(res, { deleted: true }, "Private lead moved to Recycle Bin");
 });

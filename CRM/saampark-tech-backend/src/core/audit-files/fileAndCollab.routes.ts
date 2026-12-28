@@ -69,7 +69,7 @@ router.post("/messages", requirePermission("COLLABORATION", "canCreate"), valida
 router.get("/activity-logs", requireAdminOrSuperAdmin, fileAndCollabController.listActivityLogs);
 
 // --- Recycle Bin ---
-router.get("/recycle-bin", requireAdminOrSuperAdmin, fileAndCollabController.listRecycleBin);
+router.get("/recycle-bin", requirePermission("RECYCLE_BIN", "canView"), fileAndCollabController.listRecycleBin);
 
 router.post("/recycle-bin/:id/restore", requirePermission("RECYCLE_BIN", "canEdit"), fileAndCollabController.restoreRecycleBin);
 

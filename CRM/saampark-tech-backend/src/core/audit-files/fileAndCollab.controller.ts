@@ -3,7 +3,7 @@ import { sendSuccess } from "../../shared/response";
 import { parsePagination, sendPaginated } from "../../shared/pagination";
 import { toPublicUploadUrl } from "../../shared/middleware/upload";
 import { assertModulePermission } from "../../shared/middleware/rbac";
-import { restoreEntity } from "./recycleBin.service";
+import { archiveAndDeleteEntity, restoreEntity } from "./recycleBin.service";
 
 function resolveEntityModuleCode(entityType?: string | null): string {
   switch (String(entityType || "").toUpperCase()) {
@@ -53,9 +53,18 @@ export const listFiles = asyncHandler(async (req, res) => {
 export const deleteFiles = asyncHandler(async (req, res) => {
   const existing = await req.tenantDb.fileAttachment.findUnique({ where: { id: req.params.id } });
   if (!existing) return res.status(404).json({ success: false, message: "Attachment not found" });
-  await assertModulePermission(req, resolveEntityModuleCode(existing.entityType), "canDelete");
-  await req.tenantDb.fileAttachment.delete({ where: { id: req.params.id } });
-  return sendSuccess(res, { deleted: true }, "Attachment removed");
+  const moduleCode = resolveEntityModuleCode(existing.entityType);
+  await assertModulePermission(req, moduleCode, "canDelete");
+  await archiveAndDeleteEntity(req.tenantDb, {
+    moduleCode,
+    entityType: "FileAttachment",
+    entityId: existing.id,
+    displayTitle: `${existing.fileName} (${existing.entityType})`,
+    deletedById: req.user!.sub,
+    snapshotJson: JSON.parse(JSON.stringify(existing)),
+    deleteFn: (tx) => tx.fileAttachment.delete({ where: { id: existing.id } }),
+  });
+  return sendSuccess(res, { deleted: true }, "Attachment moved to Recycle Bin");
 });
 
 // --- Project & Digital Marketing Timesheets ---
@@ -108,8 +117,16 @@ export const deleteTimesheets = asyncHandler(async (req, res) => {
   if (!existing) return res.status(404).json({ success: false, message: "Timesheet not found" });
   const mod = existing.projectId ? "PROJECTS" : existing.engagementId ? "SUBSCRIPTIONS" : "COLLABORATION";
   await assertModulePermission(req, mod, "canDelete");
-  await req.tenantDb.workTimesheetLog.delete({ where: { id: req.params.id } });
-  return sendSuccess(res, { deleted: true }, "Timesheet deleted");
+  await archiveAndDeleteEntity(req.tenantDb, {
+    moduleCode: mod,
+    entityType: "WorkTimesheetLog",
+    entityId: existing.id,
+    displayTitle: `${existing.hours}h — ${existing.description.slice(0, 60)}`,
+    deletedById: req.user!.sub,
+    snapshotJson: JSON.parse(JSON.stringify(existing)),
+    deleteFn: (tx) => tx.workTimesheetLog.delete({ where: { id: existing.id } }),
+  });
+  return sendSuccess(res, { deleted: true }, "Timesheet moved to Recycle Bin");
 });
 
 // --- Calendar Events ---

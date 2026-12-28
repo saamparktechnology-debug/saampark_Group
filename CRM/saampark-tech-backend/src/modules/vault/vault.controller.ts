@@ -115,6 +115,17 @@ export const updateById = asyncHandler(async (req, res) => {
 });
 
 export const deleteById = asyncHandler(async (req, res) => {
-  await req.tenantDb.secretVaultRecord.delete({ where: { id: req.params.id } });
-  return sendSuccess(res, { deleted: true }, "Secret record permanently deleted");
+  const existing = await req.tenantDb.secretVaultRecord.findUnique({ where: { id: req.params.id } });
+  if (!existing) throw new AppError(404, "Secret record not found");
+  const { archiveAndDeleteEntity } = await import("../../core/audit-files/recycleBin.service");
+  await archiveAndDeleteEntity(req.tenantDb, {
+    moduleCode: "SETTINGS",
+    entityType: "SecretVaultRecord",
+    entityId: existing.id,
+    displayTitle: `Vault: ${existing.title}`,
+    deletedById: req.user!.sub,
+    snapshotJson: JSON.parse(JSON.stringify(existing)),
+    deleteFn: (tx) => tx.secretVaultRecord.delete({ where: { id: existing.id } }),
+  });
+  return sendSuccess(res, { deleted: true }, "Secret record moved to Recycle Bin");
 });

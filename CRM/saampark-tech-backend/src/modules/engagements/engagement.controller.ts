@@ -719,6 +719,26 @@ export const deleteDeliverableLogs = asyncHandler(async (req, res) => {
 
   const updated = await req.tenantDb.$transaction(async (tx) => {
     await tx.deliverableLog.delete({ where: { id: log.id } });
+    await tx.recycleBinEntry.upsert({
+      where: { entityId: log.id },
+      update: {
+        moduleCode: "SUBSCRIPTIONS",
+        entityType: "DeliverableLog",
+        displayTitle: `Deliverable Log (${del.title})`,
+        deletedAt: new Date(),
+        deletedById: req.user!.sub,
+        restoredAt: null,
+        snapshotJson: JSON.parse(JSON.stringify({ ...log, cycleDeliverable: undefined })),
+      },
+      create: {
+        moduleCode: "SUBSCRIPTIONS",
+        entityType: "DeliverableLog",
+        entityId: log.id,
+        displayTitle: `Deliverable Log (${del.title})`,
+        deletedById: req.user!.sub,
+        snapshotJson: JSON.parse(JSON.stringify({ ...log, cycleDeliverable: undefined })),
+      },
+    });
     return tx.cycleDeliverable.update({
       where: { id: del.id },
       data: { completedCount: nextCompleted, status: nextStatus },
@@ -840,8 +860,17 @@ export const deleteDeliverables = asyncHandler(async (req, res) => {
   if (del.cycle.commissionVerification?.isVerified) {
     throw new AppError(400, "Cannot delete deliverables on a verified cycle", "CYCLE_LOCKED");
   }
-  await req.tenantDb.cycleDeliverable.delete({ where: { id: del.id } });
-  return sendSuccess(res, { deleted: true }, "Deliverable removed");
+  const { archiveAndDeleteEntity } = await import("../../core/audit-files/recycleBin.service");
+  await archiveAndDeleteEntity(req.tenantDb, {
+    moduleCode: "SUBSCRIPTIONS",
+    entityType: "CycleDeliverable",
+    entityId: del.id,
+    displayTitle: `Deliverable: ${del.title}`,
+    deletedById: req.user!.sub,
+    snapshotJson: JSON.parse(JSON.stringify({ ...del, cycle: undefined })),
+    deleteFn: (tx) => tx.cycleDeliverable.delete({ where: { id: del.id } }),
+  });
+  return sendSuccess(res, { deleted: true }, "Deliverable moved to Recycle Bin");
 });
 
 // Assign or Reassign a Single Deliverable Task to a Staff User or Team Pod

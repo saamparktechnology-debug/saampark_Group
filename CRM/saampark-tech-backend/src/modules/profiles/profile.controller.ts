@@ -363,10 +363,19 @@ export const deleteNotes = asyncHandler(async (req, res) => {
   const existing = await req.tenantDb.profileTimelineNote.findUnique({ where: { id: req.params.id } });
   if (!existing) throw new AppError(404, "Note not found");
   const { assertModulePermission } = await import("../../shared/middleware/rbac");
+  const { archiveAndDeleteEntity } = await import("../../core/audit-files/recycleBin.service");
   const mod = existing.targetType === "PROJECT" ? "PROJECTS" : existing.targetType === "ENGAGEMENT" ? "SUBSCRIPTIONS" : existing.targetType === "CLIENT" ? "CLIENTS" : "PROFILES";
   await assertModulePermission(req, mod, "canDelete");
-  await req.tenantDb.profileTimelineNote.delete({ where: { id: req.params.id } });
-  return sendSuccess(res, { deleted: true }, "Note deleted");
+  await archiveAndDeleteEntity(req.tenantDb, {
+    moduleCode: mod,
+    entityType: "ProfileTimelineNote",
+    entityId: existing.id,
+    displayTitle: `Note: ${existing.note.slice(0, 60)}`,
+    deletedById: req.user!.sub,
+    snapshotJson: JSON.parse(JSON.stringify(existing)),
+    deleteFn: (tx) => tx.profileTimelineNote.delete({ where: { id: existing.id } }),
+  });
+  return sendSuccess(res, { deleted: true }, "Note moved to Recycle Bin");
 });
 
 // Timeline Notes for Client, User, Project or Engagement
@@ -457,8 +466,17 @@ export const deleteUsersKycDocuments = asyncHandler(async (req, res) => {
   if (!isAdmin && doc.verificationStatus === DocVerificationStatus.VERIFIED) {
     throw new AppError(400, "Verified KYC documents can only be removed by Admin or Super Admin");
   }
-  await req.tenantDb.employeeDocument.delete({ where: { id: doc.id } });
-  return sendSuccess(res, { deleted: true }, "KYC document removed");
+  const { archiveAndDeleteEntity } = await import("../../core/audit-files/recycleBin.service");
+  await archiveAndDeleteEntity(req.tenantDb, {
+    moduleCode: "PROFILES",
+    entityType: "EmployeeDocument",
+    entityId: doc.id,
+    displayTitle: `${doc.docType} — ${doc.fileName}`,
+    deletedById: req.user!.sub,
+    snapshotJson: JSON.parse(JSON.stringify({ ...doc, employee: undefined })),
+    deleteFn: (tx) => tx.employeeDocument.delete({ where: { id: doc.id } }),
+  });
+  return sendSuccess(res, { deleted: true }, "KYC document moved to Recycle Bin");
 });
 
 export const getMyProfile = asyncHandler(async (req, res) => {

@@ -263,6 +263,15 @@ export const deleteSchedules = asyncHandler(async (req, res) => {
   if (existing.ownerScope === "PERSONAL_OWN" && existing.ownerUserId !== req.user!.sub) {
     throw new AppError(403, "Private personal bill schedule");
   }
-  await req.tenantDb.recurringExpenseSchedule.delete({ where: { id: existing.id } });
-  return sendSuccess(res, { deleted: true }, "Recurring schedule removed");
+  const { archiveAndDeleteEntity } = await import("../../core/audit-files/recycleBin.service");
+  await archiveAndDeleteEntity(req.tenantDb, {
+    moduleCode: "RECURRING_EXPENSES",
+    entityType: "RecurringExpenseSchedule",
+    entityId: existing.id,
+    displayTitle: existing.title,
+    deletedById: req.user!.sub,
+    snapshotJson: JSON.parse(JSON.stringify(existing)),
+    deleteFn: (tx) => tx.recurringExpenseSchedule.delete({ where: { id: existing.id } }),
+  });
+  return sendSuccess(res, { deleted: true }, "Recurring schedule moved to Recycle Bin");
 });

@@ -330,9 +330,18 @@ export const updateMilestones = asyncHandler(async (req, res) => {
 export const deleteMilestones = asyncHandler(async (req, res) => {
   const existing = await req.tenantDb.projectMilestone.findUnique({ where: { id: req.params.milestoneId } });
   if (!existing) throw new AppError(404, "Milestone not found");
-  await req.tenantDb.projectMilestone.delete({ where: { id: existing.id } });
+  const { archiveAndDeleteEntity } = await import("../../core/audit-files/recycleBin.service");
+  await archiveAndDeleteEntity(req.tenantDb, {
+    moduleCode: "PROJECTS",
+    entityType: "ProjectMilestone",
+    entityId: existing.id,
+    displayTitle: `Milestone: ${existing.title}`,
+    deletedById: req.user!.sub,
+    snapshotJson: JSON.parse(JSON.stringify(existing)),
+    deleteFn: (tx) => tx.projectMilestone.delete({ where: { id: existing.id } }),
+  });
   const progressPercent = await recalcProjectProgressFromMilestones(req.tenantDb, existing.projectId);
-  return sendSuccess(res, { deleted: true, progressPercent }, "Milestone removed");
+  return sendSuccess(res, { deleted: true, progressPercent }, "Milestone moved to Recycle Bin");
 });
 
 // Complete Project -> Enforces 100% Milestone Completion Gate + Triggers Commission Eligibility Check!
@@ -666,8 +675,19 @@ export const updateTasksStatus = asyncHandler(async (req, res) => {
 });
 
 export const deleteTasks = asyncHandler(async (req, res) => {
-  await req.tenantDb.task.delete({ where: { id: req.params.id } });
-  return sendSuccess(res, { deleted: true }, "Task deleted");
+  const existing = await req.tenantDb.task.findUnique({ where: { id: req.params.id } });
+  if (!existing) throw new AppError(404, "Task not found");
+  const { archiveAndDeleteEntity } = await import("../../core/audit-files/recycleBin.service");
+  await archiveAndDeleteEntity(req.tenantDb, {
+    moduleCode: "TASKS",
+    entityType: "Task",
+    entityId: existing.id,
+    displayTitle: `Task: ${existing.title}`,
+    deletedById: req.user!.sub,
+    snapshotJson: JSON.parse(JSON.stringify(existing)),
+    deleteFn: (tx) => tx.task.delete({ where: { id: existing.id } }),
+  });
+  return sendSuccess(res, { deleted: true }, "Task moved to Recycle Bin");
 });
 
 // --- Project-Scoped Client Support Tickets + Unassigned Broadcast ---
@@ -1211,8 +1231,17 @@ export const deleteProjectAddon = asyncHandler(async (req, res) => {
   if (!existing) throw new AppError(404, "Project add-on not found");
   await assertBranchAccess(req, existing.project.branchId, existing.project.subBranchId);
   if (existing.invoiceId) throw new AppError(400, "Cannot delete an add-on that already has a linked invoice.");
-  await req.tenantDb.projectAddon.delete({ where: { id: existing.id } });
-  return sendSuccess(res, { deleted: true }, "Project add-on deleted");
+  const { archiveAndDeleteEntity } = await import("../../core/audit-files/recycleBin.service");
+  await archiveAndDeleteEntity(req.tenantDb, {
+    moduleCode: "PROJECTS",
+    entityType: "ProjectAddon",
+    entityId: existing.id,
+    displayTitle: `Add-on: ${existing.title}`,
+    deletedById: req.user!.sub,
+    snapshotJson: JSON.parse(JSON.stringify({ ...existing, project: undefined })),
+    deleteFn: (tx) => tx.projectAddon.delete({ where: { id: existing.id } }),
+  });
+  return sendSuccess(res, { deleted: true }, "Project add-on moved to Recycle Bin");
 });
 
 export const generateProjectAddonInvoice = asyncHandler(async (req, res) => {
