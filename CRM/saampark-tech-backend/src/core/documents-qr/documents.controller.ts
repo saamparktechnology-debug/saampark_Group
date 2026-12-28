@@ -1,4 +1,4 @@
-import { IdCardStatus, VerifiableDocType } from "@prisma/client";
+import { EmailPurpose, IdCardStatus, VerifiableDocType } from "@prisma/client";
 import { asyncHandler } from "../../shared/asyncHandler";
 import { sendSuccess } from "../../shared/response";
 import { buildDateRangeFilter, parsePagination, pickOrderBy, sendPaginated } from "../../shared/pagination";
@@ -6,6 +6,7 @@ import { AppError } from "../../shared/errors";
 import { nextDocumentNumber } from "../../shared/finance";
 import { getFinancialYear } from "../../shared/date";
 import { buildVerifyUrl, generateQrDataUrl, registerPublicQrDocument } from "../../shared/qr";
+import { dispatchMultiChannelMessage } from "../../shared/comms";
 import { isAdminOrSuperAdminUser } from "../../shared/middleware/branchScope";
 
 // --- Public Universal QR Verification Endpoint (No Login Required) ---
@@ -486,15 +487,19 @@ async function saveIdCardDesignTemplate(
 }
 
 export const issueIdCards = asyncHandler(async (req, res) => {
+  const rawEmpId = String(req.body.employeeId || "");
+  let targetEmpId = rawEmpId;
+  if (rawEmpId.startsWith("U:")) {
+    const { ensureUserEmployeeProfile } = await import("../../modules/profiles/profile.service");
+    const ensured = await ensureUserEmployeeProfile(req.tenantDb, rawEmpId.slice(2));
+    targetEmpId = ensured.id;
+  }
   const emp = await req.tenantDb.employeeProfile.findUnique({
-    where: { id: req.body.employeeId },
+    where: { id: targetEmpId },
     include: { user: true, designation: true, department: true },
   });
   if (!emp) throw new AppError(404, "Employee not found");
-  if (emp.employmentStatus !== "ACTIVE") throw new AppError(400, "ID card can only be issued to ACTIVE employees");
-  if (emp.employmentType !== "FULL_TIME" && !req.body.allowNonFullTimeOverride) {
-    throw new AppError(400, "ID cards are strictly for FULL_TIME employees (enable explicit override if approved)");
-  }
+  if (emp.employmentStatus !== "ACTIVE") throw new AppError(400, "ID card can only be issued to ACTIVE team members");
 
   const fy = getFinancialYear();
   const cardNumber = await nextDocumentNumber(req.tenantDb, { docType: "ID_CARD", prefix: "ID", financialYear: fy, branchId: emp.branchId });
@@ -536,6 +541,21 @@ export const issueIdCards = asyncHandler(async (req, res) => {
 
   const verifyUrl = await buildVerifyUrl(req.tenantDb, "EMPLOYEE_ID_CARD", card.cardNumber, card.publicVerifyToken);
   const qrDataUrl = await generateQrDataUrl(verifyUrl);
+
+  if (emp.user.email || emp.user.phone) {
+    const msg = `Hello ${emp.user.fullName},\n\nYour official ID Card has been issued:\n• ID Card No: ${card.cardNumber}\n• Designation: ${card.designationLabel}\n• Employee Code: ${emp.employeeCode}\n\nView, verify & download your ID Card here:\n${verifyUrl}`;
+    void dispatchMultiChannelMessage(req.tenantDb, {
+      branchId: emp.branchId,
+      purpose: EmailPurpose.DEFAULT,
+      toEmail: emp.user.email,
+      toPhone: emp.user.phone,
+      recipientName: emp.user.fullName,
+      subject: `Official ID Card Issued — ${card.cardNumber}`,
+      textBody: msg,
+      htmlBody: `<p>Hello <b>${emp.user.fullName}</b>,</p><p>Your official ID Card has been issued:</p><ul><li><b>ID Card No:</b> ${card.cardNumber}</li><li><b>Designation:</b> ${card.designationLabel}</li><li><b>Employee Code:</b> ${emp.employeeCode}</li></ul><p><a href="${verifyUrl}" target="_blank">Click here to View &amp; Download your ID Card</a></p>`,
+    }).catch(() => null);
+  }
+
   return sendSuccess(res, { ...card, verifyUrl, qrDataUrl }, "Employee ID card issued", 201);
 });
 
@@ -770,6 +790,22 @@ export const issueCertificates = asyncHandler(async (req, res) => {
   const verifyUrl = await buildVerifyUrl(req.tenantDb, "CLIENT_CERTIFICATE", cert.certificateNo, cert.publicVerifyToken);
   const qrDataUrl = await generateQrDataUrl(verifyUrl);
   const badgeEmbedHtml = `<a href="${verifyUrl}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:4px;border:1px solid #1d4ed8;color:#1e3a8a;text-decoration:none;font-family:sans-serif;font-size:12px;">Verified by Saampark • ${cert.certificateNo}</a>`;
+
+  if (client.email || client.whatsappPhone || client.phone) {
+    const recipient = client.primaryContact || client.companyName;
+    const msg = `Dear ${recipient},\n\nYour verified certificate has been issued:\n• Certificate No: ${cert.certificateNo}\n• Title: ${cert.certificateTitle}\n• Awarded For: ${cert.awardedForSummary}\n\nView & download your verifiable certificate PDF here:\n${verifyUrl}`;
+    void dispatchMultiChannelMessage(req.tenantDb, {
+      branchId: client.branchId,
+      subBranchId: client.subBranchId,
+      purpose: EmailPurpose.DEFAULT,
+      toEmail: client.email,
+      toPhone: client.whatsappPhone || client.phone,
+      recipientName: recipient,
+      subject: `Certificate Issued — ${cert.certificateNo} (${cert.certificateTitle})`,
+      textBody: msg,
+      htmlBody: `<p>Dear <b>${recipient}</b>,</p><p>Your verified certificate has been issued:</p><ul><li><b>Certificate No:</b> ${cert.certificateNo}</li><li><b>Title:</b> ${cert.certificateTitle}</li><li><b>Awarded For:</b> ${cert.awardedForSummary}</li></ul><p><a href="${verifyUrl}" target="_blank">Click here to View &amp; Download Certificate</a></p>`,
+    }).catch(() => null);
+  }
 
   return sendSuccess(res, { ...cert, verifyUrl, qrDataUrl, badgeEmbedHtml }, "Client service certificate issued", 201);
 });

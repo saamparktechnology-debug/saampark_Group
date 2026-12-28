@@ -83,7 +83,19 @@ export function DocumentsIndex() {
   const certs = certsRes?.items ?? [];
   const letters = lettersRes?.items ?? [];
   const qrLogs = qrLogsRes?.items ?? [];
-  const { data: employees = [] } = useQuery({ queryKey: ["hr-employees", "all"], queryFn: async () => (await apiClient.get<Array<{ id: string; employeeCode: string; employmentType: string; user: { fullName: string } }>>("/api/hr/employees", { all: "true" })).data });
+  const { data: employees = [] } = useQuery({ queryKey: ["hr-employees", "all"], queryFn: async () => (await apiClient.get<Array<{ id: string; employeeCode: string; employmentType: string; userId?: string; user: { id?: string; fullName: string; avatarUrl?: string | null } }>>("/api/hr/employees", { all: "true" })).data });
+  const { data: allUsers = [] } = useQuery({ queryKey: ["rbac-users", "all"], queryFn: async () => (await apiClient.get<Array<{ id: string; fullName: string; email: string; avatarUrl?: string | null; roleName?: string | null; employeeProfile?: { id: string } | null }>>("/api/rbac/users", { all: "true" })).data });
+  const idCardMembers = [
+    ...employees,
+    ...allUsers
+      .filter((u) => !employees.some((e) => e.user?.id === u.id || e.userId === u.id || e.id === u.employeeProfile?.id))
+      .map((u) => ({
+        id: `U:${u.id}`,
+        employeeCode: u.roleName || "Team / Referral",
+        employmentType: u.roleName || "TEAM",
+        user: { fullName: u.fullName, avatarUrl: u.avatarUrl ?? null },
+      })),
+  ];
   const { data: clients = [] } = useQuery({ queryKey: ["erp-clients", "all"], queryFn: async () => (await apiClient.get<Array<{ id: string; companyName: string; clientCode: string }>>("/api/crm/clients", { all: "true" })).data });
   const { data: branches = [] } = useQuery({ queryKey: ["topbar-branches", "all"], queryFn: async () => (await apiClient.get<Array<{ id: string; name: string }>>("/api/org/branches", { all: "true" })).data });
 
@@ -537,7 +549,7 @@ export function DocumentsIndex() {
       <IdCardStudioModal
         visible={idStudioOpen}
         editCardId={editIdCardId}
-        employees={employees}
+        employees={idCardMembers}
         onClose={() => {
           setIdStudioOpen(false);
           setEditIdCardId(null);

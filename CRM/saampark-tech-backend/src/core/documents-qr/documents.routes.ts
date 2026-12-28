@@ -41,7 +41,7 @@ const idCardDesignSchema = z.object({
 }).optional();
 
 router.post("/id-cards/issue", requirePermission("ID_CARDS", "canCreate"), validateBody(z.object({
-  employeeId: z.string().uuid(),
+  employeeId: z.string().min(1),
   templateId: z.string().uuid().optional(),
   validUntil: z.string().optional().nullable(),
   holderPhotoUrl: z.string().optional().nullable(),
@@ -50,7 +50,7 @@ router.post("/id-cards/issue", requirePermission("ID_CARDS", "canCreate"), valid
   bloodGroup: z.string().optional().nullable(),
   emergencyPhone: z.string().optional().nullable(),
   designConfig: idCardDesignSchema,
-  allowNonFullTimeOverride: z.boolean().default(false),
+  allowNonFullTimeOverride: z.boolean().default(true),
 })), documentsController.issueIdCards);
 
 router.patch("/id-cards/:id", requirePermission("ID_CARDS", "canEdit"), validateBody(z.object({
