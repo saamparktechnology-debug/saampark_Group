@@ -540,7 +540,7 @@ export function DirectCompanyLoginIndex() {
           style={{
             transformStyle: "preserve-3d",
             transform: flipped ? "rotateY(180deg)" : "rotateY(0deg)",
-            minHeight: forgotMode ? "545px" : "475px",
+            minHeight: forgotMode ? (otpSent ? "545px" : "495px") : "470px",
           }}
         >
           {renderForm(false)}
