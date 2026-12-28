@@ -430,20 +430,6 @@ export function DirectCompanyLoginIndex() {
                         ? "Send OTP to WhatsApp"
                         : "Send OTP to Email"}
                   </button>
-                  {otpChannel === "WHATSAPP" && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setErrorMsg(null);
-                        setOtpSent(true);
-                      }}
-                      className={`w-full text-[11px] font-bold hover:underline cursor-pointer ${
-                        isDark ? "text-sky-400" : "text-[#2563eb]"
-                      }`}
-                    >
-                      Already received OTP in WhatsApp? Enter OTP &amp; Reset →
-                    </button>
-                  )}
                 </form>
               ) : (
                 <form onSubmit={handleResetPassword} className="space-y-3">
@@ -492,6 +478,10 @@ export function DirectCompanyLoginIndex() {
                   href={waChatUrl}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={() => {
+                    setErrorMsg(null);
+                    setOtpSent(true);
+                  }}
                   className={`w-full py-2 px-3 rounded-xl text-[10.5px] font-bold flex items-center justify-center gap-1.5 border text-center transition ${
                     isDark
                       ? "bg-emerald-500/15 border-emerald-400/30 text-emerald-300 hover:bg-emerald-500/25"
@@ -550,7 +540,7 @@ export function DirectCompanyLoginIndex() {
           style={{
             transformStyle: "preserve-3d",
             transform: flipped ? "rotateY(180deg)" : "rotateY(0deg)",
-            minHeight: "460px",
+            minHeight: forgotMode ? "545px" : "475px",
           }}
         >
           {renderForm(false)}
