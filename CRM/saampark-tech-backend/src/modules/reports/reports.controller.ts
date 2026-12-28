@@ -461,7 +461,7 @@ export const listProjectFinancials = asyncHandler(async (req, res) => {
           orderBy: { expenseDate: "desc" },
         }),
         req.tenantDb.userEarningLedger.findMany({
-          where: { projectId: { in: pIds }, status: { notIn: ["FORFEITED", "CANCELLED"] } },
+          where: { projectId: { in: pIds }, status: { not: "CANCELLED" } },
           include: { user: { select: { id: true, fullName: true } } },
         }),
         req.tenantDb.projectAssignment.findMany({
