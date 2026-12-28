@@ -10,7 +10,9 @@ import {
   useAgingReport,
   useAttendanceMonthlyReport,
   useCommissionsReport,
+  useExpensesAnalyticsReport,
   useGstReport,
+  useProjectFinancialsReport,
   useSalesFunnelReport,
 } from "./hooks/useReports";
 import { GstReportTab } from "./components/GstReportTab";
@@ -19,6 +21,8 @@ import { SalesFunnelTab } from "./components/SalesFunnelTab";
 import { CommissionsReportTab } from "./components/CommissionsReportTab";
 import { AttendanceReportTab } from "./components/AttendanceReportTab";
 import { BranchPerformanceTab } from "./components/BranchPerformanceTab";
+import { ProjectFinancialsTab } from "./components/ProjectFinancialsTab";
+import { ExpensesReportTab } from "./components/ExpensesReportTab";
 
 export function ReportsIndex() {
   const activeBranchId = useTenantStore((s) => s.activeBranchId);
@@ -35,6 +39,8 @@ export function ReportsIndex() {
   const funnel = useSalesFunnelReport({ from: from || undefined, to: to || undefined, branchId: activeBranchId, financialYear: activeFinancialYear });
   const comm = useCommissionsReport({ from: from || undefined, to: to || undefined });
   const att = useAttendanceMonthlyReport({ month, year, branchId: activeBranchId });
+  const projFin = useProjectFinancialsReport({ from: from || undefined, to: to || undefined, branchId: activeBranchId, financialYear: activeFinancialYear });
+  const expAnalytics = useExpensesAnalyticsReport({ from: from || undefined, to: to || undefined, branchId: activeBranchId, financialYear: activeFinancialYear });
 
   return (
     <div className="space-y-4">
@@ -70,6 +76,8 @@ export function ReportsIndex() {
         onChange={setTab}
         tabs={[
           { id: "branch", label: "Branch & Sub-Branch P&L" },
+          { id: "projects", label: "Projects P&L & Dues" },
+          { id: "expenses", label: "All Expenses" },
           { id: "gst", label: "GST & Sales Register" },
           { id: "aging", label: "Receivables Aging" },
           { id: "funnel", label: "Sales Funnel" },
@@ -79,6 +87,8 @@ export function ReportsIndex() {
       />
 
       {tab === "branch" && <BranchPerformanceTab from={from || undefined} to={to || undefined} />}
+      {tab === "projects" && <ProjectFinancialsTab data={projFin.data} isLoading={projFin.isLoading} />}
+      {tab === "expenses" && <ExpensesReportTab data={expAnalytics.data} isLoading={expAnalytics.isLoading} />}
       {tab === "gst" && <GstReportTab data={gst.data} isLoading={gst.isLoading} />}
       {tab === "aging" && <ReceivablesAgingTab data={aging.data} isLoading={aging.isLoading} />}
       {tab === "funnel" && <SalesFunnelTab data={funnel.data} />}

@@ -24,4 +24,10 @@ router.get("/attendance-monthly", reportsController.listAttendanceMonthly);
 
 router.get("/branch-performance", reportsController.listBranchPerformance);
 
+// 7. Project-Wise Financials, Dues, Expenses & Net Profit Report
+router.get("/projects-financials", reportsController.listProjectFinancials);
+
+// 8. Dedicated All Expenses Analytics (Company + Project-Wise + Retainer/DM)
+router.get("/expenses-analytics", reportsController.listExpensesAnalytics);
+
 export default router;

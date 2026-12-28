@@ -140,3 +140,121 @@ export function useAttendanceMonthlyReport(params: { month: number; year: number
       (await apiClient.get<AttendanceMonthlyReport>("/api/reports/attendance-monthly", { month: params.month, year: params.year, branchId: params.branchId || undefined })).data,
   });
 }
+
+export interface ProjectFinancialRow {
+  id: string;
+  projectCode: string;
+  title: string;
+  status: string;
+  progressPercent: number;
+  startDate: string | null;
+  deadlineDate: string | null;
+  branchName: string;
+  clientId: string;
+  clientName: string;
+  clientPhone: string | null;
+  invoicedAmount: number;
+  collectedAmount: number;
+  dueAmount: number;
+  expenseAmount: number;
+  commissionAmount: number;
+  netProfit: number;
+  invoiceCount: number;
+  expenseCount: number;
+  teamCount: number;
+  invoices: Array<{
+    id: string;
+    invoiceNo: string;
+    invoiceDate: string;
+    dueDate: string | null;
+    billingType: string;
+    grandTotal: number;
+    amountPaid: number;
+    balanceDue: number;
+    status: string;
+  }>;
+  expenses: Array<{
+    id: string;
+    expenseCode: string;
+    title: string;
+    categoryName: string;
+    expenseDate: string;
+    paymentMode: string;
+    vendorName: string | null;
+    amount: number;
+    approvalStatus: string;
+  }>;
+  commissions: Array<{
+    id: string;
+    userName: string;
+    roleLabel: string;
+    earnedAmount: number;
+    status: string;
+  }>;
+  team: Array<{ name: string; role: string }>;
+}
+
+export interface ProjectFinancialsReport {
+  summary: {
+    totalProjects: number;
+    totalInvoiced: number;
+    totalCollected: number;
+    totalDue: number;
+    totalExpenses: number;
+    totalCommissions: number;
+    totalNetProfit: number;
+    dueProjectsCount: number;
+  };
+  rows: ProjectFinancialRow[];
+}
+
+export interface ExpensesAnalyticsReport {
+  summary: {
+    totalCount: number;
+    totalAmount: number;
+    gstInputTotal: number;
+    projectLinkedAmount: number;
+    retainerLinkedAmount: number;
+    generalCompanyAmount: number;
+  };
+  byCategory: Array<{ categoryName: string; count: number; totalAmount: number; gstInputAmount: number; sharePercent: number }>;
+  byProject: Array<{ projectId: string; projectCode: string; title: string; clientName: string; count: number; totalAmount: number }>;
+  items: Array<{
+    id: string;
+    expenseCode: string;
+    title: string;
+    categoryName: string;
+    branchName: string;
+    scope: "PROJECT" | "ENGAGEMENT" | "COMPANY";
+    projectId: string | null;
+    projectCode: string | null;
+    projectTitle: string | null;
+    engagementId: string | null;
+    engagementCode: string | null;
+    clientName: string | null;
+    vendorName: string | null;
+    paymentMode: string;
+    expenseDate: string;
+    amount: number;
+    gstInputAmount: number;
+    approvalStatus: string;
+    billFileUrl: string | null;
+    loggedBy: string;
+  }>;
+}
+
+export function useProjectFinancialsReport(params: { from?: string; to?: string; branchId?: string | null; financialYear?: string }) {
+  return useQuery({
+    queryKey: ["report-projects-financials", params],
+    queryFn: async () =>
+      (await apiClient.get<ProjectFinancialsReport>("/api/reports/projects-financials", { from: params.from, to: params.to, branchId: params.branchId || undefined, financialYear: params.financialYear && params.financialYear !== "ALL" ? params.financialYear : undefined })).data,
+  });
+}
+
+export function useExpensesAnalyticsReport(params: { from?: string; to?: string; branchId?: string | null; financialYear?: string }) {
+  return useQuery({
+    queryKey: ["report-expenses-analytics", params],
+    queryFn: async () =>
+      (await apiClient.get<ExpensesAnalyticsReport>("/api/reports/expenses-analytics", { from: params.from, to: params.to, branchId: params.branchId || undefined, financialYear: params.financialYear && params.financialYear !== "ALL" ? params.financialYear : undefined })).data,
+  });
+}

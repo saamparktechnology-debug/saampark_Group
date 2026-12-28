@@ -429,3 +429,215 @@ export const listBranchPerformance = asyncHandler(async (req, res) => {
     expensesByCategory: Object.entries(expenseByCategory).map(([category, amount]) => ({ category, amount })).sort((a, b) => b.amount - a.amount),
   });
 });
+
+// 7. Project-Wise Financials, Dues, Expenses & Net Profit Report (with full drilldown)
+export const listProjectFinancials = asyncHandler(async (req, res) => {
+  const { from, to } = parseDateRange(req);
+  const branchWhere = await buildBranchScopeWhere(req);
+  const projects = await req.tenantDb.project.findMany({
+    where: {
+      deletedAt: null,
+      ...branchWhere,
+      ...(from || to ? { createdAt: { ...(from ? { gte: from } : {}), ...(to ? { lte: to } : {}) } } : {}),
+    },
+    include: {
+      client: { select: { id: true, clientCode: true, companyName: true, phone: true } },
+      branch: { select: { id: true, name: true, branchCode: true } },
+      invoices: {
+        where: { deletedAt: null, status: { not: "CANCELLED" } },
+        select: { id: true, invoiceNo: true, invoiceDate: true, dueDate: true, billingType: true, grandTotal: true, amountPaid: true, balanceDue: true, status: true },
+        orderBy: { invoiceDate: "desc" },
+      },
+      expenses: {
+        where: { deletedAt: null },
+        include: { category: { select: { name: true } } },
+        orderBy: { expenseDate: "desc" },
+      },
+      earnings: {
+        where: { status: { notIn: ["FORFEITED", "CANCELLED"] } },
+        include: { user: { select: { id: true, fullName: true } } },
+      },
+      assignments: {
+        where: { isActive: true },
+        include: { user: { select: { id: true, fullName: true } }, team: { select: { id: true, name: true } } },
+      },
+    },
+    orderBy: { createdAt: "desc" },
+  });
+
+  const rows = projects.map((p) => {
+    const invoicedAmount = round2(p.invoices.reduce((s, i) => s + Number(i.grandTotal), 0));
+    const collectedAmount = round2(p.invoices.reduce((s, i) => s + Number(i.amountPaid), 0));
+    const dueAmount = round2(p.invoices.reduce((s, i) => s + Number(i.balanceDue), 0));
+    const expenseAmount = round2(p.expenses.reduce((s, e) => s + Number(e.amount), 0));
+    const commissionAmount = round2(p.earnings.reduce((s, e) => s + Number(e.earnedAmount), 0));
+    const netProfit = round2(collectedAmount - expenseAmount - commissionAmount);
+
+    return {
+      id: p.id,
+      projectCode: p.projectCode,
+      title: p.title,
+      status: p.status,
+      progressPercent: p.progressPercent,
+      startDate: p.startDate,
+      deadlineDate: p.deadlineDate,
+      branchName: p.branch.name,
+      clientId: p.client.id,
+      clientName: p.client.companyName,
+      clientPhone: p.client.phone,
+      invoicedAmount,
+      collectedAmount,
+      dueAmount,
+      expenseAmount,
+      commissionAmount,
+      netProfit,
+      invoiceCount: p.invoices.length,
+      expenseCount: p.expenses.length,
+      teamCount: p.assignments.length,
+      invoices: p.invoices.map((i) => ({
+        id: i.id,
+        invoiceNo: i.invoiceNo,
+        invoiceDate: i.invoiceDate,
+        dueDate: i.dueDate,
+        billingType: i.billingType,
+        grandTotal: Number(i.grandTotal),
+        amountPaid: Number(i.amountPaid),
+        balanceDue: Number(i.balanceDue),
+        status: i.status,
+      })),
+      expenses: p.expenses.map((e) => ({
+        id: e.id,
+        expenseCode: e.expenseCode,
+        title: e.title,
+        categoryName: e.category?.name || "General",
+        expenseDate: e.expenseDate,
+        paymentMode: e.paymentMode,
+        vendorName: e.vendorName,
+        amount: Number(e.amount),
+        approvalStatus: e.approvalStatus,
+      })),
+      commissions: p.earnings.map((e) => ({
+        id: e.id,
+        userName: e.user.fullName,
+        roleLabel: e.roleLabel,
+        earnedAmount: Number(e.earnedAmount),
+        status: e.status,
+      })),
+      team: p.assignments.map((a) => ({
+        name: a.user?.fullName || a.team?.name || "Team",
+        role: a.roleInProj || "Member",
+      })),
+    };
+  });
+
+  const summary = {
+    totalProjects: rows.length,
+    totalInvoiced: round2(rows.reduce((s, r) => s + r.invoicedAmount, 0)),
+    totalCollected: round2(rows.reduce((s, r) => s + r.collectedAmount, 0)),
+    totalDue: round2(rows.reduce((s, r) => s + r.dueAmount, 0)),
+    totalExpenses: round2(rows.reduce((s, r) => s + r.expenseAmount, 0)),
+    totalCommissions: round2(rows.reduce((s, r) => s + r.commissionAmount, 0)),
+    totalNetProfit: round2(rows.reduce((s, r) => s + r.netProfit, 0)),
+    dueProjectsCount: rows.filter((r) => r.dueAmount > 0).length,
+  };
+
+  return sendSuccess(res, { summary, rows });
+});
+
+// 8. Dedicated All Expenses Analytics (Company + Project-Wise + Retainer/DM + Category Breakdown)
+export const listExpensesAnalytics = asyncHandler(async (req, res) => {
+  const { from, to } = parseDateRange(req);
+  const branchWhere = await buildBranchScopeWhere(req);
+  const expenses = await req.tenantDb.expense.findMany({
+    where: {
+      deletedAt: null,
+      ...branchWhere,
+      ...(from || to ? { expenseDate: { ...(from ? { gte: from } : {}), ...(to ? { lte: to } : {}) } } : {}),
+    },
+    include: {
+      category: { select: { id: true, name: true, isPersonal: true } },
+      branch: { select: { id: true, name: true, branchCode: true } },
+      project: { select: { id: true, projectCode: true, title: true, client: { select: { companyName: true } } } },
+      engagement: { select: { id: true, engagementCode: true, client: { select: { companyName: true } } } },
+      createdBy: { select: { id: true, fullName: true } },
+    },
+    orderBy: { expenseDate: "desc" },
+  });
+
+  const totalAmount = round2(expenses.reduce((s, e) => s + Number(e.amount), 0));
+  const gstInputTotal = round2(expenses.reduce((s, e) => s + Number(e.gstInputAmount || 0), 0));
+  const projectLinkedAmount = round2(expenses.filter((e) => Boolean(e.projectId)).reduce((s, e) => s + Number(e.amount), 0));
+  const retainerLinkedAmount = round2(expenses.filter((e) => !e.projectId && Boolean(e.engagementId)).reduce((s, e) => s + Number(e.amount), 0));
+  const generalCompanyAmount = round2(expenses.filter((e) => !e.projectId && !e.engagementId).reduce((s, e) => s + Number(e.amount), 0));
+
+  const catMap = new Map<string, { categoryName: string; count: number; totalAmount: number; gstInputAmount: number }>();
+  const projMap = new Map<string, { projectId: string; projectCode: string; title: string; clientName: string; count: number; totalAmount: number }>();
+
+  const items = expenses.map((e) => {
+    const amt = Number(e.amount);
+    const gst = Number(e.gstInputAmount || 0);
+    const catName = e.category?.name || "General";
+    const cSlot = catMap.get(catName) ?? { categoryName: catName, count: 0, totalAmount: 0, gstInputAmount: 0 };
+    cSlot.count += 1;
+    cSlot.totalAmount = round2(cSlot.totalAmount + amt);
+    cSlot.gstInputAmount = round2(cSlot.gstInputAmount + gst);
+    catMap.set(catName, cSlot);
+
+    if (e.project) {
+      const pSlot = projMap.get(e.project.id) ?? {
+        projectId: e.project.id,
+        projectCode: e.project.projectCode,
+        title: e.project.title,
+        clientName: e.project.client?.companyName || "—",
+        count: 0,
+        totalAmount: 0,
+      };
+      pSlot.count += 1;
+      pSlot.totalAmount = round2(pSlot.totalAmount + amt);
+      projMap.set(e.project.id, pSlot);
+    }
+
+    const scope = e.project ? "PROJECT" : e.engagement ? "ENGAGEMENT" : "COMPANY";
+    return {
+      id: e.id,
+      expenseCode: e.expenseCode,
+      title: e.title,
+      categoryName: catName,
+      branchName: e.branch.name,
+      scope,
+      projectId: e.project?.id || null,
+      projectCode: e.project?.projectCode || null,
+      projectTitle: e.project?.title || null,
+      engagementId: e.engagement?.id || null,
+      engagementCode: e.engagement?.engagementCode || null,
+      clientName: e.project?.client?.companyName || e.engagement?.client?.companyName || null,
+      vendorName: e.vendorName || null,
+      paymentMode: e.paymentMode,
+      expenseDate: e.expenseDate,
+      amount: amt,
+      gstInputAmount: gst,
+      approvalStatus: e.approvalStatus,
+      billFileUrl: e.billFileUrl || null,
+      loggedBy: e.createdBy?.fullName || "Staff",
+    };
+  });
+
+  const byCategory = Array.from(catMap.values())
+    .sort((a, b) => b.totalAmount - a.totalAmount)
+    .map((c) => ({ ...c, sharePercent: totalAmount > 0 ? round2((c.totalAmount / totalAmount) * 100) : 0 }));
+  const byProject = Array.from(projMap.values()).sort((a, b) => b.totalAmount - a.totalAmount);
+
+  return sendSuccess(res, {
+    summary: {
+      totalCount: items.length,
+      totalAmount,
+      gstInputTotal,
+      projectLinkedAmount,
+      retainerLinkedAmount,
+      generalCompanyAmount,
+    },
+    byCategory,
+    byProject,
+    items,
+  });
+});
