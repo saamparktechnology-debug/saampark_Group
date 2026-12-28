@@ -211,8 +211,8 @@ export function CollabIndex() {
               ))}
             </div>
             <Input
-              value={binTbl.searchInput}
-              onChange={(e) => binTbl.setSearchInput(e.target.value)}
+              value={binTbl.search}
+              onChange={(e) => binTbl.setSearch(e.target.value)}
               placeholder="Search deleted item..."
               className="w-56 h-8"
             />
