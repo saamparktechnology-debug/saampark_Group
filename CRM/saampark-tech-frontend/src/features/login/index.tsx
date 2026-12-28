@@ -430,9 +430,34 @@ export function DirectCompanyLoginIndex() {
                         ? "Send OTP to WhatsApp"
                         : "Send OTP to Email"}
                   </button>
+                  {otpChannel === "WHATSAPP" && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setErrorMsg(null);
+                        setOtpSent(true);
+                      }}
+                      className={`w-full text-[11px] font-bold hover:underline cursor-pointer ${
+                        isDark ? "text-sky-400" : "text-[#2563eb]"
+                      }`}
+                    >
+                      Already received OTP in WhatsApp? Enter OTP &amp; Reset →
+                    </button>
+                  )}
                 </form>
               ) : (
                 <form onSubmit={handleResetPassword} className="space-y-3">
+                  {otpChannel === "WHATSAPP" && (
+                    <input
+                      type="tel"
+                      value={resetPhone}
+                      onChange={(e) => setResetPhone(e.target.value)}
+                      placeholder="WhatsApp Number (10 digits)"
+                      required
+                      className={inputCls}
+                      style={{ boxShadow: isDark ? DARK_INSET : LIGHT_INSET }}
+                    />
+                  )}
                   <input
                     type="text"
                     value={otpCode}
