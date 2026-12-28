@@ -145,20 +145,6 @@ export const listDashboardSummary = asyncHandler(async (req, res) => {
     activeReminders,
     openTickets,
     upcomingLegal,
-    employees,
-    activeShiftsToday,
-    todayTasksList,
-    upcomingFollowUps,
-    expiringOffers,
-    openTicketsList,
-    attendanceTodayRows,
-    allExpensesForTrend,
-    allInvoicesForTrend,
-    myEarningsRows,
-    myMonthAttendanceRows,
-    myEngagementsList,
-    myDeliverablesRows,
-    pendingKycCount,
   ] = await Promise.all([
     isAdmin ? req.tenantDb.branch.count({ where: { isActive: true } }) : 0,
     isAdmin || dashboardMode === "ACCOUNTS" ? req.tenantDb.client.count({ where: { deletedAt: null, ...branchFilter } }) : isClient ? 1 : 0,
@@ -204,6 +190,24 @@ export const listDashboardSummary = asyncHandler(async (req, res) => {
     req.tenantDb.reminderTracker.count({ where: { status: "ACTIVE", ...(!isAdmin ? { ownerUserId: userId } : branchFilter) } }),
     req.tenantDb.supportTicket.count({ where: { status: { in: ["OPEN", "IN_PROGRESS", "WAITING_CLIENT"] }, ...clientFilter, ...branchOnlyFilter, ...staffAssignUserFilter } }),
     req.tenantDb.legalComplianceRecord.count({ where: { deletedAt: null, status: { in: ["ACTIVE", "DUE_SOON", "DOCS_PENDING", "OVERDUE"] }, ...clientFilter, ...branchFilter, ...staffAssignUserFilter } }),
+  ]);
+
+  const [
+    employees,
+    activeShiftsToday,
+    todayTasksList,
+    upcomingFollowUps,
+    expiringOffers,
+    openTicketsList,
+    attendanceTodayRows,
+    allExpensesForTrend,
+    allInvoicesForTrend,
+    myEarningsRows,
+    myMonthAttendanceRows,
+    myEngagementsList,
+    myDeliverablesRows,
+    pendingKycCount,
+  ] = await Promise.all([
     isAdmin || dashboardMode === "HR"
       ? req.tenantDb.employeeProfile.findMany({
           where: { employmentStatus: "ACTIVE", ...branchFilter },
