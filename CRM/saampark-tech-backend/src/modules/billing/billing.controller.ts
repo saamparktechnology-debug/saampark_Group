@@ -18,7 +18,7 @@ import { syncEngagementReminders, syncInvoiceReminders } from "../../core/remind
 import { assertBranchAccess, buildBranchOnlyWhere, buildBranchScopeWhere, isAdminOrSuperAdminUser } from "../../shared/middleware/branchScope";
 import { syncProjectCommissionEligibility } from "../projects/project.service";
 import { syncEngagementCycleCommissions } from "../engagements/engagement.controller";
-import { InvoicePaymentSplit, allocatePaidToSplits, PROJECT_CATEGORY_SLUGS, SUBSCRIPTION_DM_CATEGORY_SLUGS, LEGAL_CATEGORY_SLUGS, PROJECT_KEYWORD_RE, DM_KEYWORD_RE, LEGAL_KEYWORD_RE, receiptSplitRowSchema } from "./billing.service";
+import { InvoicePaymentSplit, allocatePaidToSplits, matchDmPackagePreset, PROJECT_CATEGORY_SLUGS, SUBSCRIPTION_DM_CATEGORY_SLUGS, LEGAL_CATEGORY_SLUGS, PROJECT_KEYWORD_RE, DM_KEYWORD_RE, LEGAL_KEYWORD_RE, receiptSplitRowSchema } from "./billing.service";
 
 // --- Multi-Source Billable Entities for a Client (Projects, DM/Subscriptions, Quotations, Legal, Tasks) ---
 export const getBillableSources = asyncHandler(async (req, res) => {
@@ -1103,7 +1103,8 @@ export const createInvoices = asyncHandler(async (req, res) => {
         const dmContractVal = round2(dmLines.reduce((s: number, it: { totalAmount: number }) => s + Number(it.totalAmount), 0));
         const dmTaxable = round2(dmLines.reduce((s: number, it: { taxableAmount: number }) => s + Number(it.taxableAmount), 0));
 
-        // Try to match an active ServicePlan (with deliverable templates like 3 Reels, 2 YT Shorts) for this service
+        // Try to match DM Package 01–09 preset from item description first, then ServicePlan
+        const dmPreset = matchDmPackagePreset(firstDm.description);
         const matchingPlan = await tx.servicePlan.findFirst({
           where: { serviceId: dmSrvId, isActive: true },
           include: {
@@ -1142,10 +1143,20 @@ export const createInvoices = asyncHandler(async (req, res) => {
             serviceEndDate: endDt,
             paymentClearTargetDate: new Date(b.dueDate),
             status: isFutureStart ? EngagementStatus.PENDING_START : EngagementStatus.ACTIVE,
+            ...(dmPreset
+              ? {
+                  marketingMetaJson: {
+                    track: "DIGITAL_MARKETING",
+                    isDm: true,
+                    packageName: dmPreset.label,
+                    stage: "PENDING",
+                  },
+                }
+              : {}),
           },
         });
 
-        // Build deliverable blueprint: use explicit DM task lines if billed individually, else load plan deliverableTemplates!
+        // Build deliverable blueprint: explicit task lines > DM Package 01–09 preset > ServicePlan templates > fallback line
         const explicitTaskLines = dmLines.filter((dl: { deliverableTaskId?: string | null }) => Boolean(dl.deliverableTaskId));
         const blueprint =
           explicitTaskLines.length > 0
@@ -1156,21 +1167,29 @@ export const createInvoices = asyncHandler(async (req, res) => {
                 unitLabel: "Nos",
                 instructions: null as string | null,
               }))
-            : matchingPlan && matchingPlan.deliverableTemplates.length > 0
-              ? matchingPlan.deliverableTemplates.map((tpl) => ({
-                  taskMasterId: tpl.taskMasterId,
-                  title: tpl.customTitle || tpl.taskMaster.name,
-                  targetCount: tpl.targetCount,
-                  unitLabel: tpl.unitLabel || tpl.taskMaster.defaultUnitLabel || "Nos",
-                  instructions: tpl.instructions ?? null,
-                }))
-              : dmLines.map((dl: { deliverableTaskId?: string | null; description: string; quantity: number }) => ({
-                  taskMasterId: dl.deliverableTaskId ?? null,
-                  title: dl.description,
-                  targetCount: inferredCycles > 1 ? 1 : Math.max(1, Number(dl.quantity || 1)),
-                  unitLabel: "Nos",
+            : dmPreset
+              ? dmPreset.items.map((item) => ({
+                  taskMasterId: null as string | null,
+                  title: item.title,
+                  targetCount: item.targetCount,
+                  unitLabel: item.unitLabel,
                   instructions: null as string | null,
-                }));
+                }))
+              : matchingPlan && matchingPlan.deliverableTemplates.length > 0
+                ? matchingPlan.deliverableTemplates.map((tpl) => ({
+                    taskMasterId: tpl.taskMasterId,
+                    title: tpl.customTitle || tpl.taskMaster.name,
+                    targetCount: tpl.targetCount,
+                    unitLabel: tpl.unitLabel || tpl.taskMaster.defaultUnitLabel || "Nos",
+                    instructions: tpl.instructions ?? null,
+                  }))
+                : dmLines.map((dl: { deliverableTaskId?: string | null; description: string; quantity: number }) => ({
+                    taskMasterId: dl.deliverableTaskId ?? null,
+                    title: dl.description,
+                    targetCount: inferredCycles > 1 ? 1 : Math.max(1, Number(dl.quantity || 1)),
+                    unitLabel: "Nos",
+                    instructions: null as string | null,
+                  }));
 
         for (let idx = 0; idx < blueprint.length; idx++) {
           const bp = blueprint[idx];

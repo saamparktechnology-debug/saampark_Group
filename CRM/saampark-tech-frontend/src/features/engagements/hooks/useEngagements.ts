@@ -226,7 +226,6 @@ export function useEngagements(financialYear?: string) {
 export function usePaginatedEngagements(params: Record<string, unknown>) {
   return useQuery({
     queryKey: ["erp-engagements", "paginated", params],
-    placeholderData: keepPreviousData,
     queryFn: async (): Promise<PaginatedResult<EngagementRecord, EngagementsSummaryMeta>> => {
       const res = await apiClient.get<EngagementRecord[]>("/api/engagements", params);
       const items = res.data ?? [];
