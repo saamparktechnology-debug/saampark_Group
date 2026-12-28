@@ -389,13 +389,13 @@ export const getPublicVerifyDocument = asyncHandler(async (req, res) => {
 
   const doc = token
     ? await req.tenantDb.publicQrDocument.findUnique({ where: { verifyToken: token } })
-    : await req.tenantDb.publicQrDocument.findFirst({ where: { documentNumber: { equals: id, mode: "insensitive" } } });
+    : await req.tenantDb.publicQrDocument.findFirst({ where: { documentNumber: id } });
   if (!doc) throw new AppError(404, "Verification record not found");
 
   const verifyUrl = await buildVerifyUrl(req.tenantDb, doc.docType, doc.documentNumber, doc.verifyToken);
   const qrDataUrl = await generateQrDataUrl(verifyUrl);
 
-  if (doc.docType === VerifiableDocType.INVOICE) {
+  if (doc.docType === VerifiableDocType.GST_INVOICE || doc.docType === VerifiableDocType.NON_GST_INVOICE) {
     const inv = await req.tenantDb.invoice.findUnique({
       where: { id: doc.entityId },
       include: {
