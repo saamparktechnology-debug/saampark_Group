@@ -42,7 +42,7 @@ function buildLetterPrintHtml(ltr: LetterDetail): string {
   const logoSrc = ltr.issuerBrand.logoUrl ? resolveUploadUrl(ltr.issuerBrand.logoUrl) : `${origin}/saampark-logo.png`;
   const stampSrc = ltr.issuerBrand.companyStampUrl ? resolveUploadUrl(ltr.issuerBrand.companyStampUrl) : "";
   const sigSrc = ltr.issuerBrand.signatureImageUrl ? resolveUploadUrl(ltr.issuerBrand.signatureImageUrl) : "";
-  const issuedStr = new Date(ltr.issuedDate).toLocaleDateString("en-IN", { day: "2-digit", month: "long", year: "numeric" });
+  const issuedStr = new Date(ltr.issuedDate).toLocaleDateString("en-IN", { day: "2-digit", month: "2-digit", year: "2-digit" });
 
   return `<!DOCTYPE html>
 <html lang="en">

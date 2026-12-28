@@ -898,6 +898,32 @@ export const createLetters = asyncHandler(async (req, res) => {
     metaSummaryJson: { subject: letter.subject, letterType: letter.letterType },
   });
   const verifyUrl = await buildVerifyUrl(req.tenantDb, "OFFICIAL_LETTER", letter.letterNo, letter.publicVerifyToken);
+
+  let toEmail: string | null = null;
+  let toPhone: string | null = null;
+  if (letter.recipientType === "EMPLOYEE") {
+    const u = await req.tenantDb.tenantUserRef.findUnique({ where: { id: letter.recipientId }, select: { email: true, phone: true } }).catch(() => null);
+    toEmail = u?.email || null;
+    toPhone = u?.phone || null;
+  } else if (letter.recipientType === "CLIENT") {
+    const c = await req.tenantDb.client.findUnique({ where: { id: letter.recipientId }, select: { email: true, phone: true, whatsappPhone: true } }).catch(() => null);
+    toEmail = c?.email || null;
+    toPhone = c?.whatsappPhone || c?.phone || null;
+  }
+  if (toEmail || toPhone) {
+    const msg = `Hello ${letter.recipientName},\n\nAn official letter (${letter.letterType.replaceAll("_", " ")}) has been issued to you:\n• Letter No: ${letter.letterNo}\n• Subject: ${letter.subject}\n\nView & verify your official letter here:\n${verifyUrl}`;
+    void dispatchMultiChannelMessage(req.tenantDb, {
+      branchId: letter.branchId,
+      purpose: EmailPurpose.DEFAULT,
+      toEmail,
+      toPhone,
+      recipientName: letter.recipientName,
+      subject: `${letter.letterNo} — ${letter.subject}`,
+      textBody: msg,
+      htmlBody: `<p>Hello <b>${letter.recipientName}</b>,</p><p>An official letter has been issued to you:</p><ul><li><b>Letter No:</b> ${letter.letterNo}</li><li><b>Type:</b> ${letter.letterType.replaceAll("_", " ")}</li><li><b>Subject:</b> ${letter.subject}</li></ul><p><a href="${verifyUrl}" target="_blank">Click here to View &amp; Download your Official Letter</a></p>`,
+    }).catch(() => null);
+  }
+
   return sendSuccess(res, { ...letter, verifyUrl }, "Official letter issued", 201);
 });
 

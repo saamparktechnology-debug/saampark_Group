@@ -41,6 +41,13 @@ const LetterPrintModal = dynamic(
   () => import("./components/LetterPrintModal").then((m) => m.LetterPrintModal),
   { ssr: false }
 );
+const LetterBuilderModal = dynamic(
+  () => import("./components/LetterBuilderModal").then((m) => m.LetterBuilderModal),
+  { ssr: false }
+);
+  () => import("./components/LetterPrintModal").then((m) => m.LetterPrintModal),
+  { ssr: false }
+);
 
 interface ClientCertRow {
   id: string;
@@ -84,7 +91,7 @@ export function DocumentsIndex() {
   const letters = lettersRes?.items ?? [];
   const qrLogs = qrLogsRes?.items ?? [];
   const { data: employees = [] } = useQuery({ queryKey: ["hr-employees", "all"], queryFn: async () => (await apiClient.get<Array<{ id: string; employeeCode: string; employmentType: string; userId?: string; user: { id?: string; fullName: string; avatarUrl?: string | null } }>>("/api/hr/employees", { all: "true" })).data });
-  const { data: allUsers = [] } = useQuery({ queryKey: ["rbac-users", "all"], queryFn: async () => (await apiClient.get<Array<{ id: string; fullName: string; email: string; avatarUrl?: string | null; roleName?: string | null; employeeProfile?: { id: string } | null }>>("/api/rbac/users", { all: "true" })).data });
+  const { data: allUsers = [] } = useQuery({ queryKey: ["rbac-users", "all"], queryFn: async () => (await apiClient.get<Array<{ id: string; fullName: string; email: string; phone?: string | null; avatarUrl?: string | null; roleName?: string | null; employeeProfile?: { id: string; employeeCode: string; joiningDate?: string | null; department?: { name: string } | null; designation?: { title: string } | null } | null }>>("/api/rbac/users", { all: "true" })).data });
   const idCardMembers = [
     ...employees,
     ...allUsers
@@ -528,14 +535,14 @@ export function DocumentsIndex() {
         </div>
       </AppPopup>
 
-      <AppPopup visible={modal === "letter"} onClose={() => setModal(null)} title="Issue Official Letter" size="md" footer={<><Button onClick={() => issueLtrMut.mutate()} isLoading={issueLtrMut.isPending}>Issue Letter</Button><Button variant="secondary" onClick={() => setModal(null)}>Cancel</Button></>}>
-        <div className="space-y-3">
-          <div><Label>Letter Type</Label><SearchableSelect isClearable={false} value={ltrType} onChange={setLtrType} options={["OFFER_LETTER", "APPOINTMENT_LETTER", "EXPERIENCE_LETTER", "RELIEVING_LETTER", "NOC_LETTER", "CUSTOM"].map((t) => ({ value: t, label: t.replaceAll("_", " ") }))} /></div>
-          <div><Label required>Recipient Name</Label><Input value={ltrName} onChange={(e) => setLtrName(e.target.value)} /></div>
-          <div><Label required>Subject</Label><Input value={ltrSubject} onChange={(e) => setLtrSubject(e.target.value)} /></div>
-          <div><Label required>Body HTML</Label><Textarea value={ltrBody} onChange={(e) => setLtrBody(e.target.value)} /></div>
-        </div>
-      </AppPopup>
+      <LetterBuilderModal
+        visible={modal === "letter"}
+        onClose={() => setModal(null)}
+        users={allUsers}
+        clients={clients}
+        branchId={activeBranchId || branches[0]?.id || ""}
+        onIssued={(id) => setPrintLetterId(id)}
+      />
 
       <CertificatePrintModal id={printCertId} onClose={() => setPrintCertId(null)} />
       <IdCardPrintModal
