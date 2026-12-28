@@ -443,34 +443,45 @@ export const listProjectFinancials = asyncHandler(async (req, res) => {
     include: {
       client: { select: { id: true, clientCode: true, companyName: true, phone: true } },
       branch: { select: { id: true, name: true, branchCode: true } },
-      invoices: {
-        where: { deletedAt: null, status: { not: "CANCELLED" } },
-        select: { id: true, invoiceNo: true, invoiceDate: true, dueDate: true, billingType: true, grandTotal: true, amountPaid: true, balanceDue: true, status: true },
-        orderBy: { invoiceDate: "desc" },
-      },
-      expenses: {
-        where: { deletedAt: null },
-        include: { category: { select: { name: true } } },
-        orderBy: { expenseDate: "desc" },
-      },
-      earnings: {
-        where: { status: { notIn: ["FORFEITED", "CANCELLED"] } },
-        include: { user: { select: { id: true, fullName: true } } },
-      },
-      assignments: {
-        where: { isActive: true },
-        include: { user: { select: { id: true, fullName: true } }, team: { select: { id: true, name: true } } },
-      },
     },
     orderBy: { createdAt: "desc" },
   });
 
+  const pIds = projects.map((p) => p.id);
+  const [allInvoices, allExpenses, allEarnings, allAssignments] = pIds.length > 0
+    ? await Promise.all([
+        req.tenantDb.invoice.findMany({
+          where: { projectId: { in: pIds }, deletedAt: null, status: { not: "CANCELLED" } },
+          select: { id: true, projectId: true, invoiceNo: true, invoiceDate: true, dueDate: true, billingType: true, grandTotal: true, amountPaid: true, balanceDue: true, status: true },
+          orderBy: { invoiceDate: "desc" },
+        }),
+        req.tenantDb.expense.findMany({
+          where: { projectId: { in: pIds }, deletedAt: null },
+          include: { category: { select: { name: true } } },
+          orderBy: { expenseDate: "desc" },
+        }),
+        req.tenantDb.userEarningLedger.findMany({
+          where: { projectId: { in: pIds }, status: { notIn: ["FORFEITED", "CANCELLED"] } },
+          include: { user: { select: { id: true, fullName: true } } },
+        }),
+        req.tenantDb.projectAssignment.findMany({
+          where: { projectId: { in: pIds }, isActive: true },
+          include: { user: { select: { id: true, fullName: true } }, team: { select: { id: true, name: true } } },
+        }),
+      ])
+    : [[], [], [], []];
+
   const rows = projects.map((p) => {
-    const invoicedAmount = round2(p.invoices.reduce((s, i) => s + Number(i.grandTotal), 0));
-    const collectedAmount = round2(p.invoices.reduce((s, i) => s + Number(i.amountPaid), 0));
-    const dueAmount = round2(p.invoices.reduce((s, i) => s + Number(i.balanceDue), 0));
-    const expenseAmount = round2(p.expenses.reduce((s, e) => s + Number(e.amount), 0));
-    const commissionAmount = round2(p.earnings.reduce((s, e) => s + Number(e.earnedAmount), 0));
+    const pInvoices = allInvoices.filter((i) => i.projectId === p.id);
+    const pExpenses = allExpenses.filter((e) => e.projectId === p.id);
+    const pEarnings = allEarnings.filter((e) => e.projectId === p.id);
+    const pAssignments = allAssignments.filter((a) => a.projectId === p.id);
+
+    const invoicedAmount = round2(pInvoices.reduce((s, i) => s + Number(i.grandTotal), 0));
+    const collectedAmount = round2(pInvoices.reduce((s, i) => s + Number(i.amountPaid), 0));
+    const dueAmount = round2(pInvoices.reduce((s, i) => s + Number(i.balanceDue), 0));
+    const expenseAmount = round2(pExpenses.reduce((s, e) => s + Number(e.amount), 0));
+    const commissionAmount = round2(pEarnings.reduce((s, e) => s + Number(e.earnedAmount), 0));
     const netProfit = round2(collectedAmount - expenseAmount - commissionAmount);
 
     return {
@@ -491,10 +502,10 @@ export const listProjectFinancials = asyncHandler(async (req, res) => {
       expenseAmount,
       commissionAmount,
       netProfit,
-      invoiceCount: p.invoices.length,
-      expenseCount: p.expenses.length,
-      teamCount: p.assignments.length,
-      invoices: p.invoices.map((i) => ({
+      invoiceCount: pInvoices.length,
+      expenseCount: pExpenses.length,
+      teamCount: pAssignments.length,
+      invoices: pInvoices.map((i) => ({
         id: i.id,
         invoiceNo: i.invoiceNo,
         invoiceDate: i.invoiceDate,
@@ -505,7 +516,7 @@ export const listProjectFinancials = asyncHandler(async (req, res) => {
         balanceDue: Number(i.balanceDue),
         status: i.status,
       })),
-      expenses: p.expenses.map((e) => ({
+      expenses: pExpenses.map((e) => ({
         id: e.id,
         expenseCode: e.expenseCode,
         title: e.title,
@@ -516,14 +527,14 @@ export const listProjectFinancials = asyncHandler(async (req, res) => {
         amount: Number(e.amount),
         approvalStatus: e.approvalStatus,
       })),
-      commissions: p.earnings.map((e) => ({
+      commissions: pEarnings.map((e) => ({
         id: e.id,
         userName: e.user.fullName,
         roleLabel: e.roleLabel,
         earnedAmount: Number(e.earnedAmount),
         status: e.status,
       })),
-      team: p.assignments.map((a) => ({
+      team: pAssignments.map((a) => ({
         name: a.user?.fullName || a.team?.name || "Team",
         role: a.roleInProj || "Member",
       })),
@@ -563,7 +574,7 @@ export const listExpensesAnalytics = asyncHandler(async (req, res) => {
 
   const projIds = Array.from(new Set(expenses.map((e) => e.projectId).filter(Boolean) as string[]));
   const engIds = Array.from(new Set(expenses.map((e) => e.engagementId).filter(Boolean) as string[]));
-  const userIds = Array.from(new Set(expenses.map((e) => e.paidByUserId).filter(Boolean) as string[]));
+  const userIds = Array.from(new Set(expenses.map((e) => e.approvedById).filter(Boolean) as string[]));
 
   const [projRows, engRows, userRows] = await Promise.all([
     projIds.length > 0
@@ -596,7 +607,7 @@ export const listExpensesAnalytics = asyncHandler(async (req, res) => {
     const catName = e.category?.name || "General";
     const proj = e.projectId ? projById.get(e.projectId) : undefined;
     const eng = e.engagementId ? engById.get(e.engagementId) : undefined;
-    const paidUser = e.paidByUserId ? userById.get(e.paidByUserId) : undefined;
+    const paidUser = e.approvedById ? userById.get(e.approvedById) : undefined;
 
     const cSlot = catMap.get(catName) ?? { categoryName: catName, count: 0, totalAmount: 0, gstInputAmount: 0 };
     cSlot.count += 1;
