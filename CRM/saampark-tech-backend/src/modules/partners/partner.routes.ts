@@ -1,7 +1,8 @@
 import { Router } from "express";
 import { z } from "zod";
 import { CommissionBasis, PayoutType, ReferralScope } from "@prisma/client";
-import { requireAuth, requireAdminOrSuperAdmin, requireSuperAdmin } from "../../shared/middleware/auth";
+import { requireAuth } from "../../shared/middleware/auth";
+import { requirePermission } from "../../shared/middleware/rbac";
 import { validateBody } from "../../shared/middleware/validate";
 import * as partnerController from "./partner.controller";
 
@@ -9,9 +10,9 @@ const router = Router();
 
 router.use(requireAuth);
 
-router.get("/", requireAdminOrSuperAdmin, partnerController.listAll);
+router.get("/", requirePermission("PARTNERS", "canView"), partnerController.listAll);
 
-router.post("/", requireAdminOrSuperAdmin, validateBody(z.object({
+router.post("/", requirePermission("PARTNERS", "canCreate"), validateBody(z.object({
   userId: z.string().uuid(),
   branchId: z.string().uuid().optional().nullable(),
   companyOrAgencyName: z.string().optional(),
@@ -32,9 +33,9 @@ router.post("/", requireAdminOrSuperAdmin, validateBody(z.object({
 router.get("/my-referrals", partnerController.listMyReferrals);
 
 // Super Admin approves / marks PAID any UserEarningLedger payout (Project, Recurring DM, or Referral)
-router.get("/earnings", requireAdminOrSuperAdmin, partnerController.listEarnings);
+router.get("/earnings", requirePermission("PARTNERS", "canView"), partnerController.listEarnings);
 
-router.post("/earnings/:id/payout", requireSuperAdmin, validateBody(z.object({
+router.post("/earnings/:id/payout", requirePermission("PARTNERS", "canApprove"), validateBody(z.object({
   status: z.enum(["ELIGIBLE", "APPROVED", "PAID", "CANCELLED"]),
   payoutMode: z.string().optional(),
   payoutReference: z.string().optional(),

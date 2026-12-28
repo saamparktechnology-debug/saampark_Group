@@ -366,7 +366,7 @@ export function EngagementsIndex() {
       ) : tab === "digital-marketing" && viewMode === "table" ? (
         <DigitalMarketingHubView
           engagements={res?.items ?? []}
-          canEdit={perm.canCreate}
+          canEdit={perm.canEdit}
           selectedId={dmDetailId}
           onSelectId={setDmDetailId}
           onOpenNew={perm.canCreate ? () => setCreateOpen(true) : undefined}

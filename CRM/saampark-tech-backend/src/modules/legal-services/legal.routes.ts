@@ -15,7 +15,7 @@ router.use(requireAuth);
 
 router.get("/categories", legalController.listCategories);
 
-router.post("/categories", requireAdminOrSuperAdmin, validateBody(z.object({
+router.post("/categories", requirePermission("LEGAL_SERVICES", "canCreate"), validateBody(z.object({
   name: z.string().min(2),
   code: z.string().min(2).transform((v) => v.toUpperCase()),
   defaultServiceId: z.string().uuid().optional().nullable(),
@@ -25,7 +25,7 @@ router.post("/categories", requireAdminOrSuperAdmin, validateBody(z.object({
 
 router.get("/records", requirePermission("LEGAL_SERVICES", "canView", { allowClientPortal: true }), legalController.listRecords);
 
-router.post("/records", requireAdminOrSuperAdmin, validateBody(z.object({
+router.post("/records", requirePermission("LEGAL_SERVICES", "canCreate"), validateBody(z.object({
   clientId: z.string().uuid(),
   branchId: z.string().uuid(),
   subBranchId: z.string().uuid().optional().nullable(),
@@ -51,7 +51,7 @@ router.post("/records", requireAdminOrSuperAdmin, validateBody(z.object({
   remarks: z.string().optional(),
 })), legalController.createRecords);
 
-router.post("/records/:id/renew", requireAdminOrSuperAdmin, legalUpload.single("file"), legalController.renewRecords);
+router.post("/records/:id/renew", requirePermission("LEGAL_SERVICES", "canEdit"), legalUpload.single("file"), legalController.renewRecords);
 
 router.patch("/records/:id", requirePermission("LEGAL_SERVICES", "canEdit"), validateBody(z.object({
   title: z.string().min(2).optional(),
@@ -64,6 +64,6 @@ router.patch("/records/:id", requirePermission("LEGAL_SERVICES", "canEdit"), val
   remarks: z.string().optional().nullable(),
 })), legalController.updateRecords);
 
-router.delete("/records/:id", requireAdminOrSuperAdmin, legalController.deleteRecords);
+router.delete("/records/:id", requirePermission("LEGAL_SERVICES", "canDelete"), legalController.deleteRecords);
 
 export default router;

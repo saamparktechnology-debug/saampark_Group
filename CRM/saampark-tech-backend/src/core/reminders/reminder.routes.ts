@@ -2,6 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { ReminderChannel, ReminderStatus, ReminderType } from "@prisma/client";
 import { requireAuth } from "../../shared/middleware/auth";
+import { requirePermission } from "../../shared/middleware/rbac";
 import { validateBody } from "../../shared/middleware/validate";
 import * as reminderController from "./reminder.controller";
 
@@ -9,9 +10,9 @@ const router = Router();
 
 router.use(requireAuth);
 
-router.get("/", reminderController.listAll);
+router.get("/", requirePermission("REMINDERS", "canView"), reminderController.listAll);
 
-router.post("/", validateBody(z.object({
+router.post("/", requirePermission("REMINDERS", "canCreate"), validateBody(z.object({
   reminderType: z.nativeEnum(ReminderType).default(ReminderType.CUSTOM),
   customTypeLabel: z.string().optional(),
   entityType: z.string().default("Custom"),
@@ -25,16 +26,16 @@ router.post("/", validateBody(z.object({
   isPersonal: z.boolean().default(true),
 })), reminderController.create);
 
-router.get("/:id/logs", reminderController.getLogsById);
+router.get("/:id/logs", requirePermission("REMINDERS", "canView"), reminderController.getLogsById);
 
-router.post("/:id/send-now", validateBody(z.object({
+router.post("/:id/send-now", requirePermission("REMINDERS", "canEdit"), validateBody(z.object({
   channel: z.nativeEnum(ReminderChannel).default(ReminderChannel.EMAIL),
   recipientAddress: z.string().min(3),
   subject: z.string().min(2),
   message: z.string().min(2),
 })), reminderController.createSendNow);
 
-router.patch("/:id/status", validateBody(z.object({
+router.patch("/:id/status", requirePermission("REMINDERS", "canEdit"), validateBody(z.object({
   status: z.nativeEnum(ReminderStatus),
   snoozedUntil: z.string().optional().nullable(),
 })), reminderController.updateStatus);

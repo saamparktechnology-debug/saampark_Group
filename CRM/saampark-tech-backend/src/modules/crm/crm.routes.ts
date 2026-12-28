@@ -134,12 +134,12 @@ router.patch("/leads/:id", requirePermission("LEADS", "canEdit"), validateBody(z
   existingClientId: z.string().uuid().optional().nullable(),
 })), crmController.updateLeads);
 
-router.delete("/leads/:id", requireAdminOrSuperAdmin, crmController.deleteLeads);
+router.delete("/leads/:id", requirePermission("LEADS", "canDelete"), crmController.deleteLeads);
 
 // --- Clients ---
 router.get("/clients", requirePermission("CLIENTS", "canView", { allowClientPortal: true }), crmController.listClients);
 
-router.post("/clients", requireAdminOrSuperAdmin, validateBody(z.object({
+router.post("/clients", requirePermission("CLIENTS", "canCreate"), validateBody(z.object({
   branchId: z.string().uuid(),
   subBranchId: z.string().uuid().optional().nullable(),
   entityType: z.nativeEnum(CrmEntityType).default(CrmEntityType.ORGANIZATION),
@@ -171,9 +171,9 @@ router.post("/clients", requireAdminOrSuperAdmin, validateBody(z.object({
 
 router.get("/clients/:id", crmController.getClientsById);
 
-router.delete("/clients/:id", requireAdminOrSuperAdmin, crmController.deleteClients);
+router.delete("/clients/:id", requirePermission("CLIENTS", "canDelete"), crmController.deleteClients);
 
-router.patch("/clients/:id", requireAdminOrSuperAdmin, validateBody(z.object({
+router.patch("/clients/:id", requirePermission("CLIENTS", "canEdit"), validateBody(z.object({
   branchId: z.string().uuid().optional(),
   subBranchId: z.string().uuid().optional().nullable(),
   entityType: z.nativeEnum(CrmEntityType).optional(),
@@ -205,14 +205,14 @@ router.patch("/clients/:id", requireAdminOrSuperAdmin, validateBody(z.object({
 })), crmController.updateClients);
 
 // Provision / Reset Direct Client Portal Login Credentials
-router.post("/clients/:id/portal-credentials", requireAdminOrSuperAdmin, validateBody(z.object({
+router.post("/clients/:id/portal-credentials", requirePermission("CLIENTS", "canEdit"), validateBody(z.object({
   email: z.string().email().optional(),
   password: z.string().min(6).optional(),
   portalEnabled: z.boolean().default(true),
   sendEmail: z.boolean().default(true),
 })), crmController.createClientsPortalCredentials);
 
-router.patch("/clients/:id/portal-status", requireAdminOrSuperAdmin, validateBody(z.object({
+router.patch("/clients/:id/portal-status", requirePermission("CLIENTS", "canEdit"), validateBody(z.object({
   portalEnabled: z.boolean(),
 })), crmController.toggleClientPortalStatus);
 

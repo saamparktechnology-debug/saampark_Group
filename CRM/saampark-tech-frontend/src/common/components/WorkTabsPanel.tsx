@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useModulePermission } from "@/store/useTenantStore";
 import {
   CheckCircle2,
   Clock,
@@ -77,6 +78,10 @@ export function WorkTabsPanel({
   onInvalidate: () => void;
 }) {
   const qc = useQueryClient();
+  const moduleCode = entityType === "PROJECT" ? "PROJECTS" : "SUBSCRIPTIONS";
+  const perm = useModulePermission(moduleCode);
+  const taskPerm = useModulePermission("TASKS");
+  const expPerm = useModulePermission("EXPENSES");
   const [taskTitle, setTaskTitle] = useState("");
   const [taskPriority, setTaskPriority] = useState("HIGH");
   const [taskAssignee, setTaskAssignee] = useState("");
@@ -227,15 +232,17 @@ export function WorkTabsPanel({
   if (activeTab === "tasks-list") {
     return (
       <div className="card-3d p-4 space-y-3 text-xs">
-        <div className="grid grid-cols-1 sm:grid-cols-[1fr_165px_125px_100px_auto] gap-2">
-          <Input value={taskTitle} onChange={(e) => setTaskTitle(e.target.value)} placeholder="Add task title..." />
-          <SearchableSelect value={taskAssignee} onChange={setTaskAssignee} options={users.map((u) => ({ value: u.id, label: u.fullName }))} placeholder="Assignee..." />
-          <Input type="date" value={taskDue} onChange={(e) => setTaskDue(e.target.value)} />
-          <select value={taskPriority} onChange={(e) => setTaskPriority(e.target.value)} className="inputField">
-            <option value="URGENT">Urgent</option><option value="HIGH">High</option><option value="MEDIUM">Medium</option><option value="LOW">Low</option>
-          </select>
-          <Button size="sm" disabled={taskTitle.trim().length < 2} isLoading={addTaskMut.isPending} onClick={() => addTaskMut.mutate()}><Plus size={13} /> Add</Button>
-        </div>
+        {taskPerm.canCreate && (
+          <div className="grid grid-cols-1 sm:grid-cols-[1fr_165px_125px_100px_auto] gap-2">
+            <Input value={taskTitle} onChange={(e) => setTaskTitle(e.target.value)} placeholder="Add task title..." />
+            <SearchableSelect value={taskAssignee} onChange={setTaskAssignee} options={users.map((u) => ({ value: u.id, label: u.fullName }))} placeholder="Assignee..." />
+            <Input type="date" value={taskDue} onChange={(e) => setTaskDue(e.target.value)} />
+            <select value={taskPriority} onChange={(e) => setTaskPriority(e.target.value)} className="inputField">
+              <option value="URGENT">Urgent</option><option value="HIGH">High</option><option value="MEDIUM">Medium</option><option value="LOW">Low</option>
+            </select>
+            <Button size="sm" disabled={taskTitle.trim().length < 2} isLoading={addTaskMut.isPending} onClick={() => addTaskMut.mutate()}><Plus size={13} /> Add</Button>
+          </div>
+        )}
 
         {tasks.length === 0 ? (
           <p className="text-muted-foreground text-center py-6">No tasks yet.</p>
@@ -252,7 +259,7 @@ export function WorkTabsPanel({
                     <td className="p-2.5 text-center"><Badge tone={t.priority === "HIGH" || t.priority === "URGENT" ? "rose" : "blue"}>{t.priority}</Badge></td>
                     <td className="p-2.5 text-center"><StatusBadge status={t.status} /></td>
                     <td className="p-2.5 text-right">
-                      {t.status !== "DONE" && (
+                      {taskPerm.canEdit && t.status !== "DONE" && (
                         <Button size="sm" variant="success" className="h-7 px-2" onClick={() => taskStatusMut.mutate({ id: t.id, status: "DONE" })}>
                           <CheckCircle2 size={12} /> Done
                         </Button>
@@ -346,12 +353,14 @@ export function WorkTabsPanel({
           </h3>
           <Badge tone={isComments ? "emerald" : "amber"}>{isComments ? "Shared / Visible" : "Staff Internal Only"}</Badge>
         </div>
-        <div className="flex gap-2">
-          <Textarea value={noteText} onChange={(e) => setNoteText(e.target.value)} placeholder={isComments ? "Write a comment or client update..." : "Write an internal note..."} className="min-h-[60px]" />
-          <Button size="sm" disabled={noteText.trim().length < 2} isLoading={addNoteMut.isPending} onClick={() => addNoteMut.mutate(visFilter)}>
-            Post
-          </Button>
-        </div>
+        {perm.canCreate && (
+          <div className="flex gap-2">
+            <Textarea value={noteText} onChange={(e) => setNoteText(e.target.value)} placeholder={isComments ? "Write a comment or client update..." : "Write an internal note..."} className="min-h-[60px]" />
+            <Button size="sm" disabled={noteText.trim().length < 2} isLoading={addNoteMut.isPending} onClick={() => addNoteMut.mutate(visFilter)}>
+              Post
+            </Button>
+          </div>
+        )}
         <div className="space-y-2">
           {filtered.length === 0 ? (
             <p className="text-muted-foreground text-center py-4">No {isComments ? "comments" : "notes"} yet.</p>
@@ -376,12 +385,14 @@ export function WorkTabsPanel({
       <div className="card-3d p-4 space-y-3 text-xs">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-extrabold inline-flex items-center gap-1.5"><FileText size={14} className="text-primary" /> Uploaded Files &amp; Assets ({files.length})</h3>
-          <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-primary text-white font-bold cursor-pointer hover:opacity-90">
-            <Upload size={13} /> Upload File
-            <input type="file" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadFileMut.mutate(f); e.target.value = ""; }} />
-          </label>
+          {perm.canCreate && (
+            <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-primary text-white font-bold cursor-pointer hover:opacity-90">
+              <Upload size={13} /> Upload File
+              <input type="file" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadFileMut.mutate(f); e.target.value = ""; }} />
+            </label>
+          )}
         </div>
-        <MediaRecorderBar compact onRecorded={(file) => uploadFileMut.mutate(file)} />
+        {perm.canCreate && <MediaRecorderBar compact onRecorded={(file) => uploadFileMut.mutate(file)} />}
         {files.length === 0 ? (
           <p className="text-muted-foreground text-center py-6">No files uploaded yet.</p>
         ) : (
@@ -392,9 +403,11 @@ export function WorkTabsPanel({
                   <a href={resolveUploadUrl(f.fileUrl)} target="_blank" rel="noreferrer" className="font-bold text-primary hover:underline truncate block">{f.fileName}</a>
                   <p className="text-[10.5px] text-muted-foreground font-mono">{f.fileSizeKb} KB • {f.uploadedBy?.fullName || "Staff"} • {new Date(f.createdAt).toLocaleDateString()}</p>
                 </div>
-                <Button size="icon" variant="ghost" className="h-7 w-7 text-danger" onClick={async () => { await apiClient.delete(`/api/collab/files/${f.id}`); qc.invalidateQueries({ queryKey: ["work-files", fileEntityType, entityId] }); toast.success("File removed"); }}>
-                  <Trash2 size={12} />
-                </Button>
+                {perm.canDelete && (
+                  <Button size="icon" variant="ghost" className="h-7 w-7 text-danger" onClick={async () => { await apiClient.delete(`/api/collab/files/${f.id}`); qc.invalidateQueries({ queryKey: ["work-files", fileEntityType, entityId] }); toast.success("File removed"); }}>
+                    <Trash2 size={12} />
+                  </Button>
+                )}
               </div>
             ))}
           </div>
@@ -411,18 +424,20 @@ export function WorkTabsPanel({
           <h3 className="text-sm font-extrabold inline-flex items-center gap-1.5"><Clock size={14} className="text-primary" /> Timesheets ({totalHrs.toFixed(1)} hrs logged)</h3>
           <Badge tone="emerald">{timesheets.filter((t) => t.isBillable).reduce((s, t) => s + Number(t.hours), 0).toFixed(1)}h Billable</Badge>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-[130px_90px_1fr_auto_auto] gap-2 items-end">
-          <div><Label>Date</Label><Input type="date" value={tsDate} onChange={(e) => setTsDate(e.target.value)} /></div>
-          <div><Label>Hours</Label><Input type="number" step="0.5" min={0.5} max={24} value={tsHours} onChange={(e) => setTsHours(e.target.value)} /></div>
-          <div><Label>Work Description</Label><Input value={tsDesc} onChange={(e) => setTsDesc(e.target.value)} placeholder="What was completed..." /></div>
-          <label className="inline-flex items-center gap-1.5 h-9 px-2 text-xs font-semibold cursor-pointer"><input type="checkbox" checked={tsBillable} onChange={(e) => setTsBillable(e.target.checked)} className="accent-primary" /> Billable</label>
-          <Button size="sm" disabled={tsDesc.trim().length < 2} isLoading={addTsMut.isPending} onClick={() => addTsMut.mutate()}><Plus size={13} /> Log Hours</Button>
-        </div>
+        {perm.canCreate && (
+          <div className="grid grid-cols-1 sm:grid-cols-[130px_90px_1fr_auto_auto] gap-2 items-end">
+            <div><Label>Date</Label><Input type="date" value={tsDate} onChange={(e) => setTsDate(e.target.value)} /></div>
+            <div><Label>Hours</Label><Input type="number" step="0.5" min={0.5} max={24} value={tsHours} onChange={(e) => setTsHours(e.target.value)} /></div>
+            <div><Label>Work Description</Label><Input value={tsDesc} onChange={(e) => setTsDesc(e.target.value)} placeholder="What was completed..." /></div>
+            <label className="inline-flex items-center gap-1.5 h-9 px-2 text-xs font-semibold cursor-pointer"><input type="checkbox" checked={tsBillable} onChange={(e) => setTsBillable(e.target.checked)} className="accent-primary" /> Billable</label>
+            <Button size="sm" disabled={tsDesc.trim().length < 2} isLoading={addTsMut.isPending} onClick={() => addTsMut.mutate()}><Plus size={13} /> Log Hours</Button>
+          </div>
+        )}
         {timesheets.length === 0 ? (
           <p className="text-muted-foreground text-center py-6">No timesheet entries logged yet.</p>
         ) : (
           <table className="w-full text-xs">
-            <thead className="bg-muted border-b border-border"><tr><th className="p-2 text-left">Date</th><th className="p-2 text-left">Staff</th><th className="p-2 text-left">Work Done</th><th className="p-2 text-right">Hours</th><th className="p-2 text-right">Del</th></tr></thead>
+            <thead className="bg-muted border-b border-border"><tr><th className="p-2 text-left">Date</th><th className="p-2 text-left">Staff</th><th className="p-2 text-left">Work Done</th><th className="p-2 text-right">Hours</th>{perm.canDelete && <th className="p-2 text-right">Del</th>}</tr></thead>
             <tbody className="divide-y divide-border/70">
               {timesheets.map((ts) => (
                 <tr key={ts.id}>
@@ -430,7 +445,7 @@ export function WorkTabsPanel({
                   <td className="p-2"><UserAvatar name={ts.user?.fullName} avatarUrl={ts.user?.avatarUrl} size="xs" /></td>
                   <td className="p-2">{ts.description} {ts.isBillable && <Badge tone="emerald" className="ml-1">Billable</Badge>}</td>
                   <td className="p-2 text-right font-mono font-bold text-primary">{Number(ts.hours).toFixed(1)}h</td>
-                  <td className="p-2 text-right"><Button size="icon" variant="ghost" className="h-6 w-6 text-danger" onClick={async () => { await apiClient.delete(`/api/collab/timesheets/${ts.id}`); qc.invalidateQueries({ queryKey: ["work-timesheets", entityType, entityId] }); }}><Trash2 size={11} /></Button></td>
+                  {perm.canDelete && <td className="p-2 text-right"><Button size="icon" variant="ghost" className="h-6 w-6 text-danger" onClick={async () => { await apiClient.delete(`/api/collab/timesheets/${ts.id}`); qc.invalidateQueries({ queryKey: ["work-timesheets", entityType, entityId] }); }}><Trash2 size={11} /></Button></td>}
                 </tr>
               ))}
             </tbody>
@@ -446,23 +461,25 @@ export function WorkTabsPanel({
       <div className="flex items-center justify-between">
         <h3 className="text-sm font-extrabold inline-flex items-center gap-1.5"><DollarSign size={14} className="text-rose-600" /> Linked Expenses (₹{totalExp.toLocaleString("en-IN")})</h3>
       </div>
-      <div className="grid grid-cols-1 sm:grid-cols-[1fr_140px_110px_110px_auto] gap-2 items-end">
-        <div><Label>Expense Title</Label><Input value={expTitle} onChange={(e) => setExpTitle(e.target.value)} placeholder="e.g. Meta Ad Spend / VPS Server / Plugin" /></div>
-        <div>
-          <Label>Category</Label>
-          <select value={expCatId || expCategories[0]?.id || ""} onChange={(e) => setExpCatId(e.target.value)} className="inputField">
-            {expCategories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
+      {expPerm.canCreate && (
+        <div className="grid grid-cols-1 sm:grid-cols-[1fr_140px_110px_110px_auto] gap-2 items-end">
+          <div><Label>Expense Title</Label><Input value={expTitle} onChange={(e) => setExpTitle(e.target.value)} placeholder="e.g. Meta Ad Spend / VPS Server / Plugin" /></div>
+          <div>
+            <Label>Category</Label>
+            <select value={expCatId || expCategories[0]?.id || ""} onChange={(e) => setExpCatId(e.target.value)} className="inputField">
+              {expCategories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+          </div>
+          <div><Label>Amount (₹)</Label><Input type="number" min={1} value={expAmount} onChange={(e) => setExpAmount(e.target.value)} /></div>
+          <div>
+            <Label>Mode</Label>
+            <select value={expMode} onChange={(e) => setExpMode(e.target.value)} className="inputField">
+              <option value="UPI">UPI</option><option value="BANK_TRANSFER">Bank</option><option value="CARD">Card</option><option value="CASH">Cash</option>
+            </select>
+          </div>
+          <Button size="sm" disabled={expTitle.trim().length < 2 || Number(expAmount) <= 0 || !branchId} isLoading={addExpMut.isPending} onClick={() => addExpMut.mutate()}><Plus size={13} /> Add</Button>
         </div>
-        <div><Label>Amount (₹)</Label><Input type="number" min={1} value={expAmount} onChange={(e) => setExpAmount(e.target.value)} /></div>
-        <div>
-          <Label>Mode</Label>
-          <select value={expMode} onChange={(e) => setExpMode(e.target.value)} className="inputField">
-            <option value="UPI">UPI</option><option value="BANK_TRANSFER">Bank</option><option value="CARD">Card</option><option value="CASH">Cash</option>
-          </select>
-        </div>
-        <Button size="sm" disabled={expTitle.trim().length < 2 || Number(expAmount) <= 0 || !branchId} isLoading={addExpMut.isPending} onClick={() => addExpMut.mutate()}><Plus size={13} /> Add</Button>
-      </div>
+      )}
       {expenses.length === 0 ? (
         <p className="text-muted-foreground text-center py-6">No linked expenses recorded yet.</p>
       ) : (

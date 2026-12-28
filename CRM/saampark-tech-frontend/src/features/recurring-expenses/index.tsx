@@ -23,6 +23,7 @@ import { DataTable } from "@/common/components/DataTable";
 import { useServerTableState } from "@/common/hooks/useServerTableState";
 import { usePaginatedApi } from "@/common/hooks/usePaginatedApi";
 import { RowActions } from "@/common/components/RowActions";
+import { useModulePermission } from "@/store/useTenantStore";
 import { KpiCard } from "@/common/components/KpiCard";
 import { Tabs } from "@/common/components/Tabs";
 import { AppPopup } from "@/common/components/AppPopup";
@@ -93,6 +94,7 @@ export function RecurringExpensesIndex() {
   const qc = useQueryClient();
   const confirm = useConfirm();
   const [filterTab, setFilterTab] = useState("ALL");
+  const perm = useModulePermission("RECURRING_EXPENSES");
   const [createOpen, setCreateOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<RecSchedule | null>(null);
 
@@ -334,17 +336,17 @@ export function RecurringExpensesIndex() {
           const r = row.original;
           return (
             <RowActions
-              onEdit={() => openEdit(r)}
-              onDelete={async () => {
+              onEdit={perm.canEdit ? () => openEdit(r) : undefined}
+              onDelete={perm.canDelete ? async () => {
                 const ok = await confirm({
                   title: `Delete '${r.title}'?`,
                   message: "This removes the recurring bill schedule and upcoming reminders.",
                   confirmLabel: "Delete",
                 });
                 if (ok) deleteMut.mutate(r.id);
-              }}
+              } : undefined}
               extraActions={[
-                ...(r.nextOcc && r.status === "ACTIVE"
+                ...(perm.canEdit && r.nextOcc && r.status === "ACTIVE"
                   ? [
                       {
                         label: "Mark Paid",
@@ -392,7 +394,7 @@ export function RecurringExpensesIndex() {
             Track private personal bills (Wi-Fi, EMIs, subscriptions) and company/branch recurring expenses with due-date alerts.
           </p>
         </div>
-        <Button size="sm" onClick={openAdd}><Plus size={14} /> Add Recurring Bill</Button>
+        {perm.canCreate && <Button size="sm" onClick={openAdd}><Plus size={14} /> Add Recurring Bill</Button>}
       </div>
 
       {/* Live Due / Overdue Alert Strip */}

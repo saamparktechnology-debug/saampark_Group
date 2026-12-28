@@ -34,7 +34,7 @@ import { Badge } from "@/common/components/ui/badge";
 import { Button } from "@/common/components/ui/button";
 import { Input } from "@/common/components/ui/input";
 import { Label } from "@/common/components/ui/label";
-import { useTenantStore } from "@/store/useTenantStore";
+import { useTenantStore, useModulePermission } from "@/store/useTenantStore";
 import { CompleteProjectModal } from "./components/CompleteProjectModal";
 import {
   useAddMilestone,
@@ -61,6 +61,12 @@ const TASK_FLOW: Record<string, string> = {
 export function ProjectDetailPage({ projectId }: { projectId: string }) {
   const qc = useQueryClient();
   const { user, activeRole } = useTenantStore();
+  const projPerm = useModulePermission("PROJECTS");
+  const taskPerm = useModulePermission("TASKS");
+  const invPerm = useModulePermission("INVOICES");
+  const [editingDeadline, setEditingDeadline] = useState(false);
+  const [deadlineDraft, setDeadlineDraft] = useState("");
+  const [savingDeadline, setSavingDeadline] = useState(false);
   const [projTab, setProjTab] = useState("overview");
   const [addonTitle, setAddonTitle] = useState("");
   const [addonDesc, setAddonDesc] = useState("");
@@ -190,6 +196,29 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
     };
   });
   const assignableUserOptions = userOptions.filter((u) => !assignedUserIds.has(u.value));
+  const projectAssignedUserOptions = activeAssignments
+    .filter((a) => Boolean(a.user?.id))
+    .map((a) => {
+      const u = a.user!;
+      const existing = userOptions.find((o) => o.value === u.id);
+      if (existing) return existing;
+      const uDept = u.employeeProfile?.department?.name;
+      const uDesig = u.roleName || u.employeeProfile?.designation?.title;
+      const deptLabel =
+        uDept && uDesig && uDept.toLowerCase() !== uDesig.toLowerCase()
+          ? `${uDept} • ${uDesig}`
+          : uDesig || uDept || (u.isSuperAdmin ? "Super Admin" : undefined);
+      const photo = u.avatarUrl || u.employeeProfile?.documents?.[0]?.fileUrl || null;
+      return {
+        value: u.id,
+        label: u.fullName,
+        subtitle: u.email,
+        badge: deptLabel,
+        badgeClassName: deptBadgeClass(uDesig || uDept || (u.isSuperAdmin ? "Super Admin" : undefined)),
+        avatarUrl: photo ? resolveUploadUrl(photo) : null,
+      };
+    });
+  const projectAssignedUsers = projectAssignedUserOptions.map((o) => ({ id: o.value, fullName: o.label, email: o.subtitle }));
   const teamOptions = teams.map((t) => ({ value: t.id, label: t.name }));
   const assignableTeamOptions = teamOptions.filter((t) => !assignedTeamIds.has(t.value));
 
@@ -280,7 +309,57 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
             <Link href={`/clients/${project.client.id}`} className="font-bold text-primary hover:underline">
               {project.client.companyName}
             </Link>
-            {project.deadlineDate ? ` • Deadline: ${String(project.deadlineDate).slice(0, 10)}` : ""}
+            {project.deadlineDate ? ` • Deadline: ${String(project.deadlineDate).slice(0, 10)}` : " • Deadline: No Deadline"}
+            {projPerm.canEdit && !isClient && !editingDeadline && (
+              <button
+                type="button"
+                onClick={() => {
+                  setDeadlineDraft(project.deadlineDate ? String(project.deadlineDate).slice(0, 10) : "");
+                  setEditingDeadline(true);
+                }}
+                className="ml-1.5 text-[11px] font-semibold text-primary hover:underline cursor-pointer"
+              >
+                ({project.deadlineDate ? "Change" : "Set Deadline"})
+              </button>
+            )}
+            {editingDeadline && (
+              <span className="inline-flex items-center gap-1 ml-2">
+                <input
+                  type="date"
+                  value={deadlineDraft}
+                  onChange={(e) => setDeadlineDraft(e.target.value)}
+                  className="h-6 px-1.5 text-[11px] rounded-sm border border-border bg-surface text-foreground"
+                />
+                <button
+                  type="button"
+                  disabled={savingDeadline}
+                  onClick={async () => {
+                    setSavingDeadline(true);
+                    try {
+                      await apiClient.patch(`/api/projects/${project.id}`, { deadlineDate: deadlineDraft || null });
+                      await qc.invalidateQueries({ queryKey: ["erp-project-detail", project.id] });
+                      await qc.invalidateQueries({ queryKey: ["erp-projects"] });
+                      toast.success(deadlineDraft ? "Deadline updated" : "Deadline cleared");
+                      setEditingDeadline(false);
+                    } catch (e) {
+                      toast.error(e instanceof Error ? e.message : "Failed to update deadline");
+                    } finally {
+                      setSavingDeadline(false);
+                    }
+                  }}
+                  className="px-2 py-0.5 rounded-sm bg-primary text-white text-[10.5px] font-bold cursor-pointer"
+                >
+                  Save
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEditingDeadline(false)}
+                  className="px-1.5 py-0.5 rounded-sm border border-border text-[10.5px] cursor-pointer"
+                >
+                  Cancel
+                </button>
+              </span>
+            )}
             {project.repoOrLiveUrl ? (
               <>
                 {" • "}
@@ -293,21 +372,27 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Link href={`/invoices?new=1&sourceType=PROJECT&clientId=${project.client.id}&projectId=${project.id}`}>
-            <Button size="sm" variant="secondary"><Receipt size={13} /> Bill Project</Button>
-          </Link>
+          {invPerm.canCreate && !isClient && (
+            <Link href={`/invoices?new=1&sourceType=PROJECT&clientId=${project.client.id}&projectId=${project.id}`}>
+              <Button size="sm" variant="secondary"><Receipt size={13} /> Bill Project</Button>
+            </Link>
+          )}
 
           {project.status === "COMPLETED" ? (
             <>
               <Badge tone="emerald"><CheckCircle2 size={12} /> Completed</Badge>
-              <Button size="sm" variant="secondary" onClick={() => setCompleteModalMode("add-offer")}>
-                <Gift size={13} className="text-emerald-600" /> + Free Offer
-              </Button>
+              {projPerm.canEdit && !isClient && (
+                <Button size="sm" variant="secondary" onClick={() => setCompleteModalMode("add-offer")}>
+                  <Gift size={13} className="text-emerald-600" /> + Free Offer
+                </Button>
+              )}
             </>
           ) : canMarkCompleted ? (
-            <Button size="sm" variant="success" onClick={() => setCompleteModalMode("complete")}>
-              <CheckCircle2 size={13} /> Complete Project
-            </Button>
+            projPerm.canEdit && !isClient ? (
+              <Button size="sm" variant="success" onClick={() => setCompleteModalMode("complete")}>
+                <CheckCircle2 size={13} /> Complete Project
+              </Button>
+            ) : null
           ) : (
             <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm border border-amber-300 bg-amber-50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300 text-xs font-semibold">
               <Lock size={12} /> Complete {pendingMilestones} milestone(s) to finish
@@ -378,7 +463,7 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
             <div><h3 className="text-sm font-extrabold">Project Add-ons &amp; Extra Billable Scope</h3><p className="text-muted-foreground">Add extra features or change requests with add-on billing amount and generate a linked invoice in 1 click.</p></div>
             <Badge tone="blue" className="font-mono">Total Add-ons: ₹{(project.addons ?? []).reduce((s, a) => s + Number(a.amount || 0), 0).toLocaleString("en-IN")}</Badge>
           </div>
-          {!isClient && (
+          {!isClient && projPerm.canEdit && (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1.5fr_1.5fr_120px_110px_80px_auto] gap-2 items-end p-3 rounded-xl bg-muted/30 border border-border">
               <div><Label required>Add-on Title</Label><Input value={addonTitle} onChange={(e) => setAddonTitle(e.target.value)} placeholder="e.g. WhatsApp Alert Module" /></div>
               <div><Label>Description</Label><Input value={addonDesc} onChange={(e) => setAddonDesc(e.target.value)} placeholder="Optional scope details..." /></div>
@@ -415,8 +500,8 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
                       <td className="p-2.5 text-right">
                         {!ad.invoice && !isClient && (
                           <div className="inline-flex items-center gap-1.5">
-                            <Button size="sm" isLoading={genAddonInvMut.isPending} onClick={async () => { try { const res = await genAddonInvMut.mutateAsync({ addonId: ad.id, body: { billingType: ad.billingType, showDueDate: true, sendImmediately: addonSendNow } }); toast.success(`Generated invoice ${res.invoice.invoiceNo}`); } catch (e) { toast.error(e instanceof Error ? e.message : "Invoice generation failed"); } }}>Generate Invoice</Button>
-                            <Button size="sm" variant="ghost" className="text-rose-600" onClick={async () => { try { await deleteAddonMut.mutateAsync(ad.id); toast.success("Add-on removed"); } catch (e) { toast.error(e instanceof Error ? e.message : "Delete failed"); } }}><Trash2 size={13} /></Button>
+                            {invPerm.canCreate && <Button size="sm" isLoading={genAddonInvMut.isPending} onClick={async () => { try { const res = await genAddonInvMut.mutateAsync({ addonId: ad.id, body: { billingType: ad.billingType, showDueDate: true, sendImmediately: addonSendNow } }); toast.success(`Generated invoice ${res.invoice.invoiceNo}`); } catch (e) { toast.error(e instanceof Error ? e.message : "Invoice generation failed"); } }}>Generate Invoice</Button>}
+                            {projPerm.canDelete && <Button size="sm" variant="ghost" className="text-rose-600" onClick={async () => { try { await deleteAddonMut.mutateAsync(ad.id); toast.success("Add-on removed"); } catch (e) { toast.error(e instanceof Error ? e.message : "Delete failed"); } }}><Trash2 size={13} /></Button>}
                           </div>
                         )}
                       </td>
@@ -506,7 +591,7 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
             ...tasks.map((t) => ({ id: t.id, title: `Task: ${t.title}`, startDate: project.startDate, endDate: t.dueDate, progressPct: t.status === "DONE" ? 100 : t.status === "REVIEW" ? 80 : t.status === "IN_PROGRESS" ? 50 : 10, status: t.status })),
           ]}
           expenses={project.expenses ?? []}
-          users={users}
+          users={projectAssignedUsers}
           onInvalidate={() => { qc.invalidateQueries({ queryKey: ["erp-project-detail", project.id] }); }}
         />
       )}
@@ -530,13 +615,15 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
               </div>
             </div>
 
-            <form onSubmit={handleAddMilestone} className="grid grid-cols-1 sm:grid-cols-[1fr_140px_auto] gap-2">
-              <Input value={msTitle} onChange={(e) => setMsTitle(e.target.value)} placeholder="Add milestone (e.g. UI Wireframes, Backend API, Go-Live)..." />
-              <Input type="date" value={msDue} onChange={(e) => setMsDue(e.target.value)} />
-              <Button type="submit" size="sm" isLoading={addMilestoneMut.isPending} disabled={!msTitle.trim()}>
-                <Plus size={13} /> Add Milestone
-              </Button>
-            </form>
+            {projPerm.canEdit && !isClient && (
+              <form onSubmit={handleAddMilestone} className="grid grid-cols-1 sm:grid-cols-[1fr_140px_auto] gap-2">
+                <Input value={msTitle} onChange={(e) => setMsTitle(e.target.value)} placeholder="Add milestone (e.g. UI Wireframes, Backend API, Go-Live)..." />
+                <Input type="date" value={msDue} onChange={(e) => setMsDue(e.target.value)} />
+                <Button type="submit" size="sm" isLoading={addMilestoneMut.isPending} disabled={!msTitle.trim()}>
+                  <Plus size={13} /> Add Milestone
+                </Button>
+              </form>
+            )}
 
             {milestones.length === 0 ? (
               <p className="text-xs text-muted-foreground py-3 text-center">No milestones yet — add one above to track % progress automatically.</p>
@@ -548,6 +635,7 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
                       <input
                         type="checkbox"
                         checked={m.isCompleted}
+                        disabled={!projPerm.canEdit || isClient}
                         onChange={() => toggleMilestoneMut.mutate({ milestoneId: m.id, isCompleted: !m.isCompleted })}
                         className="accent-primary h-4 w-4 cursor-pointer"
                       />
@@ -558,7 +646,7 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
                     <div className="flex items-center gap-2 shrink-0">
                       {m.dueDate && <span className="text-[10.5px] font-mono text-muted-foreground">{String(m.dueDate).slice(0, 10)}</span>}
                       <Badge tone={m.isCompleted ? "emerald" : "slate"}>{m.isCompleted ? "Done" : "Pending"}</Badge>
-                      {isAdmin && (
+                      {projPerm.canDelete && !isClient && (
                         <Button variant="ghost" size="icon" className="h-7 w-7 text-danger" onClick={() => deleteMilestoneMut.mutate(m.id)}>
                           <Trash2 size={12} />
                         </Button>
@@ -574,23 +662,25 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
           <div className="card-3d p-4 space-y-3">
             <h2 className="text-sm font-extrabold text-foreground">Project Tasks ({tasks.length})</h2>
 
-            <form onSubmit={handleAddTask} className="grid grid-cols-1 sm:grid-cols-[1fr_180px_110px_auto] gap-2">
-              <Input value={taskTitle} onChange={(e) => setTaskTitle(e.target.value)} placeholder="Add task for this project..." />
-              {isAdmin ? (
-                <SearchableSelect options={userOptions} value={taskAssignee} onChange={setTaskAssignee} placeholder="Assign to..." />
-              ) : (
-                <div />
-              )}
-              <SearchableSelect
-                isClearable={false}
-                value={taskPriority}
-                onChange={setTaskPriority}
-                options={["LOW", "MEDIUM", "HIGH", "URGENT"].map((p) => ({ value: p, label: p }))}
-              />
-              <Button type="submit" size="sm" isLoading={createTaskMut.isPending} disabled={!taskTitle.trim()}>
-                <Plus size={13} /> Add Task
-              </Button>
-            </form>
+            {taskPerm.canCreate && !isClient && (
+              <form onSubmit={handleAddTask} className="grid grid-cols-1 sm:grid-cols-[1fr_180px_110px_auto] gap-2">
+                <Input value={taskTitle} onChange={(e) => setTaskTitle(e.target.value)} placeholder="Add task for this project..." />
+                {projPerm.canEdit ? (
+                  <SearchableSelect options={projectAssignedUserOptions} value={taskAssignee} onChange={setTaskAssignee} placeholder="Assign to (project team)..." />
+                ) : (
+                  <div />
+                )}
+                <SearchableSelect
+                  isClearable={false}
+                  value={taskPriority}
+                  onChange={setTaskPriority}
+                  options={["LOW", "MEDIUM", "HIGH", "URGENT"].map((p) => ({ value: p, label: p }))}
+                />
+                <Button type="submit" size="sm" isLoading={createTaskMut.isPending} disabled={!taskTitle.trim()}>
+                  <Plus size={13} /> Add Task
+                </Button>
+              </form>
+            )}
 
             {tasks.length === 0 ? (
               <p className="text-xs text-muted-foreground py-3 text-center">No tasks logged for this project yet.</p>
@@ -607,7 +697,7 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
                       <div className="flex items-center gap-1.5 shrink-0">
                         <Badge tone={t.priority === "HIGH" || t.priority === "URGENT" ? "rose" : "blue"}>{t.priority}</Badge>
                         <StatusBadge status={t.status} />
-                        {nextState && (
+                        {taskPerm.canEdit && nextState && (
                           <Button
                             size="sm"
                             variant="secondary"
@@ -632,9 +722,11 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
                   <h2 className="text-sm font-extrabold text-foreground">Project Commissions (Grand Total Full-Payment Gate)</h2>
                   <p className="text-[11px] text-muted-foreground">Automatically releases to ELIGIBLE only when Project is COMPLETED and client invoices have ₹0 due.</p>
                 </div>
-                <Button size="sm" variant="secondary" onClick={() => { setCommBasis(String(totalInvoiced || "")); setShowCommForm((v) => !v); }}>
-                  <DollarSign size={12} /> {showCommForm ? "Hide" : "Add Split"}
-                </Button>
+                {projPerm.canEdit && (
+                  <Button size="sm" variant="secondary" onClick={() => { setCommBasis(String(totalInvoiced || "")); setShowCommForm((v) => !v); }}>
+                    <DollarSign size={12} /> {showCommForm ? "Hide" : "Add Split"}
+                  </Button>
+                )}
               </div>
 
               {showCommForm && (
@@ -682,7 +774,7 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
           {/* Team & Unassign Panel */}
           <div className="card-3d p-4 space-y-3">
             <h3 className="text-sm font-extrabold text-foreground">Assigned Team ({activeAssignments.length})</h3>
-            {isAdmin && (
+            {projPerm.canEdit && !isClient && (
               <div className="space-y-2 p-2.5 rounded-sm bg-muted/30 border border-border">
                 <SearchableSelect options={assignableUserOptions} value={assignUserId} onChange={setAssignUserId} placeholder="Assign Staff Member..." />
                 <SearchableSelect options={assignableTeamOptions} value={assignTeamId} onChange={setAssignTeamId} placeholder="Or Assign Team Pod..." />
@@ -718,7 +810,7 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
                         </div>
                         <p className="text-[10.5px] text-muted-foreground mt-0.5">{a.roleInProj || "Member"} • Assigned {new Date(a.assignedAt).toLocaleDateString("en-IN")}</p>
                       </div>
-                      {isAdmin && (
+                      {projPerm.canEdit && !isClient && (
                       <Button
                         size="sm"
                         variant="ghost"

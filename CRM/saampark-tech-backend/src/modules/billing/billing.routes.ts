@@ -22,9 +22,9 @@ router.get("/invoices", requirePermission("INVOICES", "canView", { allowClientPo
 
 router.get("/invoices/:id", billingController.getInvoicesById);
 
-router.post("/invoices/:id/cancel", requireAdminOrSuperAdmin, validateBody(z.object({ reason: z.string().min(3) })), billingController.cancelInvoices);
+router.post("/invoices/:id/cancel", requirePermission("INVOICES", "canDelete"), validateBody(z.object({ reason: z.string().min(3) })), billingController.cancelInvoices);
 
-router.patch("/invoices/:id", requireAdminOrSuperAdmin, validateBody(z.object({
+router.patch("/invoices/:id", requirePermission("INVOICES", "canEdit"), validateBody(z.object({
   sourceType: z.nativeEnum(InvoiceSourceType).optional(),
   billingType: z.nativeEnum(BillingTaxType).optional(),
   branchId: z.string().uuid().optional(),
@@ -71,19 +71,19 @@ router.patch("/invoices/:id", requireAdminOrSuperAdmin, validateBody(z.object({
   })).min(1).optional(),
 })), billingController.updateInvoices);
 
-router.post("/invoices/:id/settle", requireAdminOrSuperAdmin, validateBody(z.object({
+router.post("/invoices/:id/settle", requirePermission("INVOICES", "canEdit"), validateBody(z.object({
   action: z.enum(["SETTLE_DISCOUNT", "EXTEND_DUE_DATE", "SEND_REMINDER"]),
   settlementDiscountAmount: z.coerce.number().min(0).optional(),
   newDueDate: z.string().optional(),
   notes: z.string().optional(),
 })), billingController.settleInvoices);
 
-router.post("/invoices/:id/send", requireAdminOrSuperAdmin, validateBody(z.object({
+router.post("/invoices/:id/send", requirePermission("INVOICES", "canEdit"), validateBody(z.object({
   toEmail: z.string().email().optional(),
   customMessage: z.string().optional(),
 })), billingController.sendInvoices);
 
-router.post("/receipts/:id/reverse", requireSuperAdmin, validateBody(z.object({
+router.post("/receipts/:id/reverse", requirePermission("PAYMENTS", "canApprove"), validateBody(z.object({
   reason: z.string().min(3),
 })), billingController.createReceiptsReverse);
 
@@ -168,7 +168,7 @@ router.post("/invoices", requirePermission("INVOICES", "canCreate"), validateBod
 })), billingController.createInvoices);
 
 // Manage/Update Referral Attribution on an Existing Invoice
-router.patch("/invoices/:id/referral", requireAdminOrSuperAdmin, validateBody(z.object({
+router.patch("/invoices/:id/referral", requirePermission("INVOICES", "canEdit"), validateBody(z.object({
   isReferred: z.boolean(),
   referredByUserId: z.string().uuid().optional().nullable(),
   externalReferrerName: z.string().optional().nullable(),
@@ -178,7 +178,7 @@ router.patch("/invoices/:id/referral", requireAdminOrSuperAdmin, validateBody(z.
   referralNotes: z.string().optional(),
 })), billingController.updateInvoicesReferral);
 
-router.post("/receipts", requireAdminOrSuperAdmin, validateBody(z.object({
+router.post("/receipts", requirePermission("PAYMENTS", "canCreate"), validateBody(z.object({
   invoiceId: z.string().uuid(),
   // Multi-row split payment support
   splits: z.array(receiptSplitRowSchema).min(1).optional(),
@@ -210,7 +210,7 @@ router.post("/accounts", requirePermission("ACCOUNTS", "canCreate"), validateBod
 // --- Expense Categories (Company vs Personal Zero-Preload Scopes) & Expenses ---
 router.get("/expense-categories", billingController.listExpenseCategories);
 
-router.post("/expense-categories", validateBody(z.object({
+router.post("/expense-categories", requirePermission("EXPENSES", "canCreate"), validateBody(z.object({
   name: z.string().min(2),
   isPersonal: z.boolean().default(false),
 })), billingController.createExpenseCategories);

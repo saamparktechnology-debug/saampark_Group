@@ -10,6 +10,7 @@ import { DataTable } from "@/common/components/DataTable";
 import { useServerTableState } from "@/common/hooks/useServerTableState";
 import { usePaginatedApi } from "@/common/hooks/usePaginatedApi";
 import { RowActions } from "@/common/components/RowActions";
+import { useModulePermission } from "@/store/useTenantStore";
 import { AppPopup } from "@/common/components/AppPopup";
 import { StatusBadge } from "@/common/components/StatusBadge";
 import { Badge } from "@/common/components/ui/badge";
@@ -30,6 +31,7 @@ const STAGES = ["NEW", "CONTACTED", "QUALIFIED", "PROPOSAL", "WON", "LOST"];
 export function ClientPrivateLeadsIndex() {
   const qc = useQueryClient();
   const confirm = useConfirm();
+  const perm = useModulePermission("LEADS");
 
   const { data: access } = useQuery({
     queryKey: ["client-private-leads-access"],
@@ -98,16 +100,16 @@ export function ClientPrivateLeadsIndex() {
         enableSorting: false,
         cell: ({ row }) => (
           <RowActions
-            onEdit={() => openEdit(row.original)}
-            onDelete={async () => {
+            onEdit={perm.canEdit ? () => openEdit(row.original) : undefined}
+            onDelete={perm.canDelete ? async () => {
               const ok = await confirm({ title: `Delete '${row.original.leadName}'?`, message: "This permanently removes your private lead.", confirmLabel: "Delete" });
               if (ok) deleteMut.mutate(row.original.id);
-            }}
+            } : undefined}
           />
         ),
       },
     ],
-    [confirm, deleteMut]
+    [confirm, deleteMut, perm.canDelete, perm.canEdit]
   );
 
   if (access && !access.isClientPortal) {
@@ -139,7 +141,7 @@ export function ClientPrivateLeadsIndex() {
           <h1 className="text-lg font-extrabold tracking-tight inline-flex items-center gap-2"><Target size={18} className="text-purple-600" /> My Private Leads CRM</h1>
           <p className="text-xs text-muted-foreground inline-flex items-center gap-1.5"><ShieldCheck size={13} className="text-emerald-600" /> 100% private to your account — agency staff and admins cannot inspect or access your customer leads.</p>
         </div>
-        <Button size="sm" onClick={openNew}><Plus size={14} /> Add Private Lead</Button>
+        {perm.canCreate && <Button size="sm" onClick={openNew}><Plus size={14} /> Add Private Lead</Button>}
       </div>
 
       <DataTable columns={columns} data={leads} isLoading={isLoading} serverPagination={tbl.bindServerPagination(leadsRes?.meta, isFetching)} exportFilename="my-private-leads.csv" quickFilters={[{ id: "stage", label: "Stages", options: STAGES.map((s) => ({ value: s, label: s })) }]} searchPlaceholder="Search lead name, phone, company..." />

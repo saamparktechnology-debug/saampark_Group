@@ -277,7 +277,7 @@ export function AccountsIndex() {
                 <div className="inline-flex items-center gap-1.5">
                   <StatusBadge status={row.original.approvalStatus} />
                   {row.original.billFileUrl && <a href={resolveUploadUrl(row.original.billFileUrl)} target="_blank" rel="noreferrer" className="text-primary hover:underline" title="View Vendor Bill"><FileText size={13} /></a>}
-                  <button type="button" onClick={() => deleteExpMut.mutate(row.original.id)} className="text-muted-foreground hover:text-danger cursor-pointer" title="Move to Recycle Bin"><Trash2 size={13} /></button>
+                  {expensesPerm.canDelete && <button type="button" onClick={() => deleteExpMut.mutate(row.original.id)} className="text-muted-foreground hover:text-danger cursor-pointer" title="Move to Recycle Bin"><Trash2 size={13} /></button>}
                 </div>
               ),
             },
@@ -302,7 +302,7 @@ export function AccountsIndex() {
                     <div className="inline-flex items-center gap-1.5">
                       <StatusBadge status={e.approvalStatus} />
                       {e.billFileUrl && <a href={resolveUploadUrl(e.billFileUrl)} target="_blank" rel="noreferrer" className="text-primary hover:underline" title="View Vendor Bill"><FileText size={13} /></a>}
-                      <button type="button" onClick={() => deleteExpMut.mutate(e.id)} className="text-muted-foreground hover:text-danger cursor-pointer" title="Move to Recycle Bin"><Trash2 size={13} /></button>
+                      {expensesPerm.canDelete && <button type="button" onClick={() => deleteExpMut.mutate(e.id)} className="text-muted-foreground hover:text-danger cursor-pointer" title="Move to Recycle Bin"><Trash2 size={13} /></button>}
                     </div>
                   </td>
                 </tr>

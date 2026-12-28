@@ -1262,7 +1262,7 @@ export const createInvoices = asyncHandler(async (req, res) => {
           title: projectTitle.slice(0, 180),
           description: `Auto-created from Invoice ${invoiceNo}`,
           startDate: new Date(),
-          deadlineDate: new Date(b.dueDate),
+          deadlineDate: null,
           milestones: {
             create: projectLines.map((pl: { description: string }, idx: number) => ({
               title: pl.description.slice(0, 140),

@@ -34,7 +34,7 @@ import { Button } from "@/common/components/ui/button";
 import { Input } from "@/common/components/ui/input";
 import { Textarea } from "@/common/components/ui/textarea";
 import { Label } from "@/common/components/ui/label";
-import { useTenantStore } from "@/store/useTenantStore";
+import { useModulePermission, useTenantStore } from "@/store/useTenantStore";
 
 interface TicketMediaAttachment {
   url: string;
@@ -172,6 +172,7 @@ function SelectedFilesStrip({
 export function TicketsIndex() {
   const qc = useQueryClient();
   const user = useTenantStore((s) => s.user);
+  const perm = useModulePermission("SUPPORT");
   const isClient = Boolean(user?.linkedClientId);
 
   const tbl = useServerTableState({ defaultLimit: 15, defaultSortBy: "createdAt" });
@@ -345,15 +346,17 @@ export function TicketsIndex() {
           <RowActions
             extraActions={[
               { label: "Open Thread", icon: <MessageSquare size={13} className="text-primary" />, onClick: () => setActiveId(row.original.id) },
-              ...(row.original.status !== "RESOLVED" && row.original.status !== "CLOSED"
-                ? [{ label: "Resolve", icon: <CheckCircle2 size={13} className="text-emerald-600" />, onClick: () => resolveMut.mutate(row.original.id) }]
-                : [{ label: "Reopen", icon: <RotateCcw size={13} className="text-amber-600" />, onClick: () => reopenMut.mutate(row.original.id) }]),
+              ...(perm.canEdit
+                ? row.original.status !== "RESOLVED" && row.original.status !== "CLOSED"
+                  ? [{ label: "Resolve", icon: <CheckCircle2 size={13} className="text-emerald-600" />, onClick: () => resolveMut.mutate(row.original.id) }]
+                  : [{ label: "Reopen", icon: <RotateCcw size={13} className="text-amber-600" />, onClick: () => reopenMut.mutate(row.original.id) }]
+                : []),
             ]}
           />
         ),
       },
     ],
-    [resolveMut]
+    [perm.canEdit, resolveMut]
   );
 
   return (
@@ -367,7 +370,7 @@ export function TicketsIndex() {
             Project-scoped support tickets supporting screenshots, voice notes, audio clips, screen-recording videos &amp; team alerts.
           </p>
         </div>
-        <Button size="sm" onClick={() => setCreateOpen(true)}><Plus size={14} /> Raise Ticket</Button>
+        {perm.canCreate && <Button size="sm" onClick={() => setCreateOpen(true)}><Plus size={14} /> Raise Ticket</Button>}
       </div>
 
       <DataTable columns={columns} data={tickets} isLoading={isLoading} serverPagination={tbl.bindServerPagination(ticketsRes?.meta, isFetching)} quickFilters={[{ id: "status", label: "Statuses", options: ["OPEN", "IN_PROGRESS", "RESOLVED", "CLOSED"].map((s) => ({ value: s, label: s.replaceAll("_", " ") })) }, { id: "priority", label: "Priorities", options: ["URGENT", "HIGH", "MEDIUM", "LOW"].map((p) => ({ value: p, label: p })) }]} searchPlaceholder="Search ticket no, subject, client..." />

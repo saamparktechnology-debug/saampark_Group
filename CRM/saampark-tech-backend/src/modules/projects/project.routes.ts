@@ -17,7 +17,7 @@ const ticketMediaUploader = createMediaUploader("tickets", 50);
 // --- Projects ---
 router.get("/", requirePermission("PROJECTS", "canView", { allowClientPortal: true }), projectController.listAll);
 
-router.post("/", requireAdminOrSuperAdmin, validateBody(z.object({
+router.post("/", requirePermission("PROJECTS", "canCreate"), validateBody(z.object({
   branchId: z.string().uuid(),
   subBranchId: z.string().uuid().optional().nullable(),
   clientId: z.string().uuid(),
@@ -31,19 +31,19 @@ router.post("/", requireAdminOrSuperAdmin, validateBody(z.object({
 })), projectController.create);
 
 // Assign User or Team
-router.post("/:id/assign", requireAdminOrSuperAdmin, validateBody(z.object({
+router.post("/:id/assign", requirePermission("PROJECTS", "canEdit"), validateBody(z.object({
   userId: z.string().uuid().optional().nullable(),
   teamId: z.string().uuid().optional().nullable(),
   roleInProj: z.string().min(2),
 })), projectController.assign);
 
 // Unassign Anyone Anytime WITH MANDATORY REASON (forfeits pending commission share & preserves audit!)
-router.post("/assignments/:assignmentId/unassign", requireAdminOrSuperAdmin, validateBody(z.object({
+router.post("/assignments/:assignmentId/unassign", requirePermission("PROJECTS", "canEdit"), validateBody(z.object({
   reason: z.string().min(5, "A clear reason is required to unassign"),
 })), projectController.unassignAssignments);
 
 // Commission Setup (Grand Total default, multi-stakeholder splits)
-router.post("/:id/commissions", requireAdminOrSuperAdmin, validateBody(z.object({
+router.post("/:id/commissions", requirePermission("PROJECTS", "canEdit"), validateBody(z.object({
   grandTotalBasisAmount: z.coerce.number().positive(),
   allocations: z.array(z.object({
     userId: z.string().uuid(),
@@ -69,7 +69,7 @@ router.patch("/milestones/:milestoneId", requirePermission("PROJECTS", "canEdit"
 })), projectController.updateMilestones);
 
 // Delete Project Milestone
-router.delete("/milestones/:milestoneId", requireAdminOrSuperAdmin, projectController.deleteMilestones);
+router.delete("/milestones/:milestoneId", requirePermission("PROJECTS", "canDelete"), projectController.deleteMilestones);
 
 // Complete Project -> Enforces 100% Milestone Completion Gate + Triggers Commission Eligibility Check!
 router.patch("/:id/status", requirePermission("PROJECTS", "canEdit"), validateBody(z.object({
@@ -145,7 +145,7 @@ router.patch("/tasks/:id", requirePermission("TASKS", "canEdit"), validateBody(z
   dueDate: z.string().optional().nullable(),
 })), projectController.updateTasks);
 
-router.patch("/tasks/:id/status", requirePermission("TASKS", "canView"), validateBody(z.object({ status: z.nativeEnum(TaskStatus) })), projectController.updateTasksStatus);
+router.patch("/tasks/:id/status", requirePermission("TASKS", "canEdit"), validateBody(z.object({ status: z.nativeEnum(TaskStatus) })), projectController.updateTasksStatus);
 
 router.delete("/tasks/:id", requirePermission("TASKS", "canDelete"), projectController.deleteTasks);
 
@@ -177,6 +177,6 @@ router.patch("/:id", requirePermission("PROJECTS", "canEdit"), validateBody(z.ob
   repoOrLiveUrl: z.string().optional().nullable(),
 })), projectController.updateById);
 
-router.delete("/:id", requireAdminOrSuperAdmin, projectController.deleteById);
+router.delete("/:id", requirePermission("PROJECTS", "canDelete"), projectController.deleteById);
 
 export default router;

@@ -1,7 +1,8 @@
 import { Router } from "express";
 import { z } from "zod";
 import { BillingCycleUnit, DeliverableFrequency, DiscountType, ServiceDeliveryTarget, ServiceType } from "@prisma/client";
-import { requireAuth, requireAdminOrSuperAdmin } from "../../shared/middleware/auth";
+import { requireAuth } from "../../shared/middleware/auth";
+import { requirePermission } from "../../shared/middleware/rbac";
 import { validateBody } from "../../shared/middleware/validate";
 import * as servicesController from "./services.controller";
 
@@ -12,7 +13,7 @@ router.use(requireAuth);
 // Service Categories
 router.get("/categories", servicesController.listCategories);
 
-router.post("/categories", requireAdminOrSuperAdmin, validateBody(z.object({
+router.post("/categories", requirePermission("SERVICES", "canCreate"), validateBody(z.object({
   name: z.string().min(2),
   icon: z.string().optional(),
   sortOrder: z.coerce.number().int().default(0),
@@ -21,7 +22,7 @@ router.post("/categories", requireAdminOrSuperAdmin, validateBody(z.object({
 // Dynamic Deliverable Task Master (Unlimited DM/service task types)
 router.get("/deliverable-tasks", servicesController.listDeliverableTasks);
 
-router.post("/deliverable-tasks", requireAdminOrSuperAdmin, validateBody(z.object({
+router.post("/deliverable-tasks", requirePermission("SERVICES", "canCreate"), validateBody(z.object({
   categoryId: z.string().uuid().optional().nullable(),
   code: z.string().min(2).transform((v) => v.toUpperCase().trim()),
   name: z.string().min(2),
@@ -31,7 +32,7 @@ router.post("/deliverable-tasks", requireAdminOrSuperAdmin, validateBody(z.objec
   defaultEstimatedMinutes: z.coerce.number().int().positive().optional(),
 })), servicesController.createDeliverableTasks);
 
-router.patch("/deliverable-tasks/:id", requireAdminOrSuperAdmin, validateBody(z.object({
+router.patch("/deliverable-tasks/:id", requirePermission("SERVICES", "canEdit"), validateBody(z.object({
   name: z.string().min(2).optional(),
   description: z.string().optional().nullable(),
   defaultUnitLabel: z.string().optional(),
@@ -43,7 +44,7 @@ router.patch("/deliverable-tasks/:id", requireAdminOrSuperAdmin, validateBody(z.
 // Services & Plans
 router.get("/", servicesController.listAll);
 
-router.post("/", requireAdminOrSuperAdmin, validateBody(z.object({
+router.post("/", requirePermission("SERVICES", "canCreate"), validateBody(z.object({
   categoryId: z.string().uuid(),
   name: z.string().min(2),
   code: z.string().min(2).transform((v) => v.toUpperCase()),
@@ -60,7 +61,7 @@ router.post("/", requireAdminOrSuperAdmin, validateBody(z.object({
   gstRate: z.coerce.number().min(0).max(28).default(18),
 })), servicesController.create);
 
-router.post("/:serviceId/plans", requireAdminOrSuperAdmin, validateBody(z.object({
+router.post("/:serviceId/plans", requirePermission("SERVICES", "canCreate"), validateBody(z.object({
   name: z.string().min(2),
   billingCycle: z.nativeEnum(BillingCycleUnit).default(BillingCycleUnit.MONTHLY),
   defaultDurationCount: z.coerce.number().int().positive().default(12),
@@ -77,7 +78,7 @@ router.post("/:serviceId/plans", requireAdminOrSuperAdmin, validateBody(z.object
   })).optional(),
 })), servicesController.createPlans);
 
-router.post("/discounts", requireAdminOrSuperAdmin, validateBody(z.object({
+router.post("/discounts", requirePermission("SERVICES", "canCreate"), validateBody(z.object({
   planId: z.string().uuid().optional().nullable(),
   minCycles: z.coerce.number().int().positive(),
   maxCycles: z.coerce.number().int().positive().optional().nullable(),

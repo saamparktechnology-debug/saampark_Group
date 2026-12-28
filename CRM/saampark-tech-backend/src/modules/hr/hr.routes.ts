@@ -139,7 +139,7 @@ router.post("/leaves/:id/review", requireAdminOrSuperAdmin, validateBody(z.objec
 })), hrController.reviewLeaves);
 
 // --- Salary Structures & Advance Loans ---
-router.post("/salary-structures", requireAdminOrSuperAdmin, validateBody(z.object({
+router.post("/salary-structures", requirePermission("PAYROLL", "canCreate"), validateBody(z.object({
   employeeId: z.string().uuid(),
   effectiveFrom: z.string(),
   payBasis: z.nativeEnum(PayBasis).default(PayBasis.MONTHLY),
@@ -168,23 +168,23 @@ router.post("/advances", validateBody(z.object({
   reason: z.string().optional(),
 })), hrController.createAdvances);
 
-router.post("/advances/:id/review", requireAdminOrSuperAdmin, validateBody(z.object({
+router.post("/advances/:id/review", requirePermission("PAYROLL", "canApprove"), validateBody(z.object({
   status: z.enum(["ACTIVE", "REJECTED"]),
   remarks: z.string().optional(),
 })), hrController.reviewAdvances);
 
 // --- Monthly Payroll Run (Filters hasFixedSalary = true + generates QR-verified Payslips!) ---
-router.post("/payroll/run", requireAdminOrSuperAdmin, validateBody(z.object({
+router.post("/payroll/run", requirePermission("PAYROLL", "canCreate"), validateBody(z.object({
   month: z.coerce.number().int().min(1).max(12),
   year: z.coerce.number().int().min(2024).max(2100),
   branchId: z.string().uuid().optional().nullable(),
 })), hrController.runPayroll);
 
-router.post("/payroll/:id/disburse", requireSuperAdmin, hrController.disbursePayroll);
+router.post("/payroll/:id/disburse", requirePermission("PAYROLL", "canApprove"), hrController.disbursePayroll);
 
 router.post("/payroll/withdrawal-requests", requirePermission("PAYROLL", "canView"), hrController.requestPayoutWithdrawal);
-router.post("/payroll/members/:userId/pay", requireAdminOrSuperAdmin, hrController.payTeamMember);
-router.post("/payroll/members/:userId/send-payslip", requireAdminOrSuperAdmin, hrController.sendMemberPayslipHistory);
-router.post("/payroll/withdrawal-requests/:id/reject", requireAdminOrSuperAdmin, hrController.rejectWithdrawalRequest);
+router.post("/payroll/members/:userId/pay", requirePermission("PAYROLL", "canApprove"), hrController.payTeamMember);
+router.post("/payroll/members/:userId/send-payslip", requirePermission("PAYROLL", "canEdit"), hrController.sendMemberPayslipHistory);
+router.post("/payroll/withdrawal-requests/:id/reject", requirePermission("PAYROLL", "canApprove"), hrController.rejectWithdrawalRequest);
 
 export default router;

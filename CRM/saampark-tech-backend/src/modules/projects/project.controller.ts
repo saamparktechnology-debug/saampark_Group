@@ -582,6 +582,23 @@ export const createTasks = asyncHandler(async (req, res) => {
   }
   if (!branchId) throw new AppError(400, "Branch is required to create a task");
 
+  if (req.body.projectId && req.body.assignedToId) {
+    const isAssigned = await req.tenantDb.projectAssignment.findFirst({
+      where: {
+        projectId: req.body.projectId,
+        isActive: true,
+        OR: [
+          { userId: req.body.assignedToId },
+          { team: { members: { some: { userId: req.body.assignedToId } } } },
+        ],
+      },
+      select: { id: true },
+    });
+    if (!isAssigned) {
+      throw new AppError(400, "Only members already assigned to this project can be assigned to its tasks");
+    }
+  }
+
   const task = await req.tenantDb.task.create({
     data: {
       branchId,
@@ -605,6 +622,24 @@ export const createTasks = asyncHandler(async (req, res) => {
 
 export const updateTasks = asyncHandler(async (req, res) => {
   const { dueDate, status, ...rest } = req.body;
+  const existing = await req.tenantDb.task.findUnique({ where: { id: req.params.id }, select: { projectId: true } });
+  const targetProjectId = rest.projectId !== undefined ? rest.projectId : existing?.projectId;
+  if (targetProjectId && rest.assignedToId) {
+    const isAssigned = await req.tenantDb.projectAssignment.findFirst({
+      where: {
+        projectId: targetProjectId,
+        isActive: true,
+        OR: [
+          { userId: rest.assignedToId },
+          { team: { members: { some: { userId: rest.assignedToId } } } },
+        ],
+      },
+      select: { id: true },
+    });
+    if (!isAssigned) {
+      throw new AppError(400, "Only members already assigned to this project can be assigned to its tasks");
+    }
+  }
   const updated = await req.tenantDb.task.update({
     where: { id: req.params.id },
     data: {

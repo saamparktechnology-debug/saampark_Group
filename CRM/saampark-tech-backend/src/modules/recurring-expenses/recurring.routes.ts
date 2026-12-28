@@ -2,6 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { RecurringOwnerScope, RecurringScheduleStatus, RenewalFrequency } from "@prisma/client";
 import { requireAuth } from "../../shared/middleware/auth";
+import { requirePermission } from "../../shared/middleware/rbac";
 import { validateBody } from "../../shared/middleware/validate";
 import * as recurringController from "./recurring.controller";
 
@@ -9,9 +10,9 @@ const router = Router();
 
 router.use(requireAuth);
 
-router.get("/schedules", recurringController.listSchedules);
+router.get("/schedules", requirePermission("RECURRING_EXPENSES", "canView"), recurringController.listSchedules);
 
-router.post("/schedules", validateBody(z.object({
+router.post("/schedules", requirePermission("RECURRING_EXPENSES", "canCreate"), validateBody(z.object({
   ownerScope: z.nativeEnum(RecurringOwnerScope).default(RecurringOwnerScope.PERSONAL_OWN),
   branchId: z.string().uuid().optional().nullable(),
   subBranchId: z.string().uuid().optional().nullable(),
@@ -35,7 +36,7 @@ router.post("/schedules", validateBody(z.object({
   notes: z.string().optional(),
 })), recurringController.createSchedules);
 
-router.post("/occurrences/:id/mark-paid", validateBody(z.object({
+router.post("/occurrences/:id/mark-paid", requirePermission("RECURRING_EXPENSES", "canEdit"), validateBody(z.object({
   actualAmount: z.coerce.number().positive(),
   paymentMode: z.string().default("UPI"),
   transactionRef: z.string().optional(),
@@ -43,7 +44,7 @@ router.post("/occurrences/:id/mark-paid", validateBody(z.object({
   recordInCompanyAccount: z.boolean().default(false),
 })), recurringController.createOccurrencesMarkPaid);
 
-router.patch("/schedules/:id", validateBody(z.object({
+router.patch("/schedules/:id", requirePermission("RECURRING_EXPENSES", "canEdit"), validateBody(z.object({
   title: z.string().min(2).optional(),
   vendorOrPayee: z.string().optional().nullable(),
   referenceOrConsumerNo: z.string().optional().nullable(),
@@ -54,6 +55,6 @@ router.patch("/schedules/:id", validateBody(z.object({
   notes: z.string().optional().nullable(),
 })), recurringController.updateSchedules);
 
-router.delete("/schedules/:id", recurringController.deleteSchedules);
+router.delete("/schedules/:id", requirePermission("RECURRING_EXPENSES", "canDelete"), recurringController.deleteSchedules);
 
 export default router;

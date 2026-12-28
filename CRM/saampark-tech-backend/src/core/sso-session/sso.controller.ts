@@ -112,6 +112,11 @@ export const loginDirect = asyncHandler(async (req, res) => {
   const { user, role, company, tenantDb } = json.data;
   const pool = getOrCreateTenantPool({ company, tenantDb });
 
+  const existingTenantUser = await pool.prisma.tenantUserRef.findUnique({
+    where: { masterUserId: user.id },
+    select: { avatarUrl: true },
+  });
+
   const tenantUser = await pool.prisma.tenantUserRef.upsert({
     where: { masterUserId: user.id },
     update: {
@@ -119,7 +124,7 @@ export const loginDirect = asyncHandler(async (req, res) => {
       email: user.email,
       phone: user.phone ?? null,
       ...(user.dateOfBirth ? { dateOfBirth: new Date(user.dateOfBirth) } : {}),
-      avatarUrl: user.avatarUrl ?? undefined,
+      ...(!existingTenantUser?.avatarUrl && user.avatarUrl ? { avatarUrl: user.avatarUrl } : {}),
       isSuperAdmin: user.isSuperAdmin,
       isActive: true,
     },
@@ -237,6 +242,11 @@ export const callback = asyncHandler(async (req, res) => {
     const { user, role, company, tenantDb } = json.data;
     const pool = getOrCreateTenantPool({ company, tenantDb });
 
+    const existingTenantUser = await pool.prisma.tenantUserRef.findUnique({
+      where: { masterUserId: user.id },
+      select: { avatarUrl: true },
+    });
+
     // Upsert local TenantUserRef (since MySQL cannot cross-DB FK)
     const tenantUser = await pool.prisma.tenantUserRef.upsert({
       where: { masterUserId: user.id },
@@ -244,7 +254,7 @@ export const callback = asyncHandler(async (req, res) => {
         fullName: user.fullName,
         email: user.email,
         phone: user.phone ?? null,
-        avatarUrl: user.avatarUrl ?? null,
+        ...(!existingTenantUser?.avatarUrl && user.avatarUrl ? { avatarUrl: user.avatarUrl } : {}),
         isSuperAdmin: user.isSuperAdmin,
         isActive: true,
       },

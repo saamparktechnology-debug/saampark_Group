@@ -22,7 +22,7 @@ router.get("/my-deliverables", engagementController.listMyDeliverables);
 router.get("/:id", requirePermission("SUBSCRIPTIONS", "canView", { allowClientPortal: true }), engagementController.getById);
 
 // Create ServiceEngagement with decoupled SUBSCRIPTION_ADVANCE / EQUAL_EMI / CUSTOM_SPLIT schedules
-router.post("/", requireAdminOrSuperAdmin, validateBody(z.object({
+router.post("/", requirePermission("SUBSCRIPTIONS", "canCreate"), validateBody(z.object({
   branchId: z.string().uuid(),
   subBranchId: z.string().uuid().optional().nullable(),
   clientId: z.string().uuid(),
@@ -70,19 +70,19 @@ router.post("/", requireAdminOrSuperAdmin, validateBody(z.object({
 })), engagementController.create);
 
 // Roll-forward partial payment shortfall or record installment payment
-router.post("/installments/:id/record-payment", requireAdminOrSuperAdmin, validateBody(z.object({
+router.post("/installments/:id/record-payment", requirePermission("SUBSCRIPTIONS", "canEdit"), validateBody(z.object({
   amountPaid: z.coerce.number().positive(),
   rollShortfallToNext: z.boolean().default(true),
   notes: z.string().optional(),
 })), engagementController.createInstallmentsRecordPayment);
 
-router.post("/deliverables/:id/log", deliverableProofUploader.array("proofFiles", 5), engagementController.createDeliverablesLog);
+router.post("/deliverables/:id/log", requirePermission("SUBSCRIPTIONS", "canEdit"), deliverableProofUploader.array("proofFiles", 5), engagementController.createDeliverablesLog);
 
 // Undo / Delete a Deliverable Proof Log (decrements completedCount cleanly)
-router.delete("/deliverable-logs/:logId", engagementController.deleteDeliverableLogs);
+router.delete("/deliverable-logs/:logId", requirePermission("SUBSCRIPTIONS", "canDelete"), engagementController.deleteDeliverableLogs);
 
 // Add New Deliverable Commitment to Engagement (Single Cycle or All Unverified Cycles!)
-router.post("/:id/deliverables", requireAdminOrSuperAdmin, validateBody(z.object({
+router.post("/:id/deliverables", requirePermission("SUBSCRIPTIONS", "canCreate"), validateBody(z.object({
   cycleId: z.string().uuid().optional().nullable(),
   applyToScope: z.enum(["SINGLE_CYCLE", "ALL_UNVERIFIED_CYCLES"]).default("SINGLE_CYCLE"),
   taskMasterId: z.string().uuid().optional().nullable(),
@@ -96,7 +96,7 @@ router.post("/:id/deliverables", requireAdminOrSuperAdmin, validateBody(z.object
 })), engagementController.createDeliverables);
 
 // Edit Deliverable Commitment (Title, Target, Unit, Due Date, Instructions, Status, Assignee)
-router.patch("/deliverables/:id", validateBody(z.object({
+router.patch("/deliverables/:id", requirePermission("SUBSCRIPTIONS", "canEdit"), validateBody(z.object({
   title: z.string().min(2).optional(),
   targetCount: z.coerce.number().int().positive().optional(),
   unitLabel: z.string().min(1).optional(),
@@ -108,43 +108,43 @@ router.patch("/deliverables/:id", validateBody(z.object({
 })), engagementController.updateDeliverables);
 
 // Delete Deliverable Commitment from an Open Cycle
-router.delete("/deliverables/:id", requireAdminOrSuperAdmin, engagementController.deleteDeliverables);
+router.delete("/deliverables/:id", requirePermission("SUBSCRIPTIONS", "canDelete"), engagementController.deleteDeliverables);
 
 // Assign or Reassign a Single Deliverable Task to a Staff User or Team Pod
-router.patch("/deliverables/:id/assign", requireAdminOrSuperAdmin, validateBody(z.object({
+router.patch("/deliverables/:id/assign", requirePermission("SUBSCRIPTIONS", "canEdit"), validateBody(z.object({
   assignedToUserId: z.string().uuid().optional().nullable(),
   assignedTeamId: z.string().uuid().optional().nullable(),
   instructions: z.string().optional().nullable(),
 })), engagementController.updateDeliverablesAssign);
 
 // Bulk-Assign All Deliverables in an Engagement (or Specific Cycle) to a Staff User / Team Pod
-router.patch("/:id/assign", requireAdminOrSuperAdmin, validateBody(z.object({
+router.patch("/:id/assign", requirePermission("SUBSCRIPTIONS", "canEdit"), validateBody(z.object({
   cycleId: z.string().uuid().optional().nullable(),
   assignedToUserId: z.string().uuid().optional().nullable(),
   assignedTeamId: z.string().uuid().optional().nullable(),
 })), engagementController.updateAssign);
 
 // Admin "Verify & Mark Eligible" button — STRICTLY BLOCKED until 100% of Cycle Deliverables are COMPLETED!
-router.post("/cycles/:cycleId/verify-commission", requireAdminOrSuperAdmin, validateBody(z.object({
+router.post("/cycles/:cycleId/verify-commission", requirePermission("SUBSCRIPTIONS", "canApprove"), validateBody(z.object({
   remarks: z.string().optional(),
 })), engagementController.createCyclesVerifyCommission);
 
 // Admin Unverify / Reopen Cycle (resets wrongly verified cycles cleanly if commissions not yet PAID)
-router.post("/cycles/:cycleId/unverify-commission", requireAdminOrSuperAdmin, validateBody(z.object({
+router.post("/cycles/:cycleId/unverify-commission", requirePermission("SUBSCRIPTIONS", "canApprove"), validateBody(z.object({
   reason: z.string().min(3).optional(),
 })), engagementController.createCyclesUnverifyCommission);
 
-router.patch("/:id/start-date", requireAdminOrSuperAdmin, validateBody(z.object({
+router.patch("/:id/start-date", requirePermission("SUBSCRIPTIONS", "canEdit"), validateBody(z.object({
   serviceStartDate: z.string().min(8),
   activateNow: z.boolean().optional(),
 })), engagementController.updateStartDate);
 
-router.patch("/:id/status", requireAdminOrSuperAdmin, validateBody(z.object({
+router.patch("/:id/status", requirePermission("SUBSCRIPTIONS", "canEdit"), validateBody(z.object({
   status: z.nativeEnum(EngagementStatus),
 })), engagementController.updateStatus);
 
 // Update Domain / Server / Complimentary Offer Metadata on an Engagement
-router.patch("/:id/domain-server-meta", requireAdminOrSuperAdmin, validateBody(z.object({
+router.patch("/:id/domain-server-meta", requirePermission("SUBSCRIPTIONS", "canEdit"), validateBody(z.object({
   offerType: z.string().optional(),
   title: z.string().optional(),
   domainName: z.string().optional().nullable(),
@@ -183,7 +183,7 @@ router.patch("/:id/marketing-meta", requirePermission("SUBSCRIPTIONS", "canEdit"
   })).optional(),
 })), engagementController.updateMarketingMeta);
 
-router.post("/:id/renew", requireAdminOrSuperAdmin, validateBody(z.object({
+router.post("/:id/renew", requirePermission("SUBSCRIPTIONS", "canCreate"), validateBody(z.object({
   serviceStartDate: z.string().optional(),
   totalServiceCycles: z.coerce.number().int().positive().optional(),
   unitCyclePrice: z.coerce.number().min(0).optional(),
@@ -191,11 +191,11 @@ router.post("/:id/renew", requireAdminOrSuperAdmin, validateBody(z.object({
   billingType: z.nativeEnum(BillingTaxType).optional(),
 })), engagementController.renew);
 
-router.post("/deliverables/:id/carry-forward", requireAdminOrSuperAdmin, validateBody(z.object({
+router.post("/deliverables/:id/carry-forward", requirePermission("SUBSCRIPTIONS", "canEdit"), validateBody(z.object({
   reason: z.string().optional(),
 })), engagementController.createDeliverablesCarryForward);
 
-router.post("/:id/commissions", requireAdminOrSuperAdmin, engagementController.addCommissionAllocation);
-router.delete("/:id/commissions/:allocId", requireAdminOrSuperAdmin, engagementController.removeCommissionAllocation);
+router.post("/:id/commissions", requirePermission("SUBSCRIPTIONS", "canEdit"), engagementController.addCommissionAllocation);
+router.delete("/:id/commissions/:allocId", requirePermission("SUBSCRIPTIONS", "canDelete"), engagementController.removeCommissionAllocation);
 
 export default router;

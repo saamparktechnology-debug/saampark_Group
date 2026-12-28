@@ -54,7 +54,7 @@ router.post("/quotations", requirePermission("QUOTATIONS", "canCreate"), validat
 })), salesController.createQuotations);
 
 // Send Proposal Email with Accept / Negotiate Action Link
-router.post("/quotations/:id/send", requireAdminOrSuperAdmin, salesController.sendQuotations);
+router.post("/quotations/:id/send", requirePermission("QUOTATIONS", "canEdit"), salesController.sendQuotations);
 
 // Client Portal Accept / Comment on Quotation
 router.post("/quotations/:id/portal-action", validateBody(z.object({
@@ -84,6 +84,6 @@ router.patch("/quotations/:id", requirePermission("QUOTATIONS", "canEdit"), vali
   })).min(1).optional(),
 })), salesController.updateQuotations);
 
-router.delete("/quotations/:id", requireAdminOrSuperAdmin, salesController.deleteQuotations);
+router.delete("/quotations/:id", requirePermission("QUOTATIONS", "canDelete"), salesController.deleteQuotations);
 
 export default router;

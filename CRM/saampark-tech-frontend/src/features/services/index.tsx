@@ -22,6 +22,7 @@ import {
   type ServicePlanItem,
 } from "./hooks/useServices";
 import { ServiceCatalogModals } from "./components/ServiceCatalogModals";
+import { useModulePermission } from "@/store/useTenantStore";
 
 interface FlatPlanRow extends ServicePlanItem {
   serviceId: string;
@@ -31,6 +32,7 @@ interface FlatPlanRow extends ServicePlanItem {
 }
 
 export function ServicesIndex() {
+  const perm = useModulePermission("SERVICES");
   const [tab, setTab] = useState("services");
   const [modal, setModal] = useState<"category" | "service" | "task" | "plan" | "discount" | null>(null);
 
@@ -243,13 +245,15 @@ export function ServicesIndex() {
             Manage services, tiered pricing plans, duration discount slabs &amp; dynamic deliverable task masters in standard table views.
           </p>
         </div>
-        <div className="flex flex-wrap gap-1.5">
-          <Button variant="secondary" size="sm" onClick={() => setModal("category")}><Plus size={13} /> Category</Button>
-          <Button variant="secondary" size="sm" onClick={() => setModal("task")}><Plus size={13} /> Task Master</Button>
-          <Button variant="secondary" size="sm" onClick={() => setModal("discount")}><Plus size={13} /> Discount Slab</Button>
-          <Button variant="secondary" size="sm" onClick={() => setModal("plan")}><Plus size={13} /> Plan</Button>
-          <Button size="sm" onClick={() => setModal("service")}><Plus size={13} /> New Service</Button>
-        </div>
+        {perm.canCreate && (
+          <div className="flex flex-wrap gap-1.5">
+            <Button variant="secondary" size="sm" onClick={() => setModal("category")}><Plus size={13} /> Category</Button>
+            <Button variant="secondary" size="sm" onClick={() => setModal("task")}><Plus size={13} /> Task Master</Button>
+            <Button variant="secondary" size="sm" onClick={() => setModal("discount")}><Plus size={13} /> Discount Slab</Button>
+            <Button variant="secondary" size="sm" onClick={() => setModal("plan")}><Plus size={13} /> Plan</Button>
+            <Button size="sm" onClick={() => setModal("service")}><Plus size={13} /> New Service</Button>
+          </div>
+        )}
       </div>
 
       {/* Top Summary KPI Strip */}

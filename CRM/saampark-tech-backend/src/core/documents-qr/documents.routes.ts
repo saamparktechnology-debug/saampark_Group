@@ -40,7 +40,7 @@ const idCardDesignSchema = z.object({
   showQrCode: z.boolean().optional(),
 }).optional();
 
-router.post("/id-cards/issue", requireAdminOrSuperAdmin, validateBody(z.object({
+router.post("/id-cards/issue", requirePermission("ID_CARDS", "canCreate"), validateBody(z.object({
   employeeId: z.string().uuid(),
   templateId: z.string().uuid().optional(),
   validUntil: z.string().optional().nullable(),
@@ -53,7 +53,7 @@ router.post("/id-cards/issue", requireAdminOrSuperAdmin, validateBody(z.object({
   allowNonFullTimeOverride: z.boolean().default(false),
 })), documentsController.issueIdCards);
 
-router.patch("/id-cards/:id", requireAdminOrSuperAdmin, validateBody(z.object({
+router.patch("/id-cards/:id", requirePermission("ID_CARDS", "canEdit"), validateBody(z.object({
   validUntil: z.string().optional().nullable(),
   holderPhotoUrl: z.string().optional().nullable(),
   designationLabel: z.string().optional(),
@@ -63,14 +63,14 @@ router.patch("/id-cards/:id", requireAdminOrSuperAdmin, validateBody(z.object({
   designConfig: idCardDesignSchema,
 })), documentsController.updateIdCards);
 
-router.post("/id-cards/:id/revoke", requireAdminOrSuperAdmin, validateBody(z.object({ reason: z.string().min(3) })), documentsController.revokeIdCards);
+router.post("/id-cards/:id/revoke", requirePermission("ID_CARDS", "canDelete"), validateBody(z.object({ reason: z.string().min(3) })), documentsController.revokeIdCards);
 
 // --- Client Service / Product Delivery Certificates (Printable Decorated + Live QR) ---
 router.get("/certificates", requirePermission("CERTIFICATES", "canView"), documentsController.listCertificates);
 
 router.get("/certificates/:id", requirePermission("CERTIFICATES", "canView"), documentsController.getCertificatesById);
 
-router.post("/certificates/issue", requireAdminOrSuperAdmin, validateBody(z.object({
+router.post("/certificates/issue", requirePermission("CERTIFICATES", "canCreate"), validateBody(z.object({
   clientId: z.string().uuid(),
   projectId: z.string().uuid().optional().nullable(),
   engagementId: z.string().uuid().optional().nullable(),
@@ -79,7 +79,7 @@ router.post("/certificates/issue", requireAdminOrSuperAdmin, validateBody(z.obje
   validUntil: z.string().optional().nullable(),
 })), documentsController.issueCertificates);
 
-router.post("/certificates/:id/revoke", requireAdminOrSuperAdmin, validateBody(z.object({
+router.post("/certificates/:id/revoke", requirePermission("CERTIFICATES", "canDelete"), validateBody(z.object({
   reason: z.string().min(3),
 })), documentsController.revokeCertificates);
 
@@ -87,7 +87,7 @@ router.get("/letters", documentsController.listLetters);
 
 router.get("/letters/:id", documentsController.getLettersById);
 
-router.post("/letters", requireAdminOrSuperAdmin, validateBody(z.object({
+router.post("/letters", requirePermission("CERTIFICATES", "canCreate"), validateBody(z.object({
   branchId: z.string().uuid(),
   letterType: z.string().min(2),
   recipientType: z.enum(["EMPLOYEE", "CLIENT"]),

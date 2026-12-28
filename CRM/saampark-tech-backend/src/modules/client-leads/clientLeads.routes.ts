@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import { requireAuth } from "../../shared/middleware/auth";
+import { requirePermission } from "../../shared/middleware/rbac";
 import { validateBody } from "../../shared/middleware/validate";
 import * as clientLeadsController from "./clientLeads.controller";
 
@@ -12,7 +13,7 @@ router.get("/access-status", clientLeadsController.listAccessStatus);
 
 router.get("/", clientLeadsController.listAll);
 
-router.post("/", validateBody(z.object({
+router.post("/", requirePermission("LEADS", "canCreate", { allowClientPortal: true }), validateBody(z.object({
   leadName: z.string().min(2),
   companyName: z.string().optional().nullable(),
   phone: z.string().min(6),
@@ -24,7 +25,7 @@ router.post("/", validateBody(z.object({
   notes: z.string().optional().nullable(),
 })), clientLeadsController.create);
 
-router.patch("/:id", validateBody(z.object({
+router.patch("/:id", requirePermission("LEADS", "canEdit", { allowClientPortal: true }), validateBody(z.object({
   leadName: z.string().min(2).optional(),
   companyName: z.string().optional().nullable(),
   phone: z.string().min(6).optional(),
@@ -36,6 +37,6 @@ router.patch("/:id", validateBody(z.object({
   notes: z.string().optional().nullable(),
 })), clientLeadsController.updateById);
 
-router.delete("/:id", clientLeadsController.deleteById);
+router.delete("/:id", requirePermission("LEADS", "canDelete", { allowClientPortal: true }), clientLeadsController.deleteById);
 
 export default router;

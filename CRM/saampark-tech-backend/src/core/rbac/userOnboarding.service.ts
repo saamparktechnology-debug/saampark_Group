@@ -150,6 +150,7 @@ export async function syncUsersFromGroupControlPlane(db: PrismaClient, companyId
   let synced = 0;
   for (const u of json?.data ?? []) {
     if (!u.id || !u.email) continue;
+    const existing = await db.tenantUserRef.findUnique({ where: { masterUserId: u.id }, select: { avatarUrl: true } });
     await db.tenantUserRef.upsert({
       where: { masterUserId: u.id },
       update: {
@@ -157,7 +158,7 @@ export async function syncUsersFromGroupControlPlane(db: PrismaClient, companyId
         email: u.email.toLowerCase(),
         phone: u.phone ?? null,
         ...(u.dateOfBirth ? { dateOfBirth: new Date(u.dateOfBirth) } : {}),
-        ...(u.avatarUrl ? { avatarUrl: u.avatarUrl } : {}),
+        ...(!existing?.avatarUrl && u.avatarUrl ? { avatarUrl: u.avatarUrl } : {}),
         isSuperAdmin: Boolean(u.isSuperAdmin),
         isActive: Boolean(u.isActive),
       },

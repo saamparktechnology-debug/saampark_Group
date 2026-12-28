@@ -373,7 +373,7 @@ export function InvoicesIndex() {
                   icon: <Printer size={14} className="text-indigo-600" />,
                   onClick: () => setPrintId(r.id),
                 },
-                ...(r.status !== "CANCELLED"
+                ...(perm.canDelete && r.status !== "CANCELLED"
                   ? [
                       {
                         label: "Cancel",
@@ -388,7 +388,7 @@ export function InvoicesIndex() {
         },
       },
     ],
-    [router, handleCancel]
+    [router, handleCancel, perm.canDelete, perm.canEdit]
   );
 
   return (

@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
-import { requireAuth, requireAdminOrSuperAdmin, requireSuperAdmin } from "../../shared/middleware/auth";
+import { requireAuth, requireAdminOrSuperAdmin } from "../../shared/middleware/auth";
+import { requirePermission } from "../../shared/middleware/rbac";
 import { validateBody } from "../../shared/middleware/validate";
 import { createUploader } from "../../shared/middleware/upload";
 import * as fileAndCollabController from "./fileAndCollab.controller";
@@ -36,7 +37,7 @@ router.delete("/timesheets/:id", fileAndCollabController.deleteTimesheets);
 // --- Calendar Events ---
 router.get("/events", fileAndCollabController.listEvents);
 
-router.post("/events", validateBody(z.object({
+router.post("/events", requirePermission("COLLABORATION", "canCreate"), validateBody(z.object({
   title: z.string().min(1),
   description: z.string().optional(),
   eventType: z.string().default("MEETING"),
@@ -49,7 +50,7 @@ router.post("/events", validateBody(z.object({
 // --- Personal Notes ---
 router.get("/notes", fileAndCollabController.listNotes);
 
-router.post("/notes", validateBody(z.object({
+router.post("/notes", requirePermission("COLLABORATION", "canCreate"), validateBody(z.object({
   title: z.string().min(1),
   content: z.string(),
   colorTag: z.string().optional(),
@@ -59,7 +60,7 @@ router.post("/notes", validateBody(z.object({
 // --- Internal Team Messages ---
 router.get("/messages", fileAndCollabController.listMessages);
 
-router.post("/messages", validateBody(z.object({
+router.post("/messages", requirePermission("COLLABORATION", "canCreate"), validateBody(z.object({
   receiverId: z.string().uuid(),
   body: z.string().min(1),
 })), fileAndCollabController.createMessages);
@@ -70,8 +71,8 @@ router.get("/activity-logs", requireAdminOrSuperAdmin, fileAndCollabController.l
 // --- Recycle Bin ---
 router.get("/recycle-bin", requireAdminOrSuperAdmin, fileAndCollabController.listRecycleBin);
 
-router.post("/recycle-bin/:id/restore", requireAdminOrSuperAdmin, fileAndCollabController.restoreRecycleBin);
+router.post("/recycle-bin/:id/restore", requirePermission("RECYCLE_BIN", "canEdit"), fileAndCollabController.restoreRecycleBin);
 
-router.delete("/recycle-bin/:id/purge", requireSuperAdmin, fileAndCollabController.deleteRecycleBinPurge);
+router.delete("/recycle-bin/:id/purge", requirePermission("RECYCLE_BIN", "canDelete"), fileAndCollabController.deleteRecycleBinPurge);
 
 export default router;

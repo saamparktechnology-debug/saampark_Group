@@ -11,6 +11,7 @@ import { useServerTableState } from "@/common/hooks/useServerTableState";
 import { usePaginatedApi } from "@/common/hooks/usePaginatedApi";
 import { KpiCard } from "@/common/components/KpiCard";
 import { RowActions } from "@/common/components/RowActions";
+import { useModulePermission } from "@/store/useTenantStore";
 import { AppPopup } from "@/common/components/AppPopup";
 import { SearchableSelect } from "@/common/components/SearchableSelect";
 import { StatusBadge } from "@/common/components/StatusBadge";
@@ -45,6 +46,7 @@ interface DispatchLogRow {
 
 export function RemindersIndex() {
   const qc = useQueryClient();
+  const perm = useModulePermission("REMINDERS");
   const tbl = useServerTableState({ defaultLimit: 15, defaultSortBy: "targetDate", defaultSortOrder: "asc" });
   const { data: remRes, isLoading, isFetching } = usePaginatedApi<ReminderRow, { totalAll: number; activeCount: number; totalSent: number; failedTotal: number }>(
     ["erp-reminders"], "/api/reminders", tbl.queryParams
@@ -139,9 +141,9 @@ export function RemindersIndex() {
           return (
             <RowActions
               extraActions={[
-                { label: "Send Now", icon: <Send size={13} className="text-primary" />, onClick: () => { setSendTarget(r); setSubject(`Reminder: ${r.title}`); setMessage(`Reminder for ${r.title} (Target: ${String(r.targetDate).slice(0, 10)})`); } },
+                ...(perm.canEdit ? [{ label: "Send Now", icon: <Send size={13} className="text-primary" />, onClick: () => { setSendTarget(r); setSubject(`Reminder: ${r.title}`); setMessage(`Reminder for ${r.title} (Target: ${String(r.targetDate).slice(0, 10)})`); } }] : []),
                 { label: "Logs", icon: <History size={13} className="text-indigo-600" />, onClick: () => setLogsId(r.id) },
-                ...(r.status === "ACTIVE"
+                ...(perm.canEdit && r.status === "ACTIVE"
                   ? [
                       { label: "Snooze 3d", icon: <Clock size={13} className="text-amber-600" />, onClick: () => statusMut.mutate({ id: r.id, status: "SNOOZED", snoozedUntil: new Date(Date.now() + 3 * 86400000).toISOString() }) },
                       { label: "Done", icon: <CheckCircle2 size={13} className="text-emerald-600" />, onClick: () => statusMut.mutate({ id: r.id, status: "ACKNOWLEDGED" }) },
@@ -153,7 +155,7 @@ export function RemindersIndex() {
         },
       },
     ],
-    [statusMut]
+    [perm.canEdit, statusMut]
   );
 
   return (
@@ -163,7 +165,7 @@ export function RemindersIndex() {
           <h1 className="text-lg font-extrabold tracking-tight inline-flex items-center gap-2"><Bell size={18} className="text-primary" /> Reminder Engine &amp; Sent Counts</h1>
           <p className="text-xs text-muted-foreground">Create custom reminders, dispatch manual follow-ups, snooze/acknowledge &amp; inspect per-channel dispatch logs.</p>
         </div>
-        <Button size="sm" onClick={() => setCreateOpen(true)}><Plus size={14} /> New Custom Reminder</Button>
+        {perm.canCreate && <Button size="sm" onClick={() => setCreateOpen(true)}><Plus size={14} /> New Custom Reminder</Button>}
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">

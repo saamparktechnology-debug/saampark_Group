@@ -17,9 +17,11 @@ import { Button } from "@/common/components/ui/button";
 import { Input } from "@/common/components/ui/input";
 import { Textarea } from "@/common/components/ui/textarea";
 import { Label } from "@/common/components/ui/label";
+import { useModulePermission } from "@/store/useTenantStore";
 
 export function CollabIndex() {
   const qc = useQueryClient();
+  const binPerm = useModulePermission("RECYCLE_BIN");
   const [tab, setTab] = useState("calendar");
   const [noteTitle, setNoteTitle] = useState("");
   const [noteBody, setNoteBody] = useState("");
@@ -184,8 +186,8 @@ export function CollabIndex() {
                   <td className="p-2.5 text-muted-foreground">{b.deletedBy?.fullName ? `${b.deletedBy.fullName} • ` : ""}{new Date(b.deletedAt).toLocaleString()}</td>
                   <td className="p-2.5 text-right">
                     <div className="inline-flex gap-1.5">
-                      <Button size="sm" variant="success" onClick={() => restoreMut.mutate(b.id)}><RotateCcw size={12} /> Restore</Button>
-                      <Button size="sm" variant="danger" onClick={() => purgeMut.mutate(b.id)}><Trash2 size={12} /> Purge</Button>
+                      {binPerm.canEdit && <Button size="sm" variant="success" onClick={() => restoreMut.mutate(b.id)}><RotateCcw size={12} /> Restore</Button>}
+                      {binPerm.canDelete && <Button size="sm" variant="danger" onClick={() => purgeMut.mutate(b.id)}><Trash2 size={12} /> Purge</Button>}
                     </div>
                   </td>
                 </tr>

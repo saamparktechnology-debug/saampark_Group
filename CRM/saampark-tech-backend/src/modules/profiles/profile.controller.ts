@@ -360,12 +360,20 @@ export const listNotes = asyncHandler(async (req, res) => {
 });
 
 export const deleteNotes = asyncHandler(async (req, res) => {
+  const existing = await req.tenantDb.profileTimelineNote.findUnique({ where: { id: req.params.id } });
+  if (!existing) throw new AppError(404, "Note not found");
+  const { assertModulePermission } = await import("../../shared/middleware/rbac");
+  const mod = existing.targetType === "PROJECT" ? "PROJECTS" : existing.targetType === "ENGAGEMENT" ? "SUBSCRIPTIONS" : existing.targetType === "CLIENT" ? "CLIENTS" : "PROFILES";
+  await assertModulePermission(req, mod, "canDelete");
   await req.tenantDb.profileTimelineNote.delete({ where: { id: req.params.id } });
   return sendSuccess(res, { deleted: true }, "Note deleted");
 });
 
 // Timeline Notes for Client, User, Project or Engagement
 export const createNotes = asyncHandler(async (req, res) => {
+  const { assertModulePermission } = await import("../../shared/middleware/rbac");
+  const mod = req.body.targetType === "PROJECT" ? "PROJECTS" : req.body.targetType === "ENGAGEMENT" ? "SUBSCRIPTIONS" : req.body.targetType === "CLIENT" ? "CLIENTS" : "PROFILES";
+  await assertModulePermission(req, mod, "canCreate");
   return sendSuccess(res, await req.tenantDb.profileTimelineNote.create({
     data: { ...req.body, authorId: req.user!.sub },
   }), "Profile note added", 201);
