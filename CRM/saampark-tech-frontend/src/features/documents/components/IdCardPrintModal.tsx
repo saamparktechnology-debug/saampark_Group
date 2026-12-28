@@ -303,16 +303,16 @@ export function buildIdCardPrintHtml(card: IdCardDetail): string {
   .f-qr { position: absolute; left: 50%; transform: translateX(-50%); top: 71.4%; width: 21.5%; height: 14.3%; background: #fff; padding: 0.5mm; border-radius: 1mm; }
   .f-qr img { width: 100%; height: 100%; object-fit: contain; }
   .back { display: flex; flex-direction: column; justify-content: space-between; }
-  .b-head { padding: 2.5mm 3.5mm 1mm; display: flex; align-items: center; gap: 2mm; }
-  .b-head img { width: 7mm; height: 7mm; object-fit: contain; }
-  .b-vals { padding: 0 3.5mm; display: flex; flex-direction: column; gap: 1.1mm; font-size: 4.8pt; }
-  .b-val-row { display: flex; align-items: flex-start; gap: 1.8mm; }
-  .b-dot { width: 4.2mm; height: 4.2mm; border-radius: 1.1mm; border: 0.4px solid #cbd5e1; background: #f8fafc; color: #0B1B36; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .b-head { padding: 2.5mm 3.5mm 1.5mm; display: flex; align-items: center; gap: 2.2mm; border-bottom: 0.4px solid #f1f5f9; }
+  .b-head img { width: 8.5mm; height: 8.5mm; object-fit: contain; }
+  .b-vals { padding: 0 3.5mm; display: flex; flex-direction: column; gap: 1.5mm; font-size: 5.8pt; }
+  .b-val-row { display: flex; align-items: flex-start; gap: 2mm; }
+  .b-dot { width: 4.8mm; height: 4.8mm; border-radius: 1.1mm; border: 0.4px solid #cbd5e1; background: #f8fafc; color: #0B1B36; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
   .b-guide { padding: 0 3.5mm; }
-  .b-tab { display: inline-block; background: ${escapeHtml(t.accent)}; color: #fff; font-size: 4.6pt; font-weight: 900; text-transform: uppercase; padding: 0.5mm 2mm; border-radius: 1.2mm 1.2mm 0 0; }
-  .b-box { background: #F3F7FA; border: 0.5px solid #e4e4e7; border-radius: 0 2mm 2mm 2mm; padding: 1.4mm 1.8mm; font-size: 4.4pt; color: #3f3f46; line-height: 1.32; }
-  .b-sig { padding: 0 3.5mm; text-align: right; font-size: 4.5pt; font-weight: 700; }
-  .b-foot { position: relative; background: #07172E; color: #e4e4e7; padding: 2.2mm 3.5mm 1.8mm; display: flex; align-items: center; justify-content: space-between; gap: 2mm; font-size: 4.5pt; }
+  .b-tab { display: inline-block; background: ${escapeHtml(t.accent)}; color: #fff; font-size: 5.2pt; font-weight: 900; text-transform: uppercase; padding: 0.6mm 2.2mm; border-radius: 1.2mm 1.2mm 0 0; }
+  .b-box { background: #F3F7FA; border: 0.5px solid #e4e4e7; border-radius: 0 2mm 2mm 2mm; padding: 1.8mm 2.2mm; font-size: 5.2pt; color: #3f3f46; line-height: 1.38; }
+  .b-sig { padding: 0 3.5mm; text-align: right; font-size: 5.2pt; font-weight: 700; }
+  .b-foot { position: relative; background: #07172E; color: #e4e4e7; padding: 2.4mm 3.5mm 2.2mm; display: flex; align-items: center; justify-content: space-between; gap: 2mm; font-size: 5.2pt; }
   .b-bar { position: absolute; top: 0; left: 0; right: 0; height: 0.8mm; background: linear-gradient(90deg, #10b981, #0ea5e9, #2563eb); }
   .b-qr { width: 11mm; height: 11mm; background: #fff; padding: 0.6mm; border-radius: 1mm; flex-shrink: 0; }
 </style>
@@ -338,9 +338,9 @@ export function buildIdCardPrintHtml(card: IdCardDetail): string {
       <div class="b-head">
         <img src="${escapeHtml(logoSrc)}" alt="Logo" />
         <div>
-          <div style="font-weight:900;font-size:7.5pt;color:${escapeHtml(t.accent)};">${escapeHtml(t.headerTitle || "SAAMPARK")} <sup style="font-size:4.5pt;">TM</sup></div>
-          <div style="font-weight:700;font-size:4.2pt;color:#0B1B36;letter-spacing:0.06em;">${escapeHtml(t.headerSubtitle || "TECHNOLOGY & RESEARCH PRIVATE LIMITED")}</div>
-          <div style="font-weight:900;font-size:3.8pt;margin-top:0.3mm;"><span style="color:#f97316;">— INNOVATE</span> <span style="color:#0ea5e9;">• DEVELOP</span> <span style="color:#059669;">• GROW —</span></div>
+          <div style="font-weight:900;font-size:10pt;line-height:1;color:${escapeHtml(t.accent)};">${escapeHtml(t.headerTitle && t.headerTitle.length <= 20 ? t.headerTitle : "SAAMPARK")} <sup style="font-size:4.8pt;color:#0B1B36;">TM</sup></div>
+          <div style="font-weight:800;font-size:4.8pt;color:#334155;letter-spacing:0.06em;margin-top:0.5mm;">${escapeHtml(t.headerSubtitle && t.headerSubtitle !== "OFFICIAL IDENTITY CARD" ? t.headerSubtitle : "TECHNOLOGY & RESEARCH PVT. LTD.")}</div>
+          <div style="font-weight:900;font-size:4.2pt;margin-top:0.4mm;"><span style="color:#f97316;">— INNOVATE</span> <span style="color:#0ea5e9;">• DEVELOP</span> <span style="color:#059669;">• GROW —</span></div>
         </div>
       </div>
       <div class="b-vals">

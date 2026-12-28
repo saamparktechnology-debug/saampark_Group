@@ -435,19 +435,21 @@ export function IdCardBackVisual({
     <div
       className={`${wClass} rounded-[22px] overflow-hidden bg-white text-zinc-900 shadow-2xl border border-zinc-200 relative select-none shrink-0 flex flex-col justify-between`}
     >
-      <div className="px-4 pt-3 pb-1 flex items-center gap-2.5 shrink-0">
-        <img src={logoSrc} alt="Logo" className="w-8 h-8 object-contain" />
+      <div className="px-4 pt-3 pb-2 flex items-center gap-2.5 border-b border-slate-100 shrink-0">
+        <img src={logoSrc} alt="Logo" className="w-10 h-10 object-contain shrink-0" />
         <div className="leading-tight min-w-0">
-          <div className="flex items-center gap-1">
-            <span className="font-black text-[11.5px] tracking-tight truncate" style={{ color: accent }}>
-              {data.headerTitle || "SAAMPARK"}
+          <div className="flex items-start gap-0.5">
+            <span className="font-black text-[15px] tracking-wide leading-none text-[#0B1B36]" style={{ color: accent }}>
+              {data.headerTitle && data.headerTitle.length <= 20 ? data.headerTitle : "SAAMPARK"}
             </span>
-            <span className="text-[6px] font-bold text-[#0B1B36] -mt-1">TM</span>
+            <span className="text-[6.5px] font-extrabold text-[#0B1B36] leading-none">TM</span>
           </div>
-          <span className="block font-bold text-[5.8px] tracking-wider text-[#0B1B36] uppercase truncate">
-            {data.headerSubtitle || "TECHNOLOGY & RESEARCH PRIVATE LIMITED"}
+          <span className="block font-extrabold text-[6.8px] tracking-wider text-slate-700 uppercase mt-0.5">
+            {data.headerSubtitle && data.headerSubtitle !== "OFFICIAL IDENTITY CARD"
+              ? data.headerSubtitle
+              : "TECHNOLOGY & RESEARCH PVT. LTD."}
           </span>
-          <div className="flex items-center gap-1 pt-0.5 text-[4.8px] font-black uppercase tracking-wider">
+          <div className="flex items-center gap-1 pt-0.5 text-[5.8px] font-black uppercase tracking-wider">
             <span className="text-orange-500">— INNOVATE</span>
             <span className="text-sky-500">• DEVELOP</span>
             <span className="text-emerald-600">• GROW —</span>
@@ -455,32 +457,32 @@ export function IdCardBackVisual({
         </div>
       </div>
 
-      <div className="px-4 space-y-1.5 shrink-0">
-        <div className="flex items-start gap-2">
-          <div className="w-5 h-5 rounded-md border border-slate-200 bg-slate-50 text-[#0B1B36] flex items-center justify-center shrink-0">
-            <Lightbulb size={11} />
+      <div className="px-4 space-y-2 shrink-0">
+        <div className="flex items-start gap-2.5">
+          <div className="w-6 h-6 rounded-md border border-slate-200 bg-slate-50 text-[#0B1B36] flex items-center justify-center shrink-0 mt-0.5">
+            <Lightbulb size={13} />
           </div>
-          <div className="leading-tight">
-            <span className="font-extrabold text-[8.5px] text-[#0B1B36]">Our Vision</span>
-            <p className="text-[6.5px] text-zinc-600">Empowering people and businesses through technology.</p>
-          </div>
-        </div>
-        <div className="flex items-start gap-2">
-          <div className="w-5 h-5 rounded-md border border-slate-200 bg-slate-50 text-[#0B1B36] flex items-center justify-center shrink-0">
-            <Rocket size={11} />
-          </div>
-          <div className="leading-tight">
-            <span className="font-extrabold text-[8.5px] text-[#0B1B36]">Our Mission</span>
-            <p className="text-[6.5px] text-zinc-600">Innovate solutions, create opportunities, build a better tomorrow.</p>
+          <div className="leading-snug">
+            <span className="font-extrabold text-[10px] text-[#0B1B36] block">Our Vision</span>
+            <p className="text-[7.6px] text-zinc-600">Empowering people and businesses through technology.</p>
           </div>
         </div>
-        <div className="flex items-start gap-2">
-          <div className="w-5 h-5 rounded-md border border-slate-200 bg-slate-50 text-[#0B1B36] flex items-center justify-center shrink-0">
-            <Users size={11} />
+        <div className="flex items-start gap-2.5">
+          <div className="w-6 h-6 rounded-md border border-slate-200 bg-slate-50 text-[#0B1B36] flex items-center justify-center shrink-0 mt-0.5">
+            <Rocket size={13} />
           </div>
-          <div className="leading-tight">
-            <span className="font-extrabold text-[8.5px] text-[#0B1B36]">Our Values</span>
-            <p className="text-[6.5px] text-zinc-600">Integrity | Innovation | Growth | Customer Success</p>
+          <div className="leading-snug">
+            <span className="font-extrabold text-[10px] text-[#0B1B36] block">Our Mission</span>
+            <p className="text-[7.6px] text-zinc-600">Innovate solutions, create opportunities, build a better tomorrow.</p>
+          </div>
+        </div>
+        <div className="flex items-start gap-2.5">
+          <div className="w-6 h-6 rounded-md border border-slate-200 bg-slate-50 text-[#0B1B36] flex items-center justify-center shrink-0 mt-0.5">
+            <Users size={13} />
+          </div>
+          <div className="leading-snug">
+            <span className="font-extrabold text-[10px] text-[#0B1B36] block">Our Values</span>
+            <p className="text-[7.6px] text-zinc-600">Integrity | Innovation | Growth | Customer Success</p>
           </div>
         </div>
       </div>
@@ -488,38 +490,38 @@ export function IdCardBackVisual({
       <div className="px-4 shrink-0">
         <div className="flex items-center justify-between gap-2">
           <div
-            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-t-md text-white text-[6.5px] font-black uppercase tracking-wider"
+            className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-t-md text-white text-[7.2px] font-black uppercase tracking-wider"
             style={{ backgroundColor: accent }}
           >
-            <FileText size={8} />
+            <FileText size={9} />
             <span>Employee Guidelines</span>
           </div>
           {valid && (
-            <span className="text-[6px] font-extrabold text-[#0B1B36] bg-slate-100 border border-zinc-200 px-1.5 py-0.5 rounded">
+            <span className="text-[7px] font-extrabold text-[#0B1B36] bg-slate-100 border border-zinc-200 px-2 py-0.5 rounded">
               Valid Until: {valid}
             </span>
           )}
         </div>
-        <div className="bg-[#F3F7FA] border border-zinc-200 rounded-b-xl rounded-tr-xl p-2 space-y-0.5 text-[6px] text-zinc-700 font-medium">
+        <div className="bg-[#F3F7FA] border border-zinc-200 rounded-b-xl rounded-tr-xl p-2.5 space-y-1 text-[7.2px] text-zinc-700 font-medium leading-snug">
           {[
             "Carry this ID card at all times within office premises.",
             "This ID card is non-transferable.",
             "Report loss or damage immediately to HR.",
           ].map((rule) => (
             <div key={rule} className="flex items-center gap-1.5">
-              <span className="text-slate-600 font-bold text-[6.5px] shrink-0">
+              <span className="text-slate-600 font-bold text-[7.5px] shrink-0">
                 ✓
               </span>
               <span>{rule}</span>
             </div>
           ))}
           {data.backInstructions && (
-            <p className="text-[5.8px] text-zinc-600 pt-0.5 border-t border-zinc-200/70 line-clamp-2">
+            <p className="text-[7px] text-zinc-600 pt-1 border-t border-zinc-200/70 line-clamp-2">
               {data.backInstructions}
             </p>
           )}
           {backCustom.map((cf, i) => (
-            <div key={i} className="flex justify-between pt-0.5 border-t border-zinc-200/70">
+            <div key={i} className="flex justify-between pt-1 border-t border-zinc-200/70">
               <span className="text-zinc-500">{cf.label}</span>
               <strong className="text-[#0B1B36]">{cf.value}</strong>
             </div>
@@ -530,36 +532,36 @@ export function IdCardBackVisual({
       {/* Authorized Signature */}
       <div className="px-4 flex items-center justify-end shrink-0">
         <div className="text-right">
-          {sigSrc && <img src={sigSrc} alt="Signature" className="h-5 ml-auto object-contain mb-0.5" />}
-          <div className="border-t border-zinc-300 pt-0.5 text-[6.5px] font-bold text-[#0B1B36] min-w-[90px]">
+          {sigSrc && <img src={sigSrc} alt="Signature" className="h-7 ml-auto object-contain mb-0.5" />}
+          <div className="border-t border-zinc-300 pt-0.5 text-[7.5px] font-bold text-[#0B1B36] min-w-[100px]">
             {data.authorizedSignatory || "Authorized Signatory"}
           </div>
         </div>
       </div>
 
-      <div className="relative bg-[#07172E] text-white px-4 pt-2.5 pb-2 rounded-b-[22px] shrink-0">
+      <div className="relative bg-[#07172E] text-white px-4 pt-2.5 pb-2.5 rounded-b-[22px] shrink-0">
         <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-emerald-500 via-sky-500 to-blue-600" />
-        <div className="flex items-center justify-between gap-2">
-          <div className="space-y-0.5 text-[6px] text-zinc-200 flex-1 min-w-0">
-            <div className="flex items-start gap-1">
-              <MapPin size={8} className="text-zinc-300 shrink-0 mt-0.5" />
+        <div className="flex items-center justify-between gap-2.5">
+          <div className="space-y-1 text-[7px] text-zinc-200 flex-1 min-w-0">
+            <div className="flex items-start gap-1.5">
+              <MapPin size={9} className="text-zinc-300 shrink-0 mt-0.5" />
               <span className="line-clamp-2 leading-tight">{data.backAddress || data.branchName || "Head Office"}</span>
             </div>
-            <div className="flex items-center gap-1">
-              <Globe size={8} className="text-zinc-300 shrink-0" />
+            <div className="flex items-center gap-1.5">
+              <Globe size={9} className="text-zinc-300 shrink-0" />
               <span className="truncate">{data.websiteUrl || "www.saamparktechnology.com"}</span>
             </div>
-            <div className="flex items-center gap-1">
-              <Mail size={8} className="text-zinc-300 shrink-0" />
+            <div className="flex items-center gap-1.5">
+              <Mail size={9} className="text-zinc-300 shrink-0" />
               <span className="truncate">{data.email || "info@saamparktechnology.com"}</span>
             </div>
-            <div className="flex items-center gap-1">
-              <Phone size={8} className="text-zinc-300 shrink-0" />
+            <div className="flex items-center gap-1.5">
+              <Phone size={9} className="text-zinc-300 shrink-0" />
               <span className="truncate">{data.emergencyHelpline || "+91 78118 64966"}</span>
             </div>
           </div>
           {data.showQrCode && (
-            <div className="w-11 h-11 bg-white p-0.5 rounded shrink-0 flex items-center justify-center">
+            <div className="w-[50px] h-[50px] bg-white p-0.5 rounded shrink-0 flex items-center justify-center">
               {data.qrDataUrl ? (
                 <img src={data.qrDataUrl} alt="Verify QR" className="w-full h-full object-contain" />
               ) : (

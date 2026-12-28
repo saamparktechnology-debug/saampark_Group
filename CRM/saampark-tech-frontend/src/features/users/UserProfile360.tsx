@@ -56,7 +56,7 @@ interface UserProfileData {
     teamMemberships?: Array<{ id: string; team: { name: string } }>;
     employeeProfile?: {
       employeeCode: string; employeeCategory: string; employmentType: string; workMode: string;
-      employmentStatus: string; dateOfJoining?: string | null; biometricDevicePin?: string | null;
+      employmentStatus: string; kycStatus?: string | null; dateOfJoining?: string | null; biometricDevicePin?: string | null;
       panNumber?: string | null; aadhaarMasked?: string | null; uanNumber?: string | null; esicNumber?: string | null;
       bankName?: string | null; bankAccountNo?: string | null; bankIfsc?: string | null;
       dateOfBirth?: string | null; bloodGroup?: string | null; personalEmail?: string | null;
