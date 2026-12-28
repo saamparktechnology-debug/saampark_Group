@@ -45,9 +45,6 @@ const LetterBuilderModal = dynamic(
   () => import("./components/LetterBuilderModal").then((m) => m.LetterBuilderModal),
   { ssr: false }
 );
-  () => import("./components/LetterPrintModal").then((m) => m.LetterPrintModal),
-  { ssr: false }
-);
 
 interface ClientCertRow {
   id: string;
