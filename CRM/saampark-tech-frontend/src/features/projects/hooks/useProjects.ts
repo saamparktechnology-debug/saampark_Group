@@ -140,6 +140,18 @@ export interface ProjectRecord {
     status: string;
     invoiceDate: string;
   }>;
+  quotations?: Array<{
+    id: string;
+    quotationNo: string;
+    docType: string;
+    billingType: string;
+    grandTotal: number | string;
+    status: string;
+    validUntil: string;
+    createdAt: string;
+    publicActionToken?: string | null;
+    proposalMetaJson?: { title?: string } | null;
+  }>;
   tickets?: Array<{
     id: string;
     ticketNo: string;

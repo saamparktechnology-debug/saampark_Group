@@ -152,6 +152,7 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
   const pastAssignments = project.assignments.filter((a) => !a.isActive);
   const tasks = project.tasks ?? [];
   const invoices = project.invoices ?? [];
+  const quotations = project.quotations ?? [];
   const tickets = project.tickets ?? [];
 
   const totalInvoiced = invoices.reduce((s, i) => s + Number(i.grandTotal), 0);
@@ -357,6 +358,7 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
         tabs={[
           { id: "overview", label: "Overview" },
           { id: "invoices", label: `Invoices (${invoices.length})` },
+          ...(quotations.length > 0 ? [{ id: "quotations", label: `Quotations (${quotations.length})` }] : []),
           { id: "tasks-list", label: `Tasks List (${tasks.length})` },
           { id: "tasks-kanban", label: "Tasks Kanban" },
           { id: "milestones", label: `Milestones (${doneMilestones}/${milestones.length})` },
@@ -424,6 +426,46 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
               </table>
             </div>
           )}
+        </div>
+      )}
+
+      {projTab === "quotations" && quotations.length > 0 && (
+        <div className="card-3d overflow-x-auto">
+          <table className="w-full text-xs">
+            <thead className="bg-muted border-b border-border">
+              <tr>
+                <th className="p-2.5 text-left">Quotation No</th>
+                <th className="p-2.5 text-left">Title / Type</th>
+                <th className="p-2.5 text-left">Valid Until</th>
+                <th className="p-2.5 text-right">Total</th>
+                <th className="p-2.5 text-center">Status</th>
+                <th className="p-2.5 text-right">Open</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border/70">
+              {quotations.map((q) => (
+                <tr key={q.id}>
+                  <td className="p-2.5 font-mono font-bold text-primary">{q.quotationNo}</td>
+                  <td className="p-2.5">
+                    <p className="font-bold">{q.proposalMetaJson?.title || q.docType}</p>
+                    <p className="text-[10.5px] text-muted-foreground">{q.billingType} • {String(q.createdAt).slice(0, 10)}</p>
+                  </td>
+                  <td className="p-2.5">{String(q.validUntil).slice(0, 10)}</td>
+                  <td className="p-2.5 text-right font-mono font-bold">₹{Number(q.grandTotal).toLocaleString("en-IN")}</td>
+                  <td className="p-2.5 text-center"><StatusBadge status={q.status} /></td>
+                  <td className="p-2.5 text-right">
+                    {q.publicActionToken ? (
+                      <Link href={`/proposals/${q.publicActionToken}`} target="_blank" className="text-primary hover:underline font-bold inline-flex items-center gap-1">
+                        View Proposal <ExternalLink size={11} />
+                      </Link>
+                    ) : (
+                      <Link href="/quotations" className="text-primary hover:underline font-bold">Quotations</Link>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
 

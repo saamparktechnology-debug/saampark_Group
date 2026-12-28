@@ -1053,6 +1053,7 @@ export const getById = asyncHandler(async (req, res) => {
       balanceDue: true,
       status: true,
       invoiceDate: true,
+      quotationId: true,
     },
     orderBy: { invoiceDate: "desc" },
   });
@@ -1079,11 +1080,33 @@ export const getById = asyncHandler(async (req, res) => {
     return m?.sourceProjectId === project.id || e.id === project.engagementId;
   });
 
-  const [expenses, addons] = await Promise.all([
+  const [expenses, addons, clientQuotations] = await Promise.all([
     req.tenantDb.expense.findMany({ where: { projectId: project.id, deletedAt: null }, include: { category: { select: { name: true } } }, orderBy: { expenseDate: "desc" } }),
     req.tenantDb.projectAddon.findMany({ where: { projectId: project.id }, include: { invoice: { select: { id: true, invoiceNo: true, status: true, grandTotal: true, amountPaid: true, balanceDue: true, billingType: true } }, createdBy: { select: { id: true, fullName: true } } }, orderBy: { createdAt: "desc" } }),
+    req.tenantDb.quotation.findMany({
+      where: { clientId: project.clientId, deletedAt: null },
+      select: {
+        id: true,
+        quotationNo: true,
+        docType: true,
+        billingType: true,
+        grandTotal: true,
+        status: true,
+        validUntil: true,
+        createdAt: true,
+        publicActionToken: true,
+        proposalMetaJson: true,
+      },
+      orderBy: { createdAt: "desc" },
+    }),
   ]);
-  return sendSuccess(res, { ...project, invoices, complimentaryEngagements, expenses, addons });
+  const linkedQuotationIds = new Set(invoices.map((i) => i.quotationId).filter((x): x is string => Boolean(x)));
+  const quotations = clientQuotations.filter((q) => {
+    if (linkedQuotationIds.has(q.id)) return true;
+    const meta = q.proposalMetaJson && typeof q.proposalMetaJson === "object" ? (q.proposalMetaJson as Record<string, unknown>) : null;
+    return meta?.projectId === project.id || meta?.sourceProjectId === project.id;
+  });
+  return sendSuccess(res, { ...project, invoices, quotations, complimentaryEngagements, expenses, addons });
 });
 
 export const updateById = asyncHandler(async (req, res) => {
