@@ -245,7 +245,7 @@ export const listDashboardSummary = asyncHandler(async (req, res) => {
         ...clientFilter,
         ...branchFilter,
         ...(!isAdmin && !isClient
-          ? { OR: [{ assignedToUserId: userId }, { assignments: { some: { userId } } }, { deliverables: { some: { assignedToUserId: userId } } }] }
+          ? { OR: [{ assignments: { some: { userId } } }, { deliverables: { some: { assignedToUserId: userId } } }] }
           : {}),
         serviceEndDate: { lte: new Date(Date.now() + 60 * 86400000) },
       },
@@ -288,7 +288,7 @@ export const listDashboardSummary = asyncHandler(async (req, res) => {
     !isClient && !isAdmin
       ? req.tenantDb.userEarningLedger.groupBy({
           by: ["status"],
-          where: { userId, deletedAt: null },
+          where: { userId },
           _sum: { earnedAmount: true },
         })
       : [],
@@ -377,14 +377,18 @@ export const listDashboardSummary = asyncHandler(async (req, res) => {
 
   const totalLeads = leadsByStatus.reduce((s, row) => s + row._count._all, 0);
 
-  const earningsMap = new Map(myEarningsRows.map((r) => [r.status, Number(r._sum.earnedAmount ?? 0)]));
+  const earningsMap = new Map(myEarningsRows.map((r) => [r.status, Number(r._sum?.earnedAmount ?? 0)]));
   const myTodayRow = myMonthAttendanceRows.find((r) => r.attendanceDate.getTime() === todayUtc.getTime());
   const personalSummary = !isClient && !isAdmin
     ? {
         myEarnings: {
-          eligible: r2(earningsMap.get("ELIGIBLE") ?? 0),
+          eligible: r2((earningsMap.get("ELIGIBLE") ?? 0) + (earningsMap.get("APPROVED") ?? 0)),
           paid: r2(earningsMap.get("PAID") ?? 0),
-          pending: r2(earningsMap.get("PENDING") ?? 0),
+          pending: r2(
+            (earningsMap.get("PENDING_COMPLETION") ?? 0) +
+              (earningsMap.get("AWAITING_CLIENT_PAYMENT") ?? 0) +
+              (earningsMap.get("PENDING_ADMIN_VERIFICATION") ?? 0)
+          ),
         },
         myAttendance: {
           presentDays: myMonthAttendanceRows.filter((a) => a.status === "PRESENT" || a.status === "LATE").length,
