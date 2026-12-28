@@ -72,7 +72,7 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
   const [deadlineDraft, setDeadlineDraft] = useState("");
   const [savingDeadline, setSavingDeadline] = useState(false);
   const [previewQuotationId, setPreviewQuotationId] = useState<string | null>(null);
-  const [editCommRow, setEditCommRow] = useState<{ id: string; userName: string; roleLabel: string; basis: string; rate: string } | null>(null);
+  const [editCommRow, setEditCommRow] = useState<{ id: string; userName: string; roleLabel: string; payoutType: "PERCENTAGE" | "FIXED_AMOUNT"; basis: string; rate: string } | null>(null);
   const [savingCommEdit, setSavingCommEdit] = useState(false);
   const [projTab, setProjTab] = useState("overview");
   const [addonTitle, setAddonTitle] = useState("");
@@ -135,6 +135,7 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
   const [commUserId, setCommUserId] = useState("");
   const [commRoleLabel, setCommRoleLabel] = useState("Lead Developer");
   const [commBasis, setCommBasis] = useState<string>("");
+  const [commPayoutType, setCommPayoutType] = useState<"PERCENTAGE" | "FIXED_AMOUNT">("PERCENTAGE");
   const [commRate, setCommRate] = useState<string>("15");
 
   // Complete Project + Complimentary Free Offers Modal
@@ -277,17 +278,17 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
   };
 
   const handleSaveCommission = async () => {
-    const basisVal = Number(commBasis || totalInvoiced);
     const rateVal = Number(commRate);
+    const basisVal = Number(commBasis || totalInvoiced || (commPayoutType === "FIXED_AMOUNT" ? rateVal : 0));
     if (!commUserId || basisVal <= 0 || rateVal <= 0) {
-      return toast.error("Select earner and enter valid Grand Total basis & rate");
+      return toast.error("Select earner and enter valid basis & rate/amount");
     }
     try {
       await commMut.mutateAsync({
         projectId: project.id,
         body: {
           grandTotalBasisAmount: basisVal,
-          allocations: [{ userId: commUserId, roleLabel: commRoleLabel, commissionBasis: "GRAND_TOTAL", payoutType: "PERCENTAGE", rateValue: rateVal }],
+          allocations: [{ userId: commUserId, roleLabel: commRoleLabel, commissionBasis: "GRAND_TOTAL", payoutType: commPayoutType, rateValue: rateVal }],
         },
       });
       setShowCommForm(false);
@@ -740,15 +741,30 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
               </div>
 
               {showCommForm && (
-                <div className="p-3 rounded-sm border border-border bg-muted/30 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 items-end">
+                <div className="p-3 rounded-sm border border-border bg-muted/30 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2 items-end">
                   <div className="lg:col-span-2">
                     <Label required>Earner (Assigned Members Only)</Label>
                     <SearchableSelect options={projectAssignedUserOptions} value={commUserId} onChange={setCommUserId} placeholder="Select assigned member..." />
                   </div>
                   <div><Label required>Role</Label><Input value={commRoleLabel} onChange={(e) => setCommRoleLabel(e.target.value)} /></div>
+                  <div>
+                    <Label required>Payout Type</Label>
+                    <select
+                      value={commPayoutType}
+                      onChange={(e) => {
+                        const next = e.target.value as "PERCENTAGE" | "FIXED_AMOUNT";
+                        setCommPayoutType(next);
+                        setCommRate(next === "PERCENTAGE" ? "15" : "5000");
+                      }}
+                      className="inputField"
+                    >
+                      <option value="PERCENTAGE">Percentage (%)</option>
+                      <option value="FIXED_AMOUNT">Flat Amount (₹)</option>
+                    </select>
+                  </div>
                   <div><Label required>Grand Total Basis (₹)</Label><Input type="number" value={commBasis} onChange={(e) => setCommBasis(e.target.value)} placeholder="50000" /></div>
                   <div className="flex gap-1.5 items-end">
-                    <div className="flex-1"><Label required>Rate %</Label><Input type="number" step="0.5" value={commRate} onChange={(e) => setCommRate(e.target.value)} /></div>
+                    <div className="flex-1"><Label required>{commPayoutType === "PERCENTAGE" ? "Rate %" : "Flat (₹)"}</Label><Input type="number" step={commPayoutType === "PERCENTAGE" ? "0.5" : "100"} value={commRate} onChange={(e) => setCommRate(e.target.value)} /></div>
                     <Button size="sm" onClick={handleSaveCommission} isLoading={commMut.isPending}>Save</Button>
                   </div>
                 </div>
@@ -766,7 +782,11 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
                       {(project.earnings ?? []).map((e) => (
                         <tr key={e.id}>
                           <td className="p-2"><p className="font-bold">{e.user.fullName}</p><p className="text-[10.5px] text-muted-foreground">{e.roleLabel}</p></td>
-                          <td className="p-2 text-right">₹{Number(e.grandTotalBasisAmount).toLocaleString("en-IN")} ({Number(e.rateApplied)}%)</td>
+                          <td className="p-2 text-right">
+                            {Number(e.earnedAmount) === Number(e.rateApplied) && Number(e.grandTotalBasisAmount) !== Number(e.rateApplied) * 100
+                              ? `Flat ₹${Number(e.rateApplied).toLocaleString("en-IN")}`
+                              : `₹${Number(e.grandTotalBasisAmount).toLocaleString("en-IN")} (${Number(e.rateApplied)}%)`}
+                          </td>
                           <td className="p-2 text-right font-extrabold text-emerald-600">₹{Number(e.earnedAmount).toLocaleString("en-IN")}</td>
                           <td className="p-2 text-center"><StatusBadge status={e.status} /></td>
                           {(projPerm.canEdit || projPerm.canDelete) && (
@@ -779,13 +799,17 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
                                       variant="ghost"
                                       className="h-7 w-7 text-amber-600"
                                       title="Modify Commission Split"
-                                      onClick={() => setEditCommRow({
-                                        id: e.id,
-                                        userName: e.user.fullName,
-                                        roleLabel: e.roleLabel,
-                                        basis: String(e.grandTotalBasisAmount),
-                                        rate: String(e.rateApplied),
-                                      })}
+                                      onClick={() => {
+                                        const isFlat = Number(e.earnedAmount) === Number(e.rateApplied) && Number(e.grandTotalBasisAmount) !== Number(e.rateApplied) * 100;
+                                        setEditCommRow({
+                                          id: e.id,
+                                          userName: e.user.fullName,
+                                          roleLabel: e.roleLabel,
+                                          payoutType: isFlat ? "FIXED_AMOUNT" : "PERCENTAGE",
+                                          basis: String(e.grandTotalBasisAmount),
+                                          rate: String(e.rateApplied),
+                                        });
+                                      }}
                                     >
                                       <Pencil size={12} />
                                     </Button>
@@ -1075,6 +1099,7 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
                 try {
                   await apiClient.patch(`/api/projects/commissions/${editCommRow.id}`, {
                     roleLabel: editCommRow.roleLabel,
+                    payoutType: editCommRow.payoutType,
                     grandTotalBasisAmount: Number(editCommRow.basis),
                     rateApplied: Number(editCommRow.rate),
                   });
@@ -1101,12 +1126,23 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
               <Input value={editCommRow.roleLabel} onChange={(e) => setEditCommRow({ ...editCommRow, roleLabel: e.target.value })} />
             </div>
             <div>
+              <Label required>Payout Type</Label>
+              <select
+                value={editCommRow.payoutType}
+                onChange={(e) => setEditCommRow({ ...editCommRow, payoutType: e.target.value as "PERCENTAGE" | "FIXED_AMOUNT" })}
+                className="inputField"
+              >
+                <option value="PERCENTAGE">Percentage (%)</option>
+                <option value="FIXED_AMOUNT">Flat Amount (₹)</option>
+              </select>
+            </div>
+            <div>
               <Label required>Grand Total Basis (₹)</Label>
               <Input type="number" value={editCommRow.basis} onChange={(e) => setEditCommRow({ ...editCommRow, basis: e.target.value })} />
             </div>
             <div>
-              <Label required>Rate %</Label>
-              <Input type="number" step="0.5" value={editCommRow.rate} onChange={(e) => setEditCommRow({ ...editCommRow, rate: e.target.value })} />
+              <Label required>{editCommRow.payoutType === "PERCENTAGE" ? "Rate %" : "Flat Amount (₹)"}</Label>
+              <Input type="number" step={editCommRow.payoutType === "PERCENTAGE" ? "0.5" : "100"} value={editCommRow.rate} onChange={(e) => setEditCommRow({ ...editCommRow, rate: e.target.value })} />
             </div>
           </div>
         )}

@@ -313,9 +313,13 @@ export const updateCommissionEarning = asyncHandler(async (req, res) => {
   if (existing.status === EarningStatus.PAID) {
     throw new AppError(400, "Cannot modify a commission that has already been PAID");
   }
+  const alloc = existing.projectAllocationId
+    ? await req.tenantDb.projectCommissionAllocation.findUnique({ where: { id: existing.projectAllocationId }, select: { payoutType: true } })
+    : null;
+  const nextPayoutType: PayoutType = req.body.payoutType ?? alloc?.payoutType ?? PayoutType.PERCENTAGE;
   const nextBasis = req.body.grandTotalBasisAmount !== undefined ? Number(req.body.grandTotalBasisAmount) : Number(existing.grandTotalBasisAmount);
   const nextRate = req.body.rateApplied !== undefined ? Number(req.body.rateApplied) : Number(existing.rateApplied);
-  const nextEarned = round2((nextBasis * nextRate) / 100);
+  const nextEarned = nextPayoutType === PayoutType.PERCENTAGE ? round2((nextBasis * nextRate) / 100) : round2(nextRate);
 
   const updated = await req.tenantDb.$transaction(async (tx) => {
     if (existing.projectAllocationId) {
@@ -323,6 +327,7 @@ export const updateCommissionEarning = asyncHandler(async (req, res) => {
         where: { id: existing.projectAllocationId },
         data: {
           ...(req.body.roleLabel !== undefined ? { roleLabel: req.body.roleLabel } : {}),
+          ...(req.body.payoutType !== undefined ? { payoutType: nextPayoutType } : {}),
           rateValue: nextRate,
           projectedAmount: nextEarned,
         },

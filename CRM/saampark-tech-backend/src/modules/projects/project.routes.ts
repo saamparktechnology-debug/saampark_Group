@@ -57,6 +57,7 @@ router.post("/:id/commissions", requirePermission("PROJECTS", "canEdit"), valida
 
 router.patch("/commissions/:earningId", requirePermission("PROJECTS", "canEdit"), validateBody(z.object({
   roleLabel: z.string().min(2).optional(),
+  payoutType: z.nativeEnum(PayoutType).optional(),
   grandTotalBasisAmount: z.coerce.number().positive().optional(),
   rateApplied: z.coerce.number().positive().optional(),
 })), projectController.updateCommissionEarning);
