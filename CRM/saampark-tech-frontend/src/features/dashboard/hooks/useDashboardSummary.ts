@@ -4,9 +4,11 @@ import { useQuery } from "@tanstack/react-query";
 import { apiClient } from "@/common/utility/apiClient";
 
 export interface DashboardSummaryData {
-  dashboardMode?: "ADMIN" | "CLIENT" | "SALES" | "HR" | "ACCOUNTS" | "TEAM";
+  dashboardMode?: "ADMIN" | "CLIENT" | "SALES" | "DM" | "HR" | "ACCOUNTS" | "TECH" | "TEAM";
   myProjects?: Array<{ id: string; projectCode: string; title: string; status: string; progressPercent: number; deadlineDate: string | null }>;
   myEngagements?: Array<{ id: string; engagementCode: string; serviceEndDate: string | null; client?: { id: string; companyName: string }; service?: { name: string }; plan?: { name: string } | null }>;
+  myDeliverables?: Array<{ id: string; name: string; target: number; completed: number; engagementId: string; engagementCode: string; clientName: string }>;
+  pendingKycCount?: number;
   personalSummary?: {
     myEarnings: { eligible: number; paid: number; pending: number };
     myAttendance: { presentDays: number; wfhDays: number; leaveDays: number; todayStatus: string | null };

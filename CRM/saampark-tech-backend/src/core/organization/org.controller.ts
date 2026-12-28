@@ -108,11 +108,13 @@ export const listDashboardSummary = asyncHandler(async (req, res) => {
       ? "ADMIN"
       : roleSlug.includes("sales") || roleSlug.includes("bdm")
         ? "SALES"
-        : roleSlug.includes("hr")
-          ? "HR"
-          : roleSlug.includes("account") || roleSlug.includes("finance")
-            ? "ACCOUNTS"
-            : "TEAM";
+        : roleSlug.includes("digital") || roleSlug.includes("marketing") || roleSlug.includes("seo") || roleSlug.includes("social") || roleSlug.includes("content")
+          ? "DM"
+          : roleSlug.includes("hr") || roleSlug.includes("human") || roleSlug.includes("recruit")
+            ? "HR"
+            : roleSlug.includes("account") || roleSlug.includes("finance") || roleSlug.includes("billing")
+              ? "ACCOUNTS"
+              : "TECH";
 
   const userId = req.user!.sub;
   const clientFilter = isClient ? { clientId: req.user!.linkedClientId! } : {};
@@ -155,9 +157,11 @@ export const listDashboardSummary = asyncHandler(async (req, res) => {
     myEarningsRows,
     myMonthAttendanceRows,
     myEngagementsList,
+    myDeliverablesRows,
+    pendingKycCount,
   ] = await Promise.all([
     isAdmin ? req.tenantDb.branch.count({ where: { isActive: true } }) : 0,
-    isAdmin ? req.tenantDb.client.count({ where: { deletedAt: null, ...branchFilter } }) : isClient ? 1 : 0,
+    isAdmin || dashboardMode === "ACCOUNTS" ? req.tenantDb.client.count({ where: { deletedAt: null, ...branchFilter } }) : isClient ? 1 : 0,
     isClient ? [] : req.tenantDb.lead.groupBy({ by: ["status"], where: { deletedAt: null, ...branchFilter, ...staffAssignUserFilter }, _count: { _all: true } }),
     req.tenantDb.project.findMany({
       where: { deletedAt: null, ...clientFilter, ...branchFilter, ...staffAssignProjectFilter },
@@ -170,13 +174,13 @@ export const listDashboardSummary = asyncHandler(async (req, res) => {
           where: { ...branchOnlyFilter, ...staffAssignUserFilter },
           select: { status: true },
         }),
-    isAdmin || isClient
+    isAdmin || isClient || dashboardMode === "ACCOUNTS"
       ? req.tenantDb.invoice.findMany({
           where: { deletedAt: null, status: { not: "CANCELLED" }, ...clientFilter, ...branchFilter, ...(fyRange ? { invoiceDate: { gte: fyRange.gte, lte: fyRange.lte } } : {}) },
           select: { billingType: true, grandTotal: true, amountPaid: true, balanceDue: true, status: true },
         })
       : [],
-    isAdmin || isClient
+    isAdmin || isClient || dashboardMode === "ACCOUNTS"
       ? req.tenantDb.invoice.findMany({
           where: { deletedAt: null, ...clientFilter, ...branchFilter },
           select: {
@@ -193,20 +197,20 @@ export const listDashboardSummary = asyncHandler(async (req, res) => {
           take: 5,
         })
       : [],
-    isAdmin
+    isAdmin || dashboardMode === "ACCOUNTS"
       ? req.tenantDb.expense.aggregate({ where: { deletedAt: null, approvalStatus: "APPROVED", ...branchFilter }, _sum: { amount: true } })
       : { _sum: { amount: 0 } },
-    isAdmin ? req.tenantDb.approvalRequest.count({ where: { status: "PENDING" } }) : 0,
+    isAdmin || dashboardMode === "HR" || dashboardMode === "ACCOUNTS" ? req.tenantDb.approvalRequest.count({ where: { status: "PENDING" } }) : 0,
     req.tenantDb.reminderTracker.count({ where: { status: "ACTIVE", ...(!isAdmin ? { ownerUserId: userId } : branchFilter) } }),
     req.tenantDb.supportTicket.count({ where: { status: { in: ["OPEN", "IN_PROGRESS", "WAITING_CLIENT"] }, ...clientFilter, ...branchOnlyFilter, ...staffAssignUserFilter } }),
     req.tenantDb.legalComplianceRecord.count({ where: { deletedAt: null, status: { in: ["ACTIVE", "DUE_SOON", "DOCS_PENDING", "OVERDUE"] }, ...clientFilter, ...branchFilter, ...staffAssignUserFilter } }),
-    isAdmin
+    isAdmin || dashboardMode === "HR"
       ? req.tenantDb.employeeProfile.findMany({
           where: { employmentStatus: "ACTIVE", ...branchFilter },
           select: { employeeCategory: true },
         })
       : [],
-    isAdmin
+    isAdmin || dashboardMode === "HR"
       ? req.tenantDb.dailyAttendance.count({
           where: {
             attendanceDate: todayUtc,
@@ -267,7 +271,7 @@ export const listDashboardSummary = asyncHandler(async (req, res) => {
       orderBy: { createdAt: "desc" },
       take: 6,
     }),
-    isAdmin
+    isAdmin || dashboardMode === "HR"
       ? req.tenantDb.dailyAttendance.findMany({
           where: { attendanceDate: todayUtc },
           select: { status: true },
@@ -321,6 +325,22 @@ export const listDashboardSummary = asyncHandler(async (req, res) => {
           take: 6,
         })
       : [],
+    dashboardMode === "DM"
+      ? req.tenantDb.engagementDeliverable.findMany({
+          where: { assignedToUserId: userId },
+          select: {
+            id: true,
+            targetQuantity: true,
+            completedQuantity: true,
+            deliverableTask: { select: { name: true } },
+            engagement: { select: { id: true, engagementCode: true, client: { select: { companyName: true } } } },
+          },
+          take: 8,
+        })
+      : [],
+    dashboardMode === "HR"
+      ? req.tenantDb.employeeProfile.count({ where: { employmentStatus: "ACTIVE", kycStatus: { in: ["NOT_STARTED", "IN_PROGRESS", "SUBMITTED"] }, ...branchFilter } })
+      : 0,
   ]);
 
   const monthSlots = new Map<string, { month: string; invoiced: number; collected: number; expenses: number }>();
@@ -403,6 +423,16 @@ export const listDashboardSummary = asyncHandler(async (req, res) => {
     dashboardMode,
     myProjects: projects.slice(0, 6),
     myEngagements: myEngagementsList,
+    myDeliverables: myDeliverablesRows.map((d) => ({
+      id: d.id,
+      name: d.deliverableTask?.name || "Deliverable",
+      target: d.targetQuantity,
+      completed: d.completedQuantity,
+      engagementId: d.engagement.id,
+      engagementCode: d.engagement.engagementCode,
+      clientName: d.engagement.client?.companyName || "Client",
+    })),
+    pendingKycCount,
     personalSummary,
     branchesCount,
     clientsCount,
