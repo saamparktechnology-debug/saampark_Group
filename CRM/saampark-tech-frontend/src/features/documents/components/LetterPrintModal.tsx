@@ -56,12 +56,14 @@ function buildLetterPrintHtml(ltr: LetterDetail): string {
   .sheet { min-height: 274mm; border: 1px solid #cbd5e1; border-radius: 8px; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; position: relative; background: #fff; }
   .top-bar { height: 6px; background: linear-gradient(90deg, #07172E 0%, #1d4ed8 55%, #10b981 100%); }
   .inner { padding: 18px 24px 16px; position: relative; z-index: 2; }
-  .head { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #0f2347; padding-bottom: 12px; margin-bottom: 16px; gap: 14px; }
-  .brand { display: flex; align-items: center; gap: 12px; }
-  .brand img { height: 50px; max-width: 130px; object-fit: contain; }
-  .co { font-size: 14pt; font-weight: 900; color: #0f2347; text-transform: uppercase; letter-spacing: 0.02em; }
+  .head { display: flex; justify-content: space-between; align-items: center; border-bottom: 1.5px solid #cbd5e1; padding-bottom: 10px; margin-bottom: 6px; gap: 14px; }
+  .brand { display: flex; align-items: center; gap: 12px; flex: 1; }
+  .logo-wrap { width: 60px; height: 60px; border: 1px solid #e2e8f0; border-radius: 8px; padding: 4px; display: flex; align-items: center; justify-content: center; background: #fff; flex-shrink: 0; }
+  .logo-wrap img { max-height: 100%; max-width: 100%; object-fit: contain; }
+  .co { font-size: 13.5pt; font-weight: 900; color: #0f2347; text-transform: uppercase; letter-spacing: 0.02em; line-height: 1.15; }
   .tag { font-size: 7.5pt; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; margin-top: 2px; }
   .sub { font-size: 8pt; color: #475569; margin-top: 2px; }
+  .contact-strip { border-bottom: 2px solid #0f2347; padding: 4px 2px 7px; margin-bottom: 14px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; font-size: 7.8pt; color: #334155; }
   .ref-card { background: #0B1B36; color: #fff; border-radius: 8px; padding: 8px 14px; text-align: right; min-width: 155px; }
   .ref-type { font-size: 7.5pt; font-weight: 800; color: #6ee7b7; text-transform: uppercase; letter-spacing: 0.08em; }
   .ref-no { font-size: 10pt; font-weight: 900; margin-top: 2px; }
@@ -85,11 +87,11 @@ function buildLetterPrintHtml(ltr: LetterDetail): string {
     <div class="inner">
       <div class="head">
         <div class="brand">
-          <img src="${escapeHtml(logoSrc)}" alt="Logo" />
+          <div class="logo-wrap"><img src="${escapeHtml(logoSrc)}" alt="Logo" /></div>
           <div>
             <div class="co">${escapeHtml(ltr.issuerBrand.companyName)}</div>
             <div class="tag"><span style="color:#f97316;">INNOVATE</span> • <span style="color:#0284c7;">DEVELOP</span> • <span style="color:#059669;">GROW</span></div>
-            <div class="sub">${escapeHtml([ltr.issuerBrand.cin ? `CIN: ${ltr.issuerBrand.cin}` : null, ltr.issuerBrand.gstin ? `GSTIN: ${ltr.issuerBrand.gstin}` : null].filter(Boolean).join(" • "))}</div>
+            <div class="sub">${[ltr.issuerBrand.cin ? `<b>CIN:</b> ${escapeHtml(ltr.issuerBrand.cin)}` : null, ltr.issuerBrand.gstin ? `<b>GSTIN:</b> ${escapeHtml(ltr.issuerBrand.gstin)}` : null].filter(Boolean).join(" &nbsp;|&nbsp; ")}</div>
           </div>
         </div>
         <div class="ref-card">
@@ -97,6 +99,12 @@ function buildLetterPrintHtml(ltr: LetterDetail): string {
           <div class="ref-no">${escapeHtml(ltr.letterNo)}</div>
           <div class="ref-date">Date: ${escapeHtml(issuedStr)}</div>
         </div>
+      </div>
+      <div class="contact-strip">
+        ${ltr.issuerBrand.addressLine ? `<span><b>Office:</b> ${escapeHtml(ltr.issuerBrand.addressLine)}</span>` : ""}
+        ${ltr.issuerBrand.supportPhone ? `<span><b>Tel:</b> ${escapeHtml(ltr.issuerBrand.supportPhone)}</span>` : ""}
+        ${ltr.issuerBrand.supportEmail ? `<span><b>Email:</b> ${escapeHtml(ltr.issuerBrand.supportEmail)}</span>` : ""}
+        ${ltr.issuerBrand.websiteUrl ? `<span><b>Web:</b> ${escapeHtml(ltr.issuerBrand.websiteUrl)}</span>` : ""}
       </div>
 
       <div class="to-box">
@@ -172,26 +180,34 @@ export function LetterPrintModal({ id, onClose }: { id: string | null; onClose: 
         <div className="bg-white text-slate-900 border border-slate-200 rounded-xl overflow-hidden shadow-xl text-xs">
           <div className="h-1.5 bg-gradient-to-r from-[#07172E] via-blue-600 to-emerald-500" />
           <div className="p-6 sm:p-8 space-y-5">
-            <div className="flex flex-wrap justify-between items-center gap-3 border-b-2 border-[#0f2347] pb-4">
+            <div className="flex flex-wrap justify-between items-center gap-3 border-b border-slate-200 pb-3">
               <div className="flex items-center gap-3">
-                <img
-                  src={ltr.issuerBrand.logoUrl ? resolveUploadUrl(ltr.issuerBrand.logoUrl) : "/saampark-logo.png"}
-                  alt="Logo"
-                  className="h-12 object-contain"
-                />
+                <div className="w-14 h-14 rounded-lg border border-slate-200 p-1 flex items-center justify-center bg-white shrink-0">
+                  <img
+                    src={ltr.issuerBrand.logoUrl ? resolveUploadUrl(ltr.issuerBrand.logoUrl) : "/saampark-logo.png"}
+                    alt="Logo"
+                    className="max-h-full max-w-full object-contain"
+                  />
+                </div>
                 <div>
                   <p className="text-base font-black uppercase text-[#0f2347]">{ltr.issuerBrand.companyName}</p>
                   <p className="text-[9.5px] font-extrabold tracking-widest uppercase">
                     <span className="text-orange-500">INNOVATE</span> • <span className="text-sky-600">DEVELOP</span> • <span className="text-emerald-600">GROW</span>
                   </p>
-                  <p className="text-[10px] text-slate-500 mt-0.5">{[ltr.issuerBrand.cin ? `CIN: ${ltr.issuerBrand.cin}` : null, ltr.issuerBrand.gstin ? `GSTIN: ${ltr.issuerBrand.gstin}` : null].filter(Boolean).join(" • ")}</p>
+                  <p className="text-[10px] text-slate-600 mt-0.5">{[ltr.issuerBrand.cin ? `CIN: ${ltr.issuerBrand.cin}` : null, ltr.issuerBrand.gstin ? `GSTIN: ${ltr.issuerBrand.gstin}` : null].filter(Boolean).join(" | ")}</p>
                 </div>
               </div>
               <div className="bg-[#0B1B36] text-white rounded-lg px-3.5 py-2 text-right">
                 <p className="text-[9px] font-extrabold uppercase tracking-wider text-emerald-300">{ltr.letterType.replaceAll("_", " ")}</p>
                 <p className="font-mono font-bold text-xs mt-0.5">{ltr.letterNo}</p>
-                <p className="text-[10px] text-slate-300">{new Date(ltr.issuedDate).toLocaleDateString("en-IN", { day: "2-digit", month: "long", year: "numeric" })}</p>
+                <p className="text-[10px] text-slate-300">{new Date(ltr.issuedDate).toLocaleDateString("en-IN", { day: "2-digit", month: "2-digit", year: "2-digit" })}</p>
               </div>
+            </div>
+            <div className="border-b-2 border-[#0f2347] pb-2.5 flex flex-wrap justify-between gap-2 text-[10px] text-slate-600">
+              {ltr.issuerBrand.addressLine && <span><b>Office:</b> {ltr.issuerBrand.addressLine}</span>}
+              {ltr.issuerBrand.supportPhone && <span><b>Tel:</b> {ltr.issuerBrand.supportPhone}</span>}
+              {ltr.issuerBrand.supportEmail && <span><b>Email:</b> {ltr.issuerBrand.supportEmail}</span>}
+              {ltr.issuerBrand.websiteUrl && <span><b>Web:</b> {ltr.issuerBrand.websiteUrl}</span>}
             </div>
 
             <div className="bg-slate-50 border border-slate-200 border-l-4 border-l-blue-600 rounded-md p-3 flex flex-wrap justify-between items-center gap-2">

@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Eye, FileText, Mail, Sparkles } from "lucide-react";
 import { toast } from "sonner";
-import { apiClient } from "@/common/utility/apiClient";
+import { apiClient, resolveUploadUrl } from "@/common/utility/apiClient";
 import { formatDateDMY } from "@/common/utility/dateFormat";
 import { AppPopup } from "@/common/components/AppPopup";
 import { SearchableSelect } from "@/common/components/SearchableSelect";
@@ -136,7 +136,32 @@ export function LetterBuilderModal({
 }) {
   const qc = useQueryClient();
   const company = useTenantStore((s) => s.company);
-  const companyName = company?.name || "Saampark Technology And Research Private Limited";
+
+  const { data: profiles = [] } = useQuery({
+    queryKey: ["org-billing-profiles"],
+    enabled: visible,
+    queryFn: async () =>
+      (
+        await apiClient.get<
+          Array<{
+            billingEntityName?: string | null;
+            cin?: string | null;
+            gstin?: string | null;
+            addressLine?: string | null;
+            supportPhone?: string | null;
+            supportEmail?: string | null;
+            websiteUrl?: string | null;
+            invoiceLogoUrl?: string | null;
+            authorizedSignatory?: string | null;
+            authorizedSignatoryTitle?: string | null;
+            isDefault?: boolean;
+          }>
+        >("/api/org/billing-profiles")
+      ).data,
+  });
+  const brand = profiles.find((p) => p.isDefault) || profiles[0];
+  const companyName = brand?.billingEntityName || company?.name || "Saampark Technology And Research Private Limited";
+  const brandLogo = brand?.invoiceLogoUrl ? resolveUploadUrl(brand.invoiceLogoUrl) : company?.logoUrl ? resolveUploadUrl(company.logoUrl) : "/saampark-logo.png";
 
   const [letterType, setLetterType] = useState("OFFER_LETTER");
   const [recipientType, setRecipientType] = useState<"EMPLOYEE" | "CLIENT">("EMPLOYEE");
@@ -393,16 +418,36 @@ export function LetterBuilderModal({
             <div>
               <div className="h-1.5 bg-gradient-to-r from-[#07172E] via-blue-700 to-emerald-500" />
               <div className="p-4 space-y-3">
-                <div className="flex items-start justify-between border-b-2 border-[#0f2347] pb-2.5 gap-2">
-                  <div>
-                    <p className="text-xs font-black text-[#0f2347] uppercase">{companyName}</p>
-                    <p className="text-[9px] font-bold tracking-widest text-slate-500 uppercase">Official Correspondence</p>
+                <div className="flex items-start justify-between border-b border-slate-200 pb-2 gap-2">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-10 h-10 rounded border border-slate-200 p-0.5 flex items-center justify-center bg-white shrink-0">
+                      <img src={brandLogo} alt="Logo" className="max-h-full max-w-full object-contain" />
+                    </div>
+                    <div>
+                      <p className="text-xs font-black text-[#0f2347] uppercase leading-tight">{companyName}</p>
+                      <p className="text-[8.5px] font-bold tracking-widest uppercase">
+                        <span className="text-orange-500">INNOVATE</span> • <span className="text-sky-600">DEVELOP</span> • <span className="text-emerald-600">GROW</span>
+                      </p>
+                      {(brand?.cin || brand?.gstin) && (
+                        <p className="text-[8.5px] text-slate-600">
+                          {[brand?.cin ? `CIN: ${brand.cin}` : null, brand?.gstin ? `GSTIN: ${brand.gstin}` : null].filter(Boolean).join(" | ")}
+                        </p>
+                      )}
+                    </div>
                   </div>
                   <div className="bg-[#0B1B36] text-white rounded px-2.5 py-1 text-right shrink-0">
                     <p className="text-[8px] font-bold text-emerald-300 uppercase">{letterType.replaceAll("_", " ")}</p>
                     <p className="text-[9px] font-mono">Date: {todayStr}</p>
                   </div>
                 </div>
+                {(brand?.addressLine || brand?.supportPhone || brand?.supportEmail || brand?.websiteUrl) && (
+                  <div className="border-b-2 border-[#0f2347] pb-1.5 flex flex-wrap justify-between gap-2 text-[8.5px] text-slate-600">
+                    {brand?.addressLine && <span><b>Office:</b> {brand.addressLine}</span>}
+                    {brand?.supportPhone && <span><b>Tel:</b> {brand.supportPhone}</span>}
+                    {brand?.supportEmail && <span><b>Email:</b> {brand.supportEmail}</span>}
+                    {brand?.websiteUrl && <span><b>Web:</b> {brand.websiteUrl}</span>}
+                  </div>
+                )}
 
                 <div className="bg-slate-50 border border-slate-200 border-l-4 border-l-blue-600 rounded-sm px-2.5 py-1.5">
                   <span className="text-[8px] font-bold uppercase text-slate-500 block">Addressed To</span>
