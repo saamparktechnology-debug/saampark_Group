@@ -8,6 +8,7 @@ import { ShieldAlert } from "lucide-react";
 import { apiClient } from "@/common/utility/apiClient";
 import { Sidebar } from "./Sidebar";
 import { Topbar } from "./Topbar";
+import { DirectCompanyLoginIndex } from "@/features/login";
 import { useIsMobile } from "@/common/hooks/useIsMobile";
 import { useUIStore } from "@/store/useUIStore";
 import { useTenantStore, type RolePermissionItem, type TenantUser } from "@/store/useTenantStore";
@@ -100,20 +101,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   if (!hydrated) return <div className="min-h-screen bg-background p-6 max-w-[1600px] mx-auto"><PageShellSkeleton /></div>;
 
   if (!token || !user) {
-    const groupLoginUrl = process.env.NEXT_PUBLIC_GROUP_LOGIN_URL || "";
-    return (
-      <div className="min-h-screen flex items-center justify-center p-4 bg-background">
-        <div className="card-3d max-w-md w-full p-6 text-center space-y-3">
-          <h1 className="text-base font-extrabold text-foreground">Sign In Required</h1>
-          <p className="text-xs text-muted-foreground">Sign in directly with your company credentials to access your workspace.</p>
-          <div className="flex flex-col items-center gap-2 pt-1">
-            <Link href="/login" className="w-full"><Button className="w-full">Sign In to Company Workspace</Button></Link>
-            <Link href="/client-login" className="text-xs font-semibold text-primary hover:underline">Client 360° Portal Login</Link>
-            {groupLoginUrl && <a href={groupLoginUrl} className="text-[11px] text-muted-foreground hover:text-primary hover:underline">Executive Group SSO Login</a>}
-          </div>
-        </div>
-      </div>
-    );
+    return <DirectCompanyLoginIndex />;
   }
 
   return (
