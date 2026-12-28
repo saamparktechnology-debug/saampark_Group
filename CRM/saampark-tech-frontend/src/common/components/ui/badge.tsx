@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { cn } from "@/common/utility/cn";
 
-export type BadgeTone = "emerald" | "blue" | "amber" | "rose" | "purple" | "slate";
+export type BadgeTone = "emerald" | "blue" | "amber" | "rose" | "purple" | "slate" | "indigo" | "orange" | "teal" | "cyan";
 
 const toneMap: Record<BadgeTone, string> = {
   emerald: "badge-emerald",
@@ -10,6 +10,10 @@ const toneMap: Record<BadgeTone, string> = {
   rose: "badge-rose",
   purple: "badge-purple",
   slate: "badge-slate",
+  indigo: "badge-indigo",
+  orange: "badge-orange",
+  teal: "badge-teal",
+  cyan: "badge-cyan",
 };
 
 export function Badge({

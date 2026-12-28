@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   DollarSign,
   ExternalLink,
+  Eye,
   FolderKanban,
   Gift,
   Globe,
@@ -22,6 +23,8 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { apiClient, resolveUploadUrl } from "@/common/utility/apiClient";
+import { formatDateDMY } from "@/common/utility/dateFormat";
+import { QuotationPreviewModal } from "@/features/quotations/components/QuotationPreviewModal";
 import { KpiCard } from "@/common/components/KpiCard";
 import { DetailPageSkeleton } from "@/common/components/Skeleton";
 import { SearchableSelect } from "@/common/components/SearchableSelect";
@@ -67,6 +70,7 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
   const [editingDeadline, setEditingDeadline] = useState(false);
   const [deadlineDraft, setDeadlineDraft] = useState("");
   const [savingDeadline, setSavingDeadline] = useState(false);
+  const [previewQuotationId, setPreviewQuotationId] = useState<string | null>(null);
   const [projTab, setProjTab] = useState("overview");
   const [addonTitle, setAddonTitle] = useState("");
   const [addonDesc, setAddonDesc] = useState("");
@@ -309,7 +313,7 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
             <Link href={`/clients/${project.client.id}`} className="font-bold text-primary hover:underline">
               {project.client.companyName}
             </Link>
-            {project.deadlineDate ? ` • Deadline: ${String(project.deadlineDate).slice(0, 10)}` : " • Deadline: No Deadline"}
+            {project.deadlineDate ? ` • Deadline: ${formatDateDMY(project.deadlineDate)}` : " • Deadline: No Deadline"}
             {projPerm.canEdit && !isClient && !editingDeadline && (
               <button
                 type="button"
@@ -539,19 +543,22 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
                   <td className="p-2.5 font-mono font-bold text-primary">{q.quotationNo}</td>
                   <td className="p-2.5">
                     <p className="font-bold">{q.proposalMetaJson?.title || q.docType}</p>
-                    <p className="text-[10.5px] text-muted-foreground">{q.billingType} • {String(q.createdAt).slice(0, 10)}</p>
+                    <p className="text-[10.5px] text-muted-foreground">{q.billingType} • {formatDateDMY(q.createdAt)}</p>
                   </td>
-                  <td className="p-2.5">{String(q.validUntil).slice(0, 10)}</td>
+                  <td className="p-2.5 font-mono">{formatDateDMY(q.validUntil)}</td>
                   <td className="p-2.5 text-right font-mono font-bold">₹{Number(q.grandTotal).toLocaleString("en-IN")}</td>
                   <td className="p-2.5 text-center"><StatusBadge status={q.status} /></td>
                   <td className="p-2.5 text-right">
-                    {q.publicActionToken ? (
-                      <Link href={`/proposals/${q.publicActionToken}`} target="_blank" className="text-primary hover:underline font-bold inline-flex items-center gap-1">
-                        View Proposal <ExternalLink size={11} />
-                      </Link>
-                    ) : (
-                      <Link href="/quotations" className="text-primary hover:underline font-bold">Quotations</Link>
-                    )}
+                    <div className="inline-flex items-center gap-2">
+                      <Button size="sm" variant="secondary" onClick={() => setPreviewQuotationId(q.id)}>
+                        <Eye size={12} /> View Quotation
+                      </Button>
+                      {q.publicActionToken && (
+                        <Link href={`/proposals/${q.publicActionToken}`} target="_blank" className="text-primary hover:underline font-bold inline-flex items-center gap-1">
+                          Proposal <ExternalLink size={11} />
+                        </Link>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -644,7 +651,7 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
                       </span>
                     </label>
                     <div className="flex items-center gap-2 shrink-0">
-                      {m.dueDate && <span className="text-[10.5px] font-mono text-muted-foreground">{String(m.dueDate).slice(0, 10)}</span>}
+                      {m.dueDate && <span className="text-[10.5px] font-mono text-muted-foreground">{formatDateDMY(m.dueDate)}</span>}
                       <Badge tone={m.isCompleted ? "emerald" : "slate"}>{m.isCompleted ? "Done" : "Pending"}</Badge>
                       {projPerm.canDelete && !isClient && (
                         <Button variant="ghost" size="icon" className="h-7 w-7 text-danger" onClick={() => deleteMilestoneMut.mutate(m.id)}>
@@ -997,6 +1004,10 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
         mode={completeModalMode ?? "complete"}
         project={project}
         onClose={() => setCompleteModalMode(null)}
+      />
+      <QuotationPreviewModal
+        id={previewQuotationId}
+        onClose={() => setPreviewQuotationId(null)}
       />
     </div>
   );
