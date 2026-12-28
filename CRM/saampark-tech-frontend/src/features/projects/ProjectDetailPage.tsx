@@ -741,7 +741,7 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
               </div>
 
               {showCommForm && (
-                <div className="p-3 rounded-sm border border-border bg-muted/30 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2 items-end">
+                <div className="p-3 rounded-sm border border-border bg-muted/30 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 items-end">
                   <div className="lg:col-span-2">
                     <Label required>Earner (Assigned Members Only)</Label>
                     <SearchableSelect options={projectAssignedUserOptions} value={commUserId} onChange={setCommUserId} placeholder="Select assigned member..." />
@@ -762,7 +762,6 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
                       <option value="FIXED_AMOUNT">Flat Amount (₹)</option>
                     </select>
                   </div>
-                  <div><Label required>Grand Total Basis (₹)</Label><Input type="number" value={commBasis} onChange={(e) => setCommBasis(e.target.value)} placeholder="50000" /></div>
                   <div className="flex gap-1.5 items-end">
                     <div className="flex-1"><Label required>{commPayoutType === "PERCENTAGE" ? "Rate %" : "Flat (₹)"}</Label><Input type="number" step={commPayoutType === "PERCENTAGE" ? "0.5" : "100"} value={commRate} onChange={(e) => setCommRate(e.target.value)} /></div>
                     <Button size="sm" onClick={handleSaveCommission} isLoading={commMut.isPending}>Save</Button>
@@ -1135,10 +1134,6 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
                 <option value="PERCENTAGE">Percentage (%)</option>
                 <option value="FIXED_AMOUNT">Flat Amount (₹)</option>
               </select>
-            </div>
-            <div>
-              <Label required>Grand Total Basis (₹)</Label>
-              <Input type="number" value={editCommRow.basis} onChange={(e) => setEditCommRow({ ...editCommRow, basis: e.target.value })} />
             </div>
             <div>
               <Label required>{editCommRow.payoutType === "PERCENTAGE" ? "Rate %" : "Flat Amount (₹)"}</Label>
