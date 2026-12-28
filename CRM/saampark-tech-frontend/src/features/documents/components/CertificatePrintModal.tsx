@@ -405,10 +405,10 @@ export function CertificatePrintModal({ id, onClose }: { id: string | null; onCl
   });
 
   const issuedFormatted = cert
-    ? new Date(cert.issuedDate).toLocaleDateString("en-IN", { day: "2-digit", month: "long", year: "numeric" })
+    ? new Date(cert.issuedDate).toLocaleDateString("en-IN", { day: "2-digit", month: "2-digit", year: "2-digit" })
     : "";
   const validFormatted = cert?.validUntil
-    ? new Date(cert.validUntil).toLocaleDateString("en-IN", { day: "2-digit", month: "long", year: "numeric" })
+    ? new Date(cert.validUntil).toLocaleDateString("en-IN", { day: "2-digit", month: "2-digit", year: "2-digit" })
     : null;
 
   const handlePrint = () => {

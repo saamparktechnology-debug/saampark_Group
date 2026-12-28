@@ -138,7 +138,7 @@ function formatPrintDate(val?: string | null): string {
   if (!val) return "";
   const s = String(val).slice(0, 10);
   const p = s.split("-");
-  return p.length === 3 ? `${p[2]}-${p[1]}-${p[0]}` : s;
+  return p.length === 3 ? `${p[2]}/${p[1]}/${p[0].slice(-2)}` : s;
 }
 
 function buildIdCardPrintHtml(card: IdCardDetail): string {

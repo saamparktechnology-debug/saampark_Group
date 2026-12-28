@@ -6,7 +6,7 @@ function fmtDate(d?: string | null): string {
   if (!d) return "—";
   const dt = new Date(d);
   if (Number.isNaN(dt.getTime())) return String(d).slice(0, 10);
-  return dt.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+  return dt.toLocaleDateString("en-IN", { day: "2-digit", month: "2-digit", year: "2-digit" });
 }
 
 export function printVerificationReceipt(data: VerifyResult) {

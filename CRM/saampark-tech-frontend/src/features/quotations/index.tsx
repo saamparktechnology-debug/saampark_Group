@@ -8,6 +8,7 @@ import { CheckCircle2, Clock, Copy, Edit3, Eye, FileSpreadsheet, Plus, Receipt, 
 import { toast } from "sonner";
 import { DataTable } from "@/common/components/DataTable";
 import { RowActions } from "@/common/components/RowActions";
+import { formatDateDMY } from "@/common/utility/dateFormat";
 import { StatusBadge } from "@/common/components/StatusBadge";
 import { Tabs } from "@/common/components/Tabs";
 import { Badge } from "@/common/components/ui/badge";
@@ -108,7 +109,7 @@ export function QuotationsIndex() {
           const isClosed = ["ACCEPTED", "REJECTED", "EXPIRED"].includes(row.original.status);
           return (
             <div>
-              <span className="font-mono text-xs">{dStr}</span>
+              <span className="font-mono text-xs">{formatDateDMY(row.original.validUntil)}</span>
               {!isClosed && diffDays <= 3 && (
                 <span className={`block text-[10px] font-bold ${diffDays < 0 ? "text-rose-600" : "text-amber-600"}`}>
                   {diffDays < 0 ? "Expired" : diffDays === 0 ? "Expires today" : `${diffDays}d left`}

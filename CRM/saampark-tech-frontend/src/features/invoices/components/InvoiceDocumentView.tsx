@@ -29,8 +29,8 @@ function formatDateIn(dateStr?: string | null): string {
   if (Number.isNaN(d.getTime())) return String(dateStr).slice(0, 10);
   const dd = String(d.getDate()).padStart(2, "0");
   const mm = String(d.getMonth() + 1).padStart(2, "0");
-  const yyyy = d.getFullYear();
-  return `${dd}/${mm}/${yyyy}`;
+  const yy = String(d.getFullYear()).slice(-2);
+  return `${dd}/${mm}/${yy}`;
 }
 
 function formatInr(val: number | string | null | undefined): string {

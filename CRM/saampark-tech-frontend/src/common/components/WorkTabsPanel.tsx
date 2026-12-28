@@ -255,7 +255,7 @@ export function WorkTabsPanel({
                   <tr key={t.id}>
                     <td className={`p-2.5 font-bold ${t.status === "DONE" ? "line-through text-muted-foreground" : ""}`}>{t.title}</td>
                     <td className="p-2.5"><UserAvatar name={t.assignedTo?.fullName} avatarUrl={t.assignedTo?.avatarUrl} size="xs" /></td>
-                    <td className="p-2.5 font-mono">{t.dueDate ? String(t.dueDate).slice(0, 10) : "—"}</td>
+                    <td className="p-2.5 font-mono">{formatDateDMY(t.dueDate)}</td>
                     <td className="p-2.5 text-center"><Badge tone={t.priority === "HIGH" || t.priority === "URGENT" ? "rose" : "blue"}>{t.priority}</Badge></td>
                     <td className="p-2.5 text-center"><StatusBadge status={t.status} /></td>
                     <td className="p-2.5 text-right">
@@ -323,7 +323,7 @@ export function WorkTabsPanel({
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-bold text-foreground">{idx + 1}. {g.title}</span>
                   <div className="flex items-center gap-2 font-mono text-[10.5px] text-muted-foreground">
-                    <span>{g.startDate ? String(g.startDate).slice(0, 10) : "—"} → {g.endDate ? String(g.endDate).slice(0, 10) : "—"}</span>
+                    <span>{formatDateDMY(g.startDate)} → {formatDateDMY(g.endDate)}</span>
                     <StatusBadge status={g.status} />
                   </div>
                 </div>
@@ -441,7 +441,7 @@ export function WorkTabsPanel({
             <tbody className="divide-y divide-border/70">
               {timesheets.map((ts) => (
                 <tr key={ts.id}>
-                  <td className="p-2 font-mono">{String(ts.workDate).slice(0, 10)}</td>
+                  <td className="p-2 font-mono">{formatDateDMY(ts.workDate)}</td>
                   <td className="p-2"><UserAvatar name={ts.user?.fullName} avatarUrl={ts.user?.avatarUrl} size="xs" /></td>
                   <td className="p-2">{ts.description} {ts.isBillable && <Badge tone="emerald" className="ml-1">Billable</Badge>}</td>
                   <td className="p-2 text-right font-mono font-bold text-primary">{Number(ts.hours).toFixed(1)}h</td>

@@ -58,7 +58,7 @@ function formatShortDate(val?: string | null): string {
   if (!val) return "";
   const s = String(val).slice(0, 10);
   const parts = s.split("-");
-  if (parts.length === 3) return `${parts[2]}-${parts[1]}-${parts[0]}`;
+  if (parts.length === 3) return `${parts[2]}/${parts[1]}/${parts[0].slice(-2)}`;
   return s;
 }
 

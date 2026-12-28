@@ -13,6 +13,7 @@ import { usePaginatedApi } from "@/common/hooks/usePaginatedApi";
 import { RowActions } from "@/common/components/RowActions";
 import { Tabs } from "@/common/components/Tabs";
 import { AppPopup } from "@/common/components/AppPopup";
+import { formatDateDMY } from "@/common/utility/dateFormat";
 import { SearchableSelect, type SearchableOption } from "@/common/components/SearchableSelect";
 import { StatusBadge } from "@/common/components/StatusBadge";
 import { Badge } from "@/common/components/ui/badge";
@@ -271,8 +272,8 @@ export function DocumentsIndex() {
         header: "Issued / Valid Until",
         cell: ({ row }) => (
           <div className="font-mono text-[11px]">
-            <p>{String(row.original.issuedDate).slice(0, 10)}</p>
-            <p className="text-muted-foreground">{row.original.validUntil ? `Until ${String(row.original.validUntil).slice(0, 10)}` : "Lifetime"}</p>
+            <p>{formatDateDMY(row.original.issuedDate)}</p>
+            <p className="text-muted-foreground">{row.original.validUntil ? `Until ${formatDateDMY(row.original.validUntil)}` : "Lifetime"}</p>
           </div>
         ),
       },
