@@ -35,6 +35,7 @@ import { Button } from "@/common/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/common/components/ui/card";
 import { Input } from "@/common/components/ui/input";
 import { Label } from "@/common/components/ui/label";
+import { GuardianRelationSelect } from "@/common/components/GuardianRelationSelect";
 import { Textarea } from "@/common/components/ui/textarea";
 import { useTenantStore } from "@/store/useTenantStore";
 
@@ -989,7 +990,7 @@ export function UserKycDocumentsPanel({ userId }: { userId: string }) {
             <div><Label>Emergency Relation</Label><Input value={form.emergencyRelation} onChange={(e) => setForm({ ...form, emergencyRelation: e.target.value })} placeholder="Father / Spouse / Sibling" /></div>
             <div><Label>Guardian / Nominee Name</Label><Input value={form.nomineeName} onChange={(e) => setForm({ ...form, nomineeName: e.target.value })} placeholder="Father / Mother / Guardian Name" /></div>
             <div><Label>Guardian Phone Number</Label><Input value={form.nomineePhone} onChange={(e) => setForm({ ...form, nomineePhone: e.target.value })} placeholder="+91 ..." /></div>
-            <div><Label>Guardian Relation</Label><Input value={form.nomineeRelation} onChange={(e) => setForm({ ...form, nomineeRelation: e.target.value })} placeholder="Father / Mother / Spouse" /></div>
+            <div><Label>Guardian Relation</Label><GuardianRelationSelect value={form.nomineeRelation} onChange={(val) => setForm({ ...form, nomineeRelation: val })} /></div>
             <div><Label>Highest Qualification</Label><Input value={form.highestQualification} onChange={(e) => setForm({ ...form, highestQualification: e.target.value })} placeholder="B.Tech / MBA / BCA..." /></div>
             <div><Label>Previous Employer (BGV)</Label><Input value={form.previousEmployerName} onChange={(e) => setForm({ ...form, previousEmployerName: e.target.value })} /></div>
             <div className="sm:col-span-2"><Label>Previous HR / Manager Reference</Label><Input value={form.previousHrContact} onChange={(e) => setForm({ ...form, previousHrContact: e.target.value })} placeholder="HR email or phone for reference check" /></div>

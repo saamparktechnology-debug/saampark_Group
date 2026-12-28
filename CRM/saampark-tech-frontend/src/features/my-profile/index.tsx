@@ -18,6 +18,7 @@ import { Button } from "@/common/components/ui/button";
 import { Input } from "@/common/components/ui/input";
 import { Label } from "@/common/components/ui/label";
 import { Textarea } from "@/common/components/ui/textarea";
+import { GuardianRelationSelect } from "@/common/components/GuardianRelationSelect";
 
 interface MyProfileResponse {
   activeRole: { id: string; name: string; slug: string };
@@ -323,7 +324,7 @@ export function MyProfileIndex() {
           <div><Label>Emergency Contact</Label><Input value={editForm.emergencyContact} onChange={(e) => setEditForm((p) => ({ ...p, emergencyContact: e.target.value }))} /></div>
           <div><Label>Guardian / Nominee Name</Label><Input value={editForm.nomineeName} onChange={(e) => setEditForm((p) => ({ ...p, nomineeName: e.target.value }))} placeholder="Father / Mother / Guardian Name" /></div>
           <div><Label>Guardian Phone Number</Label><Input value={editForm.nomineePhone} onChange={(e) => setEditForm((p) => ({ ...p, nomineePhone: e.target.value }))} placeholder="+91 ..." /></div>
-          <div><Label>Guardian Relation</Label><Input value={editForm.nomineeRelation} onChange={(e) => setEditForm((p) => ({ ...p, nomineeRelation: e.target.value }))} placeholder="Father / Mother / Spouse" /></div>
+          <div><Label>Guardian Relation</Label><GuardianRelationSelect value={editForm.nomineeRelation} onChange={(val) => setEditForm((p) => ({ ...p, nomineeRelation: val }))} /></div>
           <div><Label>PAN Number</Label><Input value={editForm.panNumber} onChange={(e) => setEditForm((p) => ({ ...p, panNumber: e.target.value.toUpperCase() }))} className="font-mono" /></div>
           <div><Label>Aadhaar (Masked Last 4)</Label><Input value={editForm.aadhaarMasked} onChange={(e) => setEditForm((p) => ({ ...p, aadhaarMasked: e.target.value }))} placeholder="Masked value" className="font-mono" /></div>
           <div><Label>Bank IFSC</Label><Input value={editForm.bankIfsc} onChange={(e) => setEditForm((p) => ({ ...p, bankIfsc: e.target.value.toUpperCase() }))} className="font-mono" /></div>
