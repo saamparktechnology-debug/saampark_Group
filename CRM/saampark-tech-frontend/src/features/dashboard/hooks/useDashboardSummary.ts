@@ -76,9 +76,9 @@ export interface DashboardSummaryData {
   };
 }
 
-export function useDashboardSummary(branchId?: string | null, subBranchId?: string | null, financialYear?: string) {
+export function useDashboardSummary(branchId?: string | null, subBranchId?: string | null, financialYear?: string, userId?: string | null) {
   return useQuery({
-    queryKey: ["erp-dashboard-summary", branchId ?? "ALL", subBranchId ?? "ALL", financialYear ?? "ALL"],
+    queryKey: ["erp-dashboard-summary", userId ?? "anon", branchId ?? "ALL", subBranchId ?? "ALL", financialYear ?? "ALL"],
     queryFn: async () =>
       (
         await apiClient.get<DashboardSummaryData>("/api/org/dashboard/summary", {

@@ -43,17 +43,18 @@ function getGreeting(): string {
 export function DashboardIndex() {
   const { user, activeRole, company, activeBranchId, activeSubBranchId, activeFinancialYear } = useTenantStore();
   const isClientPortal = Boolean(user?.linkedClientId);
-  const { data, isLoading } = useDashboardSummary(activeBranchId, activeSubBranchId, activeFinancialYear);
+  const isAdmin = !isClientPortal && (Boolean(user?.isSuperAdmin) || ["super-admin", "admin", "branch-admin"].includes(String(activeRole?.slug || "").toLowerCase()));
+  const { data, isLoading } = useDashboardSummary(activeBranchId, activeSubBranchId, activeFinancialYear, user?.id);
 
-  if (isLoading && !data) {
+  if (isLoading || !data) {
     return <DashboardSkeleton />;
   }
 
   const firstName = (user?.fullName || "there").split(/\s+/)[0];
   const todayLabel = new Date().toLocaleDateString("en-IN", { weekday: "long", day: "2-digit", month: "short", year: "numeric" });
-  const mode = data?.dashboardMode || (isClientPortal ? "CLIENT" : user?.isSuperAdmin ? "ADMIN" : "TEAM");
+  const mode = data.dashboardMode || (isClientPortal ? "CLIENT" : isAdmin ? "ADMIN" : "TEAM");
 
-  if (data && (isClientPortal || mode === "CLIENT")) {
+  if (isClientPortal || mode === "CLIENT") {
     return (
       <ClientDashboardView
         data={data}
@@ -67,7 +68,7 @@ export function DashboardIndex() {
     );
   }
 
-  if (data && mode !== "ADMIN" && !user?.isSuperAdmin) {
+  if (!isAdmin || mode !== "ADMIN") {
     return (
       <TeamDashboardView
         data={data}
