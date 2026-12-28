@@ -31,6 +31,7 @@ interface IdCardDetail {
   employee: {
     employeeCode: string;
     employmentType: string;
+    kycStatus?: string | null;
     user: { fullName: string; email: string; phone: string | null; avatarUrl: string | null };
     branch: { name: string; branchCode: string; city: string; state: string; phone: string | null };
   };
@@ -124,6 +125,7 @@ function toRenderData(card: IdCardDetail): IdCardRenderData {
     branchName: card.employee.branch.name,
     websiteUrl: card.issuerBrand.websiteUrl,
     email: "info@saamparktechnology.com",
+    isKycVerified: card.employee.kycStatus === "VERIFIED",
     cardOrientation: t.isHorizontal ? "HORIZONTAL" : "VERTICAL",
     accentColorHex: t.accent,
     headerTitle: t.headerTitle,
@@ -169,6 +171,9 @@ export function buildIdCardPrintHtml(card: IdCardDetail): string {
   const valid = t.showValidUntil && card.validUntil ? formatPrintDate(card.validUntil) : "";
   const isDefaultNavy = t.accent.toLowerCase() === "#0f2347" || t.accent.toLowerCase() === "#0b1b36";
   const pillBg = isDefaultNavy ? "#059669" : t.accent;
+  const kycTickSvg = card.employee.kycStatus === "VERIFIED"
+    ? `<svg viewBox="0 0 24 24" style="width:2.8mm;height:2.8mm;vertical-align:middle;margin-left:0.8mm;flex-shrink:0;"><path fill="#10b981" d="M12 1.5l2.6 1.9 3.2-.3 1.1 3 2.8 1.6-.6 3.1 1.6 2.8-2.3 2.2.4 3.2-3.1.9-1.9 2.6-3.1-.7-2.7 1.8-2.7-1.8-3.1.7-1.9-2.6-3.1-.9.4-3.2L1.3 13.6l1.6-2.8-.6-3.1 2.8-1.6 1.1-3 3.2.3L12 1.5z"/><path fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M8.5 12.2l2.3 2.3 4.9-5"/></svg>`
+    : "";
 
   if (t.isHorizontal) {
     return `<!DOCTYPE html>
@@ -186,7 +191,7 @@ export function buildIdCardPrintHtml(card: IdCardDetail): string {
   .h-top { padding: 1.6mm 3.5mm 1mm; display: flex; align-items: center; justify-content: space-between; }
   .h-body { flex: 1; padding: 1mm 3.5mm; display: flex; align-items: center; gap: 3mm; }
   .h-left { width: 30%; display: flex; flex-direction: column; align-items: center; text-align: center; }
-  .h-photo { width: 15.5mm; height: 15.5mm; border-radius: 999px; border: 1.5px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,0.2); overflow: hidden; background: #fff; }
+  .h-photo { width: 17mm; height: 17mm; border-radius: 999px; border: 1.5px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,0.2); overflow: hidden; background: #fff; }
   .h-photo img { width: 100%; height: 100%; object-fit: cover; }
   .h-pill { margin-top: 0.8mm; padding: 0.5mm 2mm; border-radius: 999px; background: ${escapeHtml(pillBg)}; color: #fff; font-size: 4.5pt; font-weight: 800; text-transform: uppercase; }
   .h-rows { flex: 1; display: flex; flex-direction: column; gap: 0.9mm; font-size: 5pt; }
@@ -218,7 +223,7 @@ export function buildIdCardPrintHtml(card: IdCardDetail): string {
       <div class="h-body">
         <div class="h-left">
           <div class="h-photo">${photoSrc ? `<img src="${escapeHtml(photoSrc)}" />` : `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-weight:900;background:#1d4ed8;color:#fff;">${escapeHtml(initials)}</div>`}</div>
-          <div style="margin-top:1mm;font-size:6.5pt;font-weight:900;text-transform:uppercase;">${escapeHtml(card.employee.user.fullName)}</div>
+          <div style="margin-top:1mm;font-size:6.5pt;font-weight:900;text-transform:uppercase;display:inline-flex;align-items:center;justify-content:center;gap:0.6mm;">${escapeHtml(card.employee.user.fullName)}${kycTickSvg}</div>
           <div class="h-pill">${escapeHtml(dept || card.designationLabel)}</div>
         </div>
         <div class="h-rows">
@@ -228,7 +233,7 @@ export function buildIdCardPrintHtml(card: IdCardDetail): string {
           ${blood ? `<div class="h-row"><span class="h-ico"><svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg></span><span class="h-lbl">Blood Grp</span><span>:</span><b style="color:#dc2626;">${escapeHtml(blood)}</b></div>` : ""}
           ${t.frontCustom.slice(0, 2).map((cf) => `<div class="h-row"><span class="h-ico">•</span><span class="h-lbl">${escapeHtml(cf.label)}</span><span>:</span><b>${escapeHtml(cf.value)}</b></div>`).join("")}
         </div>
-        ${t.showQrCode ? `<div style="text-align:center;"><div style="width:11mm;height:11mm;border:0.5px solid #e4e4e7;padding:0.4mm;border-radius:1mm;"><img src="${card.qrDataUrl}" style="width:100%;height:100%;object-fit:contain;" /></div><div style="font-size:3.6pt;font-weight:900;margin-top:0.4mm;">SCAN FOR CONTACT</div></div>` : ""}
+        ${t.showQrCode ? `<div style="text-align:center;"><div style="width:12.5mm;height:12.5mm;border:0.5px solid #e4e4e7;padding:0.4mm;border-radius:1mm;"><img src="${card.qrDataUrl}" style="width:100%;height:100%;object-fit:contain;" /></div><div style="font-size:3.6pt;font-weight:900;margin-top:0.4mm;">SCAN FOR CONTACT</div></div>` : ""}
       </div>
       <div class="h-foot">
         <span>${escapeHtml(t.footerNote || "VERIFIED STAFF • AUTHORIZED PERSONNEL")}</span>
@@ -284,10 +289,10 @@ export function buildIdCardPrintHtml(card: IdCardDetail): string {
   .wrap { display: flex; gap: 12mm; justify-content: center; flex-wrap: wrap; padding-top: 8mm; }
   .card { width: 64mm; height: 96mm; border-radius: 4.5mm; overflow: hidden; border: 1px solid #d4d4d8; position: relative; background: #fff; box-shadow: 0 4px 16px rgba(11,27,54,0.12); }
   .front { background-image: url('${escapeHtml(frontBgUrl)}'); background-size: 112% 106%; background-position: center; background-repeat: no-repeat; }
-  .photo-wrap { position: absolute; left: 50%; transform: translateX(-50%); top: 21.2%; width: 28.5%; height: 19%; border-radius: 999px; overflow: hidden; border: 2px solid #fff; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.18); display: flex; align-items: center; justify-content: center; }
+  .photo-wrap { position: absolute; left: 50%; transform: translateX(-50%); top: 20.2%; width: 31.5%; height: 21%; border-radius: 999px; overflow: hidden; border: 2px solid #fff; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.18); display: flex; align-items: center; justify-content: center; }
   .photo-wrap img { width: 100%; height: 100%; object-fit: cover; }
   .photo-fb { width: 100%; height: 100%; background: linear-gradient(135deg,#4338ca,#0284c7,#059669); color: #fff; font-weight: 900; font-size: 13pt; display: flex; align-items: center; justify-content: center; }
-  .f-name { position: absolute; left: 4%; right: 4%; top: 46.5%; height: 4%; text-align: center; font-size: 7.5pt; font-weight: 900; color: #0B1B36; text-transform: uppercase; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .f-name { position: absolute; left: 4%; right: 4%; top: 46.5%; height: 4%; text-align: center; font-size: 7.5pt; font-weight: 900; color: #0B1B36; text-transform: uppercase; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; display: flex; align-items: center; justify-content: center; gap: 0.8mm; }
   .f-pill { position: absolute; left: 50%; transform: translateX(-50%); top: 50.8%; width: 54%; height: 4.0%; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 800; font-size: 5pt; text-transform: uppercase; letter-spacing: 0.05em; border-radius: 999px; background: ${escapeHtml(pillBg)}; }
   .f-grid { position: absolute; left: 11%; right: 8%; top: 56.4%; height: 12.6%; display: flex; flex-direction: column; justify-content: center; gap: 0.7mm; font-size: 5pt; font-weight: 700; color: #0B1B36; }
   .f-row { display: flex; align-items: center; gap: 1.5mm; line-height: 1; }
@@ -295,7 +300,7 @@ export function buildIdCardPrintHtml(card: IdCardDetail): string {
   .f-lbl { width: 12.5mm; flex-shrink: 0; }
   .f-meta { position: absolute; left: 14%; right: 14%; top: ${t.showQrCode ? "84.6%" : "74.5%"}; background: #fff; border-radius: 1.5mm; padding: 0.4mm 1mm; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.8mm; font-size: 4.3pt; font-weight: 800; }
   .f-chip { background: #f1f5f9; border: 0.4px solid #cbd5e1; padding: 0.3mm 1.2mm; border-radius: 0.8mm; }
-  .f-qr { position: absolute; left: 50%; transform: translateX(-50%); top: 72.4%; width: 19%; height: 12.6%; background: #fff; padding: 0.5mm; border-radius: 1mm; }
+  .f-qr { position: absolute; left: 50%; transform: translateX(-50%); top: 71.4%; width: 21.5%; height: 14.3%; background: #fff; padding: 0.5mm; border-radius: 1mm; }
   .f-qr img { width: 100%; height: 100%; object-fit: contain; }
   .back { display: flex; flex-direction: column; justify-content: space-between; }
   .b-head { padding: 2.5mm 3.5mm 1mm; display: flex; align-items: center; gap: 2mm; }
@@ -318,7 +323,7 @@ export function buildIdCardPrintHtml(card: IdCardDetail): string {
       <div class="photo-wrap">
         ${photoSrc ? `<img src="${escapeHtml(photoSrc)}" />` : `<div class="photo-fb">${escapeHtml(initials)}</div>`}
       </div>
-      <div class="f-name">${escapeHtml(card.employee.user.fullName)}</div>
+      <div class="f-name">${escapeHtml(card.employee.user.fullName)}${kycTickSvg}</div>
       <div class="f-pill">${escapeHtml(dept || card.designationLabel)}</div>
       <div class="f-grid">
         <div class="f-row"><span class="f-ico"><svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2l3 3h4v4l3 3-3 3v4h-4l-3 3-3-3H5v-4l-3-3 3-3V5h4z"/><path d="m9 12 2 2 4-4"/></svg></span><span class="f-lbl">ID No</span><span>:</span><b style="margin-left:1mm;">${escapeHtml(card.employee.employeeCode)}</b></div>

@@ -35,6 +35,7 @@ export interface IdCardRenderData {
   branchName?: string | null;
   websiteUrl?: string | null;
   email?: string | null;
+  isKycVerified?: boolean;
   // Design options
   cardOrientation: "VERTICAL" | "HORIZONTAL";
   accentColorHex: string;
@@ -121,7 +122,7 @@ export function IdCardFrontVisual({
         <div className="relative z-10 flex-1 px-4 py-1 flex items-center gap-3 min-h-0">
           {/* Left Photo + Name + Dept Pill */}
           <div className="flex flex-col items-center justify-center w-[31%] shrink-0">
-            <div className="w-[66px] h-[66px] rounded-full overflow-hidden border-[2.5px] border-white shadow-md bg-white flex items-center justify-center ring-2 ring-[#0B1B36]/15">
+            <div className="w-[72px] h-[72px] rounded-full overflow-hidden border-[2.5px] border-white shadow-md bg-white flex items-center justify-center ring-2 ring-[#0B1B36]/15">
               {photoSrc ? (
                 <img src={photoSrc} alt={data.fullName} className="w-full h-full object-cover" />
               ) : (
@@ -130,8 +131,14 @@ export function IdCardFrontVisual({
                 </div>
               )}
             </div>
-            <p className="mt-1 text-[9px] font-black text-[#0B1B36] uppercase text-center leading-tight line-clamp-1">
-              {data.fullName}
+            <p className="mt-1 text-[9px] font-black text-[#0B1B36] uppercase text-center leading-tight inline-flex items-center justify-center gap-0.5 max-w-full">
+              <span className="truncate">{data.fullName}</span>
+              {data.isKycVerified && (
+                <svg viewBox="0 0 24 24" className="w-2.5 h-2.5 shrink-0" aria-label="KYC Verified">
+                  <path fill="#10b981" d="M12 1.5l2.6 1.9 3.2-.3 1.1 3 2.8 1.6-.6 3.1 1.6 2.8-2.3 2.2.4 3.2-3.1.9-1.9 2.6-3.1-.7-2.7 1.8-2.7-1.8-3.1.7-1.9-2.6-3.1-.9.4-3.2L1.3 13.6l1.6-2.8-.6-3.1 2.8-1.6 1.1-3 3.2.3L12 1.5z" />
+                  <path fill="none" stroke="#ffffff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" d="M8.5 12.2l2.3 2.3 4.9-5" />
+                </svg>
+              )}
             </p>
             <span
               className="mt-0.5 px-2.5 py-0.5 rounded-full text-white font-extrabold text-[6.5px] uppercase tracking-wider truncate max-w-full shadow-xs"
@@ -182,11 +189,11 @@ export function IdCardFrontVisual({
           {/* Right QR */}
           {data.showQrCode && (
             <div className="flex flex-col items-center justify-center shrink-0">
-              <div className="w-12 h-12 bg-white border border-zinc-200 rounded p-0.5 flex items-center justify-center shadow-2xs">
+              <div className="w-14 h-14 bg-white border border-zinc-200 rounded p-0.5 flex items-center justify-center shadow-2xs">
                 {data.qrDataUrl ? (
                   <img src={data.qrDataUrl} alt="QR" className="w-full h-full object-contain" />
                 ) : (
-                  <QrCode size={28} className="text-[#0B1B36]" />
+                  <QrCode size={32} className="text-[#0B1B36]" />
                 )}
               </div>
               <span className="text-[4.8px] font-black uppercase tracking-wider text-[#0B1B36] mt-0.5">
@@ -223,7 +230,7 @@ export function IdCardFrontVisual({
       {/* Circular Photo */}
       <div
         className="absolute left-1/2 -translate-x-1/2 rounded-full overflow-hidden border-[3px] border-white shadow-md bg-white"
-        style={{ top: "21.2%", width: "28.5%", height: "19%" }}
+        style={{ top: "20.2%", width: "31.5%", height: "21%" }}
       >
         {photoSrc ? (
           <img src={photoSrc} alt={data.fullName} className="w-full h-full object-cover" />
@@ -234,13 +241,19 @@ export function IdCardFrontVisual({
         )}
       </div>
 
-      {/* Employee Name */}
+      {/* Employee Name + Green Verified Tick when KYC Verified */}
       <div
         className="absolute left-0 right-0 text-center px-4 flex items-center justify-center"
         style={{ top: "46.5%", height: "4%" }}
       >
-        <h3 className="text-[11.5px] font-black text-[#0B1B36] tracking-tight uppercase truncate">
-          {data.fullName}
+        <h3 className="text-[11.5px] font-black text-[#0B1B36] tracking-tight uppercase inline-flex items-center justify-center gap-1 max-w-full">
+          <span className="truncate">{data.fullName}</span>
+          {data.isKycVerified && (
+            <svg viewBox="0 0 24 24" className="w-3.5 h-3.5 shrink-0" aria-label="KYC Verified">
+              <path fill="#10b981" d="M12 1.5l2.6 1.9 3.2-.3 1.1 3 2.8 1.6-.6 3.1 1.6 2.8-2.3 2.2.4 3.2-3.1.9-1.9 2.6-3.1-.7-2.7 1.8-2.7-1.8-3.1.7-1.9-2.6-3.1-.9.4-3.2L1.3 13.6l1.6-2.8-.6-3.1 2.8-1.6 1.1-3 3.2.3L12 1.5z" />
+              <path fill="none" stroke="#ffffff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" d="M8.5 12.2l2.3 2.3 4.9-5" />
+            </svg>
+          )}
         </h3>
       </div>
 
@@ -296,7 +309,7 @@ export function IdCardFrontVisual({
       {data.showQrCode && (
         <div
           className="absolute left-1/2 -translate-x-1/2 flex items-center justify-center bg-white p-0.5 rounded-sm"
-          style={{ top: "72.4%", width: "19%", height: "12.6%" }}
+          style={{ top: "71.4%", width: "21.5%", height: "14.3%" }}
         >
           {data.qrDataUrl ? (
             <img src={data.qrDataUrl} alt="QR" className="w-full h-full object-contain" />
