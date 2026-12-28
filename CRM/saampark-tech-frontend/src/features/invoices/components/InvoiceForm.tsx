@@ -117,6 +117,7 @@ export function InvoiceForm({
   const [advSplitAmt, setAdvSplitAmt] = useState<string>("");
   const [remMonthsCount, setRemMonthsCount] = useState<string>("");
   const [paymentMode, setPaymentMode] = useState<"FULL" | "ADVANCE" | "DUE">("FULL");
+  const [initialPayMethod, setInitialPayMethod] = useState<"UPI" | "BANK_TRANSFER" | "CASH" | "CARD">("UPI");
   const [advanceNowAmt, setAdvanceNowAmt] = useState<string>("");
   const [invoiceDate, setInvoiceDate] = useState<string>(() => new Date().toISOString().slice(0, 10));
   const [instantMode, setInstantMode] = useState(false);
@@ -793,8 +794,16 @@ export function InvoiceForm({
         })),
         showDueDate: normalized.showDueDate || normalized.paymentSplits.length > 0,
         invoiceDate: invoiceDate || undefined,
-        initialPaymentAmount: paymentMode === "ADVANCE" && Number(advanceNowAmt) > 0 ? Number(advanceNowAmt) : undefined,
-        initialPaymentMode: paymentMode === "ADVANCE" && Number(advanceNowAmt) > 0 ? "UPI" : undefined,
+        initialPaymentAmount:
+          paymentMode === "FULL"
+            ? summary.grand
+            : paymentMode === "ADVANCE" && Number(advanceNowAmt) > 0
+              ? Number(advanceNowAmt)
+              : undefined,
+        initialPaymentMode:
+          paymentMode === "FULL" || (paymentMode === "ADVANCE" && Number(advanceNowAmt) > 0)
+            ? initialPayMethod
+            : undefined,
         sendImmediately: submitSendRef.current,
         clientId: instantMode ? "" : normalized.clientId,
         instantClient: instantMode ? {
@@ -1548,6 +1557,25 @@ export function InvoiceForm({
               ))}
             </div>
           </div>
+
+          {(paymentMode === "FULL" || paymentMode === "ADVANCE") && (
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <div className="w-44">
+                <Label>Received Via</Label>
+                <select value={initialPayMethod} onChange={(e) => setInitialPayMethod(e.target.value as "UPI" | "BANK_TRANSFER" | "CASH" | "CARD")} className="inputField">
+                  <option value="UPI">UPI</option>
+                  <option value="BANK_TRANSFER">Bank Transfer</option>
+                  <option value="CASH">Cash</option>
+                  <option value="CARD">Card</option>
+                </select>
+              </div>
+              {paymentMode === "FULL" && (
+                <p className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 pt-4">
+                  Full ₹{summary.grand.toLocaleString("en-IN")} will be recorded as PAID (₹0 Due) immediately on issue.
+                </p>
+              )}
+            </div>
+          )}
 
           {paymentMode === "ADVANCE" && (
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
