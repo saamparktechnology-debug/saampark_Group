@@ -709,6 +709,27 @@ export async function dispatchTenantEmail(
     attachments?: Array<{ filename: string; content: Buffer; contentType?: string }>;
   }
 ) {
+  const cleanTo = String(input.to || "").trim();
+  if (!cleanTo || !cleanTo.includes("@")) {
+    const log = await db.emailDispatchLog.create({
+      data: {
+        branchId: input.branchId ?? null,
+        subBranchId: input.subBranchId ?? null,
+        senderEmail: "invalid-recipient@local",
+        recipientEmail: cleanTo || "(empty)",
+        recipientName: input.recipientName ?? null,
+        subject: input.subject,
+        templateCode: input.templateCode,
+        entityType: input.entityType ?? null,
+        entityId: input.entityId ?? null,
+        status: "FAILED",
+        errorMessage: "Invalid or empty recipient email address",
+        sentByUserId: input.sentByUserId ?? null,
+      },
+    });
+    return { sent: false, logId: log.id, error: log.errorMessage };
+  }
+
   const cfg = await resolveBranchSmtp(db, {
     branchId: input.branchId,
     subBranchId: input.subBranchId,
@@ -721,7 +742,7 @@ export async function dispatchTenantEmail(
         branchId: input.branchId ?? null,
         subBranchId: input.subBranchId ?? null,
         senderEmail: "unconfigured@local",
-        recipientEmail: input.to,
+        recipientEmail: cleanTo,
         recipientName: input.recipientName ?? null,
         subject: input.subject,
         templateCode: input.templateCode,
@@ -744,8 +765,11 @@ export async function dispatchTenantEmail(
     ]);
     const fullCompanyName = settings?.companyName || cfg.fromName || "Saampark Technology & Research Private Limited";
     const branchLabel = branch ? `${branch.name}${branch.branchCode ? ` [${branch.branchCode}]` : ""}` : null;
-    const { imgSrc, attachments } = resolveTenantLogoAttachment();
-    const finalHtml = input.html.trim().toLowerCase().startsWith("<!doctype")
+    const isRawDoc = input.html.trim().toLowerCase().startsWith("<!doctype");
+    const { imgSrc, attachments: logoAttachments } = isRawDoc
+      ? { imgSrc: "", attachments: [] }
+      : resolveTenantLogoAttachment();
+    const finalHtml = isRawDoc
       ? input.html
       : wrapSaamparkTenantEmailHtml({
           companyName: fullCompanyName,
@@ -757,29 +781,62 @@ export async function dispatchTenantEmail(
           templateCode: input.templateCode,
           logoSrc: imgSrc,
         });
+    const plainFallback =
+      input.text ||
+      input.html
+        .replace(/<style[\s\S]*?<\/style>/gi, " ")
+        .replace(/<[^>]+>/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
 
-    const transporter = nodemailer.createTransport({
-      host: cfg.host,
-      port: cfg.port,
-      secure: cfg.secure,
-      auth: { user: cfg.username, pass: decryptSecret(cfg.passwordEncrypted) },
-    });
-    await transporter.sendMail({
-      from: `"${fullCompanyName}" <${cfg.fromEmail}>`,
-      to: input.to,
-      replyTo: cfg.replyToEmail ?? undefined,
-      subject: input.subject,
-      html: finalHtml,
-      text: input.text,
-      attachments: [...attachments, ...(input.attachments ?? [])],
-    });
+    const sendWithCfg = async (smtpCfg: typeof cfg) => {
+      const transporter = nodemailer.createTransport({
+        host: smtpCfg.host,
+        port: smtpCfg.port,
+        secure: smtpCfg.secure,
+        connectionTimeout: 15000,
+        greetingTimeout: 15000,
+        socketTimeout: 20000,
+        auth: { user: smtpCfg.username, pass: decryptSecret(smtpCfg.passwordEncrypted) },
+      });
+      await transporter.sendMail({
+        from: `"${fullCompanyName}" <${smtpCfg.fromEmail}>`,
+        to: cleanTo,
+        replyTo: smtpCfg.replyToEmail ?? undefined,
+        subject: input.subject,
+        html: finalHtml,
+        text: plainFallback,
+        attachments: [...logoAttachments, ...(input.attachments ?? [])],
+      });
+    };
+
+    let activeCfg = cfg;
+    try {
+      await sendWithCfg(cfg);
+    } catch (firstErr) {
+      // Retry once, or fallback to COMPANY DEFAULT SMTP if branch SMTP failed
+      const fallbackCfg =
+        cfg.scopeKey !== "COMPANY"
+          ? await db.smtpConfig.findFirst({
+              where: { scopeKey: "COMPANY", purpose: EmailPurpose.DEFAULT, isActive: true },
+            })
+          : null;
+      if (fallbackCfg && fallbackCfg.id !== cfg.id) {
+        activeCfg = fallbackCfg;
+        await sendWithCfg(fallbackCfg);
+      } else {
+        await sendWithCfg(cfg);
+      }
+      void firstErr;
+    }
+
     const log = await db.emailDispatchLog.create({
       data: {
         branchId: input.branchId ?? null,
         subBranchId: input.subBranchId ?? null,
-        smtpConfigId: cfg.id,
-        senderEmail: cfg.fromEmail,
-        recipientEmail: input.to,
+        smtpConfigId: activeCfg.id,
+        senderEmail: activeCfg.fromEmail,
+        recipientEmail: cleanTo,
         recipientName: input.recipientName ?? null,
         subject: input.subject,
         templateCode: input.templateCode,
@@ -789,7 +846,7 @@ export async function dispatchTenantEmail(
         sentByUserId: input.sentByUserId ?? null,
       },
     });
-    return { sent: true, logId: log.id, senderEmail: cfg.fromEmail };
+    return { sent: true, logId: log.id, senderEmail: activeCfg.fromEmail };
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err);
     const log = await db.emailDispatchLog.create({
@@ -798,7 +855,7 @@ export async function dispatchTenantEmail(
         subBranchId: input.subBranchId ?? null,
         smtpConfigId: cfg.id,
         senderEmail: cfg.fromEmail,
-        recipientEmail: input.to,
+        recipientEmail: cleanTo,
         recipientName: input.recipientName ?? null,
         subject: input.subject,
         templateCode: input.templateCode,

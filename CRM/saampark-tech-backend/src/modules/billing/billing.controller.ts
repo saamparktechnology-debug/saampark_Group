@@ -1293,6 +1293,15 @@ export const createInvoices = asyncHandler(async (req, res) => {
       autoCreatedSummary.legalRecord = { id: legal.id, recordCode: legal.recordCode, title: legal.title };
     }
 
+    const invDate = b.invoiceDate ? new Date(b.invoiceDate) : new Date();
+    const rawAdv = Number(b.initialPaymentAmount || 0);
+    const advPaid = rawAdv > 0 ? round2(Math.min(grandTotal, rawAdv)) : 0;
+    const rawInitDue = Math.max(0, round2(grandTotal - advPaid));
+    const effInitDue = advPaid > 0 && rawInitDue <= 0.99 ? 0 : rawInitDue;
+    const effInitPaid = advPaid > 0 && effInitDue === 0 ? grandTotal : advPaid;
+    const initStatus = effInitDue === 0 && effInitPaid > 0 ? InvoiceStatus.PAID : effInitPaid > 0 ? InvoiceStatus.PARTIALLY_PAID : InvoiceStatus.UNPAID;
+    const initSchedule = effInitPaid > 0 && paymentScheduleJson ? allocatePaidToSplits(paymentScheduleJson, effInitPaid) : paymentScheduleJson;
+
     const inv = await tx.invoice.create({
       data: {
         sourceType: resolvedSourceType,
@@ -1307,6 +1316,7 @@ export const createInvoices = asyncHandler(async (req, res) => {
         quotationId: b.quotationId ?? null,
         legalRecordId: resolvedLegalId,
         primaryCategoryId: b.primaryCategoryId ?? null,
+        invoiceDate: invDate,
         dueDate: new Date(b.dueDate),
         placeOfSupplyStateCode: client.stateCode ?? profile.stateCode,
         subtotal,
@@ -1318,9 +1328,9 @@ export const createInvoices = asyncHandler(async (req, res) => {
         igstAmount: igst,
         roundOffAmount,
         grandTotal,
-        amountPaid: 0,
-        balanceDue: grandTotal,
-        status: InvoiceStatus.UNPAID,
+        amountPaid: effInitPaid,
+        balanceDue: effInitDue,
+        status: initStatus,
         showDueDate: b.showDueDate !== false,
         isReferred: b.isReferred,
         referredByUserId: b.isReferred ? b.referredByUserId ?? null : null,
@@ -1333,12 +1343,29 @@ export const createInvoices = asyncHandler(async (req, res) => {
         referralCommissionAmount: refAmount,
         referralCommissionStatus: refStatus,
         referralNotes: b.referralNotes ?? null,
-        paymentScheduleJson: paymentScheduleJson ? (paymentScheduleJson as unknown as Prisma.InputJsonValue) : Prisma.JsonNull,
+        paymentScheduleJson: initSchedule ? (initSchedule as unknown as Prisma.InputJsonValue) : Prisma.JsonNull,
         notes: b.notes ?? null,
         items: { create: computedItems },
       },
       include: { items: true },
     });
+
+    if (effInitPaid > 0) {
+      const advReceiptNo = await nextDocumentNumber(tx, "RCP", getFinancialYear(invDate));
+      await tx.paymentReceipt.create({
+        data: {
+          receiptNo: advReceiptNo,
+          branchId: inv.branchId,
+          clientId: inv.clientId,
+          invoiceId: inv.id,
+          collectedById: req.user!.sub,
+          amount: effInitPaid,
+          paymentMode: b.initialPaymentMode || "UPI",
+          paidAt: invDate,
+          notes: "Advance / Initial payment recorded at invoice creation",
+        },
+      });
+    }
 
     if (Array.isArray(b.installmentIds) && b.installmentIds.length > 0) {
       await tx.paymentInstallment.updateMany({
@@ -1485,7 +1512,8 @@ export const createReceipts = asyncHandler(async (req, res) => {
   }
 
   const newPaid = round2(Number(inv.amountPaid) + totalPayingNow);
-  const newDue = Math.max(0, round2(Number(inv.grandTotal) - newPaid));
+  const rawDue = Math.max(0, round2(Number(inv.grandTotal) - newPaid));
+  const newDue = rawDue <= 0.99 ? 0 : rawDue;
   const newStatus = newDue <= 0 ? InvoiceStatus.PAID : InvoiceStatus.PARTIALLY_PAID;
   const updatedSchedule = allocatePaidToSplits(inv.paymentScheduleJson, newPaid);
 

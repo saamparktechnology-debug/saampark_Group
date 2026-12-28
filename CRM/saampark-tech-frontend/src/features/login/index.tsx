@@ -100,6 +100,7 @@ export function DirectCompanyLoginIndex() {
 
     try {
       let sessionData: AuthPayload | null = null;
+      let staffErr: unknown = null;
       try {
         const res = await apiClient.post<AuthPayload>(
           "/api/auth/login",
@@ -108,15 +109,25 @@ export function DirectCompanyLoginIndex() {
           { skipAuth: true, domain }
         );
         sessionData = res.data;
-      } catch {
-        const clientRes = await apiClient.post<AuthPayload>(
-          "/api/auth/client-login",
-          { email: email.trim(), password },
-          undefined,
-          { skipAuth: true, domain }
-        );
-        sessionData = clientRes.data;
+      } catch (err) {
+        staffErr = err;
+        const staffMsg = err instanceof Error ? err.message : "";
+        if (staffMsg.includes("pending") || staffMsg.includes("inactive") || staffMsg.includes("suspended") || staffMsg.includes("unreachable")) {
+          throw err;
+        }
+        try {
+          const clientRes = await apiClient.post<AuthPayload>(
+            "/api/auth/client-login",
+            { email: email.trim(), password },
+            undefined,
+            { skipAuth: true, domain }
+          );
+          sessionData = clientRes.data;
+        } catch {
+          throw new Error("Invalid email/mobile or password");
+        }
       }
+      void staffErr;
 
       if (sessionData) {
         setSession(sessionData);

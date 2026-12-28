@@ -51,13 +51,16 @@ export function LoginIndex() {
   const [roleChoices, setRoleChoices] = React.useState<GroupRoleChoice[]>([]);
 
   const {
-    register,
+    watch,
+    setValue,
     handleSubmit,
     formState: { errors },
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
     defaultValues: loginFormDefaults,
   });
+  const emailVal = watch("email");
+  const passwordVal = watch("password");
 
   const onSubmit = async (values: LoginFormValues) => {
     try {
@@ -156,13 +159,14 @@ export function LoginIndex() {
             <input
               type="email"
               placeholder="Email Address"
+              value={emailVal}
+              onChange={(e) => setValue("email", e.target.value, { shouldDirty: true })}
               className={`w-full h-12 px-5 rounded-2xl text-sm font-medium outline-none transition ${
                 isDark
                   ? "bg-[#141c2f] text-white placeholder:text-slate-400"
                   : "bg-[#e7ebf0] text-slate-700 placeholder:text-slate-400"
               }`}
               style={{ boxShadow: isDark ? DARK_INSET : LIGHT_INSET }}
-              {...register("email")}
             />
             {errors.email && <p className="text-[11px] text-rose-500 mt-1 px-2">{errors.email.message}</p>}
           </div>
@@ -171,13 +175,14 @@ export function LoginIndex() {
             <input
               type={showPassword ? "text" : "password"}
               placeholder="Password"
+              value={passwordVal}
+              onChange={(e) => setValue("password", e.target.value, { shouldDirty: true })}
               className={`w-full h-12 pl-5 pr-11 rounded-2xl text-sm font-medium outline-none transition ${
                 isDark
                   ? "bg-[#141c2f] text-white placeholder:text-slate-400"
                   : "bg-[#e7ebf0] text-slate-700 placeholder:text-slate-400"
               }`}
               style={{ boxShadow: isDark ? DARK_INSET : LIGHT_INSET }}
-              {...register("password")}
             />
             <button
               type="button"

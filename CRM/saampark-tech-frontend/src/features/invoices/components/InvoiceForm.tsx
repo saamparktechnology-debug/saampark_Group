@@ -118,6 +118,7 @@ export function InvoiceForm({
   const [remMonthsCount, setRemMonthsCount] = useState<string>("");
   const [paymentMode, setPaymentMode] = useState<"FULL" | "ADVANCE" | "DUE">("FULL");
   const [advanceNowAmt, setAdvanceNowAmt] = useState<string>("");
+  const [invoiceDate, setInvoiceDate] = useState<string>(() => new Date().toISOString().slice(0, 10));
   const [instantMode, setInstantMode] = useState(false);
   const [showAssigneeBox, setShowAssigneeBox] = useState(false);
   const submitSendRef = useRef<boolean>(false);
@@ -791,6 +792,9 @@ export function InvoiceForm({
           hsnSacCode: normalized.billingType === "NON_GST" ? null : (it.hsnSacCode || null),
         })),
         showDueDate: normalized.showDueDate || normalized.paymentSplits.length > 0,
+        invoiceDate: invoiceDate || undefined,
+        initialPaymentAmount: paymentMode === "ADVANCE" && Number(advanceNowAmt) > 0 ? Number(advanceNowAmt) : undefined,
+        initialPaymentMode: paymentMode === "ADVANCE" && Number(advanceNowAmt) > 0 ? "UPI" : undefined,
         sendImmediately: submitSendRef.current,
         clientId: instantMode ? "" : normalized.clientId,
         instantClient: instantMode ? {
@@ -952,6 +956,12 @@ export function InvoiceForm({
               options={profiles.map((p) => ({ value: p.id, label: p.profileName, badge: `State ${p.stateCode}` }))}
             />
           </div>
+          {!isEditing && (
+            <div>
+              <Label>Invoice Date</Label>
+              <Input type="date" value={invoiceDate} onChange={(e) => setInvoiceDate(e.target.value)} />
+            </div>
+          )}
         </div>
         {instantMode && !isEditing && (
           <div className="p-3.5 rounded-xl border border-blue-200 dark:border-blue-800 bg-blue-50/40 dark:bg-blue-950/20 space-y-2.5 text-xs">
