@@ -7,6 +7,7 @@ import { AppError } from "../../shared/errors";
 import { env } from "../../config/env";
 import {
   backfillAllCrmContactsToWhatsapp,
+  sendDailyMorningUtilityTemplates,
   sendWhatsappPanelMessage,
   syncWhatsappContactWithTags,
   type TagSpec,

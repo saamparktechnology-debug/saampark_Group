@@ -539,7 +539,7 @@ export async function sendDailyMorningUtilityTemplates(
   const templateName = (templateNameOverride || process.env.WHATSAPP_MORNING_TEMPLATE_NAME || "good_morning_utility").trim();
   const [users, clients] = await Promise.all([
     db.tenantUserRef.findMany({
-      where: { deletedAt: null, isActive: true, linkedClientId: null, phone: { not: null } },
+      where: { isActive: true, linkedClientId: null, phone: { not: null } },
       select: { fullName: true, email: true, phone: true },
     }),
     db.client.findMany({
