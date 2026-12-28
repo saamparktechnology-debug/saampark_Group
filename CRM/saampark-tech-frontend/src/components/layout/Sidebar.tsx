@@ -117,7 +117,7 @@ function SidebarInner() {
         )}
       >
         <div className="h-16 px-3.5 border-b border-white/10 flex items-center justify-between gap-2 shrink-0">
-          <Link href="/dashboard" onClick={() => isMobile && setMobileDrawerOpen(false)} className="flex items-center gap-2.5 min-w-0">
+          <Link href="/dashboard" prefetch={false} onClick={() => isMobile && setMobileDrawerOpen(false)} className="flex items-center gap-2.5 min-w-0">
             <div className="w-9 h-9 flex items-center justify-center shrink-0">
               <img src="/logo.png" alt={company?.code || "SAAMPARK"} className="w-full h-full object-contain drop-shadow-[0_2px_10px_rgba(59,130,246,0.45)]" />
             </div>
@@ -190,6 +190,7 @@ function SidebarInner() {
                 ) : (
                   <Link
                     href={item.href}
+                    prefetch={false}
                     onClick={() => isMobile && setMobileDrawerOpen(false)}
                     title={!showLabels ? item.name : undefined}
                     className={cn(
@@ -249,6 +250,7 @@ function SidebarInner() {
                                     <Link
                                       key={leaf.href}
                                       href={leaf.href}
+                                      prefetch={false}
                                       onClick={() => isMobile && setMobileDrawerOpen(false)}
                                       className={cn(
                                         "relative flex items-center gap-2 px-2 py-1.5 rounded-sm text-[11px] font-medium transition-colors",
@@ -278,6 +280,7 @@ function SidebarInner() {
                         <Link
                           key={sub.href}
                           href={sub.href}
+                          prefetch={false}
                           onClick={() => isMobile && setMobileDrawerOpen(false)}
                           className={cn(
                             "relative flex items-center gap-2 px-2.5 py-1.5 rounded-sm text-[11.5px] font-medium transition-colors",
@@ -310,6 +313,7 @@ function SidebarInner() {
           {Boolean(user?.isSuperAdmin) && (
             <Link
               href="/vault"
+              prefetch={false}
               onClick={() => isMobile && setMobileDrawerOpen(false)}
               className={cn(
                 "flex items-center gap-2.5 px-3 py-2 rounded-sm text-xs font-semibold transition-colors mt-1",
@@ -323,6 +327,7 @@ function SidebarInner() {
           {Boolean(user?.linkedClientId && privateLeadsAccess?.eligible) && (
             <Link
               href="/my-leads"
+              prefetch={false}
               onClick={() => isMobile && setMobileDrawerOpen(false)}
               className={cn(
                 "flex items-center gap-2.5 px-3 py-2 rounded-sm text-xs font-semibold transition-colors mt-1",
