@@ -30,6 +30,8 @@ import { ProjectsOverviewCard } from "./components/ProjectsOverviewCard";
 import { InvoiceBillingCard } from "./components/InvoiceBillingCard";
 import { RevenueExpensesDonutCard } from "./components/RevenueExpensesDonutCard";
 import { BottomWidgetsRow } from "./components/BottomWidgetsRow";
+import { ClientDashboardView } from "./components/ClientDashboardView";
+import { TeamDashboardView } from "./components/TeamDashboardView";
 
 function getGreeting(): string {
   const hr = new Date().getHours();
@@ -39,7 +41,7 @@ function getGreeting(): string {
 }
 
 export function DashboardIndex() {
-  const { user, company, activeBranchId, activeSubBranchId, activeFinancialYear } = useTenantStore();
+  const { user, activeRole, company, activeBranchId, activeSubBranchId, activeFinancialYear } = useTenantStore();
   const isClientPortal = Boolean(user?.linkedClientId);
   const { data, isLoading } = useDashboardSummary(activeBranchId, activeSubBranchId, activeFinancialYear);
 
@@ -49,6 +51,36 @@ export function DashboardIndex() {
 
   const firstName = (user?.fullName || "there").split(/\s+/)[0];
   const todayLabel = new Date().toLocaleDateString("en-IN", { weekday: "long", day: "2-digit", month: "short", year: "numeric" });
+  const mode = data?.dashboardMode || (isClientPortal ? "CLIENT" : user?.isSuperAdmin ? "ADMIN" : "TEAM");
+
+  if (data && (isClientPortal || mode === "CLIENT")) {
+    return (
+      <ClientDashboardView
+        data={data}
+        firstName={firstName}
+        companyName={company?.legalName || company?.name || "Saampark"}
+        clientId={user?.linkedClientId}
+        todayLabel={todayLabel}
+        fyLabel={activeFinancialYear}
+        greeting={getGreeting()}
+      />
+    );
+  }
+
+  if (data && mode !== "ADMIN" && !user?.isSuperAdmin) {
+    return (
+      <TeamDashboardView
+        data={data}
+        firstName={firstName}
+        roleName={activeRole?.name || ""}
+        companyName={company?.legalName || company?.name || "Saampark"}
+        todayLabel={todayLabel}
+        fyLabel={activeFinancialYear}
+        greeting={getGreeting()}
+      />
+    );
+  }
+
   const trend = data?.monthlyTrend ?? [];
   const maxTrendVal = Math.max(1, ...trend.flatMap((m) => [m.invoiced, m.collected, m.expenses]));
 

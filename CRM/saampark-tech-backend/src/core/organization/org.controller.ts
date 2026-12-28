@@ -8,7 +8,7 @@ import { AppError } from "../../shared/errors";
 import { INDIAN_STATE_CODE_BY_NAME, resolveIndianStateCode } from "../../shared/indianStates";
 import { env } from "../../config/env";
 import { parseFinancialYearRange } from "../../shared/date";
-import { buildBranchOnlyWhere, buildBranchScopeWhere, resolveUserBranchScope } from "../../shared/middleware/branchScope";
+import { buildBranchOnlyWhere, buildBranchScopeWhere, isAdminOrSuperAdminUser, resolveUserBranchScope } from "../../shared/middleware/branchScope";
 import { DEFAULT_UNITS, verifyGstinChecksum, PAN_ENTITY_MAP } from "./org.service";
 
 // Resolve effective UI theme palette (Sub-Branch -> Branch -> Company)
@@ -100,13 +100,35 @@ export const getPincodeById = asyncHandler(async (req, res) => {
 // --- Live Tenant Dashboard KPI Summary (Powers Full Colorful Visual Widgets) ---
 export const listDashboardSummary = asyncHandler(async (req, res) => {
   const isClient = Boolean(req.user!.linkedClientId);
+  const isAdmin = !isClient && isAdminOrSuperAdminUser(req.user);
+  const roleSlug = String(req.user!.activeRoleSlug || "").toLowerCase();
+  const dashboardMode = isClient
+    ? "CLIENT"
+    : isAdmin
+      ? "ADMIN"
+      : roleSlug.includes("sales") || roleSlug.includes("bdm")
+        ? "SALES"
+        : roleSlug.includes("hr")
+          ? "HR"
+          : roleSlug.includes("account") || roleSlug.includes("finance")
+            ? "ACCOUNTS"
+            : "TEAM";
+
+  const userId = req.user!.sub;
   const clientFilter = isClient ? { clientId: req.user!.linkedClientId! } : {};
   const branchFilter = isClient ? {} : await buildBranchScopeWhere(req);
   const branchOnlyFilter = isClient ? {} : await buildBranchOnlyWhere(req);
+  const staffAssignProjectFilter = !isClient && !isAdmin ? { assignments: { some: { userId } } } : {};
+  const staffAssignUserFilter = !isClient && !isAdmin ? { assignedToUserId: userId } : {};
 
   const now = new Date();
   const todayUtc = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  const monthStartUtc = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
   const fyRange = parseFinancialYearRange(req.query.financialYear ? String(req.query.financialYear) : null);
+
+  const myEmp = !isClient && !isAdmin
+    ? await req.tenantDb.employeeProfile.findUnique({ where: { userId }, select: { id: true, employeeCode: true } })
+    : null;
 
   const [
     branchesCount,
@@ -130,65 +152,73 @@ export const listDashboardSummary = asyncHandler(async (req, res) => {
     attendanceTodayRows,
     allExpensesForTrend,
     allInvoicesForTrend,
+    myEarningsRows,
+    myMonthAttendanceRows,
+    myEngagementsList,
   ] = await Promise.all([
-    isClient ? 0 : req.tenantDb.branch.count({ where: { isActive: true } }),
-    isClient ? 1 : req.tenantDb.client.count({ where: { deletedAt: null, ...branchFilter } }),
-    isClient ? [] : req.tenantDb.lead.groupBy({ by: ["status"], where: { deletedAt: null, ...branchFilter }, _count: { _all: true } }),
+    isAdmin ? req.tenantDb.branch.count({ where: { isActive: true } }) : 0,
+    isAdmin ? req.tenantDb.client.count({ where: { deletedAt: null, ...branchFilter } }) : isClient ? 1 : 0,
+    isClient ? [] : req.tenantDb.lead.groupBy({ by: ["status"], where: { deletedAt: null, ...branchFilter, ...staffAssignUserFilter }, _count: { _all: true } }),
     req.tenantDb.project.findMany({
-      where: { deletedAt: null, ...clientFilter, ...branchFilter },
-      select: { status: true, progressPercent: true },
+      where: { deletedAt: null, ...clientFilter, ...branchFilter, ...staffAssignProjectFilter },
+      select: { id: true, projectCode: true, title: true, status: true, progressPercent: true, deadlineDate: true },
+      orderBy: { updatedAt: "desc" },
     }),
     isClient
       ? []
       : req.tenantDb.task.findMany({
-          where: { ...branchOnlyFilter },
+          where: { ...branchOnlyFilter, ...staffAssignUserFilter },
           select: { status: true },
         }),
-    req.tenantDb.invoice.findMany({
-      where: { deletedAt: null, status: { not: "CANCELLED" }, ...clientFilter, ...branchFilter, ...(fyRange ? { invoiceDate: { gte: fyRange.gte, lte: fyRange.lte } } : {}) },
-      select: { billingType: true, grandTotal: true, amountPaid: true, balanceDue: true, status: true },
-    }),
-    req.tenantDb.invoice.findMany({
-      where: { deletedAt: null, ...clientFilter, ...branchFilter },
-      select: {
-        id: true,
-        invoiceNo: true,
-        billingType: true,
-        grandTotal: true,
-        balanceDue: true,
-        status: true,
-        invoiceDate: true,
-        client: { select: { companyName: true } },
-      },
-      orderBy: { createdAt: "desc" },
-      take: 5,
-    }),
-    isClient
-      ? { _sum: { amount: 0 } }
-      : req.tenantDb.expense.aggregate({ where: { deletedAt: null, approvalStatus: "APPROVED", ...branchFilter }, _sum: { amount: true } }),
-    isClient ? 0 : req.tenantDb.approvalRequest.count({ where: { status: "PENDING" } }),
-    req.tenantDb.reminderTracker.count({ where: { status: "ACTIVE", ...(isClient ? { ownerUserId: req.user!.sub } : branchFilter) } }),
-    req.tenantDb.supportTicket.count({ where: { status: { in: ["OPEN", "IN_PROGRESS", "WAITING_CLIENT"] }, ...clientFilter, ...branchOnlyFilter } }),
-    req.tenantDb.legalComplianceRecord.count({ where: { deletedAt: null, status: { in: ["ACTIVE", "DUE_SOON", "DOCS_PENDING", "OVERDUE"] }, ...clientFilter, ...branchFilter } }),
-    isClient
-      ? []
-      : req.tenantDb.employeeProfile.findMany({
+    isAdmin || isClient
+      ? req.tenantDb.invoice.findMany({
+          where: { deletedAt: null, status: { not: "CANCELLED" }, ...clientFilter, ...branchFilter, ...(fyRange ? { invoiceDate: { gte: fyRange.gte, lte: fyRange.lte } } : {}) },
+          select: { billingType: true, grandTotal: true, amountPaid: true, balanceDue: true, status: true },
+        })
+      : [],
+    isAdmin || isClient
+      ? req.tenantDb.invoice.findMany({
+          where: { deletedAt: null, ...clientFilter, ...branchFilter },
+          select: {
+            id: true,
+            invoiceNo: true,
+            billingType: true,
+            grandTotal: true,
+            balanceDue: true,
+            status: true,
+            invoiceDate: true,
+            client: { select: { companyName: true } },
+          },
+          orderBy: { createdAt: "desc" },
+          take: 5,
+        })
+      : [],
+    isAdmin
+      ? req.tenantDb.expense.aggregate({ where: { deletedAt: null, approvalStatus: "APPROVED", ...branchFilter }, _sum: { amount: true } })
+      : { _sum: { amount: 0 } },
+    isAdmin ? req.tenantDb.approvalRequest.count({ where: { status: "PENDING" } }) : 0,
+    req.tenantDb.reminderTracker.count({ where: { status: "ACTIVE", ...(!isAdmin ? { ownerUserId: userId } : branchFilter) } }),
+    req.tenantDb.supportTicket.count({ where: { status: { in: ["OPEN", "IN_PROGRESS", "WAITING_CLIENT"] }, ...clientFilter, ...branchOnlyFilter, ...staffAssignUserFilter } }),
+    req.tenantDb.legalComplianceRecord.count({ where: { deletedAt: null, status: { in: ["ACTIVE", "DUE_SOON", "DOCS_PENDING", "OVERDUE"] }, ...clientFilter, ...branchFilter, ...staffAssignUserFilter } }),
+    isAdmin
+      ? req.tenantDb.employeeProfile.findMany({
           where: { employmentStatus: "ACTIVE", ...branchFilter },
           select: { employeeCategory: true },
-        }),
-    isClient
-      ? 0
-      : req.tenantDb.dailyAttendance.count({
+        })
+      : [],
+    isAdmin
+      ? req.tenantDb.dailyAttendance.count({
           where: {
             attendanceDate: todayUtc,
             status: { in: ["PRESENT", "LATE", "WORK_FROM_HOME"] },
             ...(Object.keys(branchFilter).length > 0 ? { employee: { ...branchFilter } } : {}),
           },
-        }),
+        })
+      : 0,
     isClient
       ? []
       : req.tenantDb.task.findMany({
-          where: { ...branchOnlyFilter, status: { not: "DONE" } },
+          where: { ...branchOnlyFilter, ...staffAssignUserFilter, status: { not: "DONE" } },
           include: {
             project: { select: { id: true, projectCode: true, title: true } },
             assignedTo: { select: { id: true, fullName: true, avatarUrl: true } },
@@ -199,7 +229,7 @@ export const listDashboardSummary = asyncHandler(async (req, res) => {
     isClient
       ? []
       : req.tenantDb.lead.findMany({
-          where: { deletedAt: null, ...branchFilter, status: { notIn: ["WON", "LOST"] }, reminderDate: { not: null } },
+          where: { deletedAt: null, ...branchFilter, ...staffAssignUserFilter, status: { notIn: ["WON", "LOST"] }, reminderDate: { not: null } },
           select: {
             id: true, leadCode: true, businessName: true, primaryContact: true, phone: true,
             status: true, reminderDate: true, reminderTime: true, isLocked: true,
@@ -214,6 +244,9 @@ export const listDashboardSummary = asyncHandler(async (req, res) => {
         status: "ACTIVE",
         ...clientFilter,
         ...branchFilter,
+        ...(!isAdmin && !isClient
+          ? { OR: [{ assignedToUserId: userId }, { assignments: { some: { userId } } }, { deliverables: { some: { assignedToUserId: userId } } }] }
+          : {}),
         serviceEndDate: { lte: new Date(Date.now() + 60 * 86400000) },
       },
       select: {
@@ -225,7 +258,7 @@ export const listDashboardSummary = asyncHandler(async (req, res) => {
       take: 6,
     }),
     req.tenantDb.supportTicket.findMany({
-      where: { status: { in: ["OPEN", "IN_PROGRESS", "WAITING_CLIENT"] }, ...clientFilter, ...branchOnlyFilter },
+      where: { status: { in: ["OPEN", "IN_PROGRESS", "WAITING_CLIENT"] }, ...clientFilter, ...branchOnlyFilter, ...staffAssignUserFilter },
       select: {
         id: true, ticketNo: true, subject: true, priority: true, status: true, createdAt: true,
         client: { select: { companyName: true } },
@@ -234,22 +267,60 @@ export const listDashboardSummary = asyncHandler(async (req, res) => {
       orderBy: { createdAt: "desc" },
       take: 6,
     }),
-    isClient
-      ? []
-      : req.tenantDb.dailyAttendance.findMany({
+    isAdmin
+      ? req.tenantDb.dailyAttendance.findMany({
           where: { attendanceDate: todayUtc },
           select: { status: true },
-        }),
-    isClient
-      ? []
-      : req.tenantDb.expense.findMany({
+        })
+      : [],
+    isAdmin
+      ? req.tenantDb.expense.findMany({
           where: { deletedAt: null, approvalStatus: "APPROVED", ...branchFilter, expenseDate: { gte: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 5, 1)) } },
           select: { amount: true, expenseDate: true },
-        }),
-    req.tenantDb.invoice.findMany({
-      where: { deletedAt: null, status: { not: "CANCELLED" }, ...clientFilter, ...branchFilter, invoiceDate: { gte: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 5, 1)) } },
-      select: { grandTotal: true, amountPaid: true, invoiceDate: true },
-    }),
+        })
+      : [],
+    isAdmin
+      ? req.tenantDb.invoice.findMany({
+          where: { deletedAt: null, status: { not: "CANCELLED" }, ...branchFilter, invoiceDate: { gte: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 5, 1)) } },
+          select: { grandTotal: true, amountPaid: true, invoiceDate: true },
+        })
+      : [],
+    !isClient && !isAdmin
+      ? req.tenantDb.userEarningLedger.groupBy({
+          by: ["status"],
+          where: { userId, deletedAt: null },
+          _sum: { earnedAmount: true },
+        })
+      : [],
+    myEmp
+      ? req.tenantDb.dailyAttendance.findMany({
+          where: { employeeId: myEmp.id, attendanceDate: { gte: monthStartUtc } },
+          select: { attendanceDate: true, status: true },
+          orderBy: { attendanceDate: "desc" },
+        })
+      : [],
+    isClient || !isAdmin
+      ? req.tenantDb.serviceEngagement.findMany({
+          where: {
+            deletedAt: null,
+            status: "ACTIVE",
+            ...clientFilter,
+            ...(!isAdmin && !isClient
+              ? { OR: [{ assignedToUserId: userId }, { assignments: { some: { userId } } }, { deliverables: { some: { assignedToUserId: userId } } }] }
+              : {}),
+          },
+          select: {
+            id: true,
+            engagementCode: true,
+            serviceEndDate: true,
+            client: { select: { id: true, companyName: true } },
+            service: { select: { name: true } },
+            plan: { select: { name: true } },
+          },
+          orderBy: { serviceEndDate: "asc" },
+          take: 6,
+        })
+      : [],
   ]);
 
   const monthSlots = new Map<string, { month: string; invoiced: number; collected: number; expenses: number }>();
@@ -306,7 +377,29 @@ export const listDashboardSummary = asyncHandler(async (req, res) => {
 
   const totalLeads = leadsByStatus.reduce((s, row) => s + row._count._all, 0);
 
+  const earningsMap = new Map(myEarningsRows.map((r) => [r.status, Number(r._sum.earnedAmount ?? 0)]));
+  const myTodayRow = myMonthAttendanceRows.find((r) => r.attendanceDate.getTime() === todayUtc.getTime());
+  const personalSummary = !isClient && !isAdmin
+    ? {
+        myEarnings: {
+          eligible: r2(earningsMap.get("ELIGIBLE") ?? 0),
+          paid: r2(earningsMap.get("PAID") ?? 0),
+          pending: r2(earningsMap.get("PENDING") ?? 0),
+        },
+        myAttendance: {
+          presentDays: myMonthAttendanceRows.filter((a) => a.status === "PRESENT" || a.status === "LATE").length,
+          wfhDays: myMonthAttendanceRows.filter((a) => a.status === "WORK_FROM_HOME").length,
+          leaveDays: myMonthAttendanceRows.filter((a) => a.status === "ON_LEAVE").length,
+          todayStatus: myTodayRow?.status ?? null,
+        },
+      }
+    : undefined;
+
   return sendSuccess(res, {
+    dashboardMode,
+    myProjects: projects.slice(0, 6),
+    myEngagements: myEngagementsList,
+    personalSummary,
     branchesCount,
     clientsCount,
     todayTasksList,
