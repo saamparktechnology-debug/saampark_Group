@@ -143,7 +143,6 @@ export function ProjectFinancialsTab({ data, isLoading }: { data?: ProjectFinanc
         isLoading={isLoading}
         exportFilename="project-financials-report.csv"
         searchPlaceholder="Search project code, title, client..."
-        onRowClick={(r) => setSelected(r)}
       />
 
       <AppPopup
