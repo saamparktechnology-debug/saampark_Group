@@ -152,6 +152,16 @@ export interface ProjectRecord {
     publicActionToken?: string | null;
     proposalMetaJson?: { title?: string } | null;
   }>;
+  certificates?: Array<{
+    id: string;
+    certificateNo: string;
+    certificateTitle: string;
+    awardedForSummary: string;
+    issuedDate: string;
+    validUntil: string | null;
+    status: string;
+    publicVerifyToken: string;
+  }>;
   tickets?: Array<{
     id: string;
     ticketNo: string;

@@ -26,6 +26,7 @@ import { toast } from "sonner";
 import { apiClient, resolveUploadUrl } from "@/common/utility/apiClient";
 import { formatDateDMY } from "@/common/utility/dateFormat";
 import { QuotationPreviewModal } from "@/features/quotations/components/QuotationPreviewModal";
+import { CertificatePrintModal } from "@/features/documents/components/CertificatePrintModal";
 import { KpiCard } from "@/common/components/KpiCard";
 import { DetailPageSkeleton } from "@/common/components/Skeleton";
 import { SearchableSelect } from "@/common/components/SearchableSelect";
@@ -72,6 +73,7 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
   const [deadlineDraft, setDeadlineDraft] = useState("");
   const [savingDeadline, setSavingDeadline] = useState(false);
   const [previewQuotationId, setPreviewQuotationId] = useState<string | null>(null);
+  const [printCertId, setPrintCertId] = useState<string | null>(null);
   const [editCommRow, setEditCommRow] = useState<{ id: string; userName: string; roleLabel: string; payoutType: "PERCENTAGE" | "FIXED_AMOUNT"; basis: string; rate: string } | null>(null);
   const [savingCommEdit, setSavingCommEdit] = useState(false);
   const [projTab, setProjTab] = useState("overview");
@@ -167,6 +169,7 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
   const tasks = project.tasks ?? [];
   const invoices = project.invoices ?? [];
   const quotations = project.quotations ?? [];
+  const certificates = project.certificates ?? [];
   const tickets = project.tickets ?? [];
 
   const totalInvoiced = invoices.reduce((s, i) => s + Number(i.grandTotal), 0);
@@ -455,6 +458,7 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
           { id: "overview", label: "Overview" },
           { id: "invoices", label: `Invoices (${invoices.length})` },
           { id: "quotations", label: `Quotations (${quotations.length})` },
+          { id: "certificates", label: `Certificates (${certificates.length})` },
           { id: "tasks-list", label: `Tasks List (${tasks.length})` },
           { id: "tasks-kanban", label: "Tasks Kanban" },
           { id: "milestones", label: `Milestones (${doneMilestones}/${milestones.length})` },
@@ -565,6 +569,54 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
                           Proposal <ExternalLink size={11} />
                         </Link>
                       )}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {projTab === "certificates" && (
+        <div className="card-3d overflow-x-auto">
+          <table className="w-full text-xs">
+            <thead className="bg-muted border-b border-border">
+              <tr>
+                <th className="p-2.5 text-left">Certificate No</th>
+                <th className="p-2.5 text-left">Title &amp; Scope</th>
+                <th className="p-2.5 text-left">Issued / Valid Until</th>
+                <th className="p-2.5 text-center">Status</th>
+                <th className="p-2.5 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border/70">
+              {certificates.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="p-6 text-center text-muted-foreground">
+                    No certificates issued for this project yet.
+                  </td>
+                </tr>
+              ) : certificates.map((c) => (
+                <tr key={c.id}>
+                  <td className="p-2.5 font-mono font-bold text-primary">{c.certificateNo}</td>
+                  <td className="p-2.5">
+                    <p className="font-bold">{c.certificateTitle}</p>
+                    <p className="text-[10.5px] text-muted-foreground">{c.awardedForSummary}</p>
+                  </td>
+                  <td className="p-2.5 font-mono">
+                    {formatDateDMY(c.issuedDate)}
+                    <span className="block text-[10px] text-muted-foreground">{c.validUntil ? `Until ${formatDateDMY(c.validUntil)}` : "Lifetime"}</span>
+                  </td>
+                  <td className="p-2.5 text-center"><StatusBadge status={c.status} /></td>
+                  <td className="p-2.5 text-right">
+                    <div className="inline-flex items-center gap-2">
+                      <Button size="sm" variant="secondary" onClick={() => setPrintCertId(c.id)}>
+                        <Eye size={12} /> View / Download
+                      </Button>
+                      <Link href={`/public/verify?token=${encodeURIComponent(c.publicVerifyToken)}`} target="_blank" className="text-primary hover:underline font-bold inline-flex items-center gap-1">
+                        Verify <ExternalLink size={11} />
+                      </Link>
                     </div>
                   </td>
                 </tr>
@@ -1083,6 +1135,10 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
       <QuotationPreviewModal
         id={previewQuotationId}
         onClose={() => setPreviewQuotationId(null)}
+      />
+      <CertificatePrintModal
+        id={printCertId}
+        onClose={() => setPrintCertId(null)}
       />
       <AppPopup
         visible={Boolean(editCommRow)}

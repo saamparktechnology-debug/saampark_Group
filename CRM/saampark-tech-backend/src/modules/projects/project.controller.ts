@@ -1314,7 +1314,21 @@ export const getById = asyncHandler(async (req, res) => {
     const meta = q.proposalMetaJson && typeof q.proposalMetaJson === "object" ? (q.proposalMetaJson as Record<string, unknown>) : null;
     return meta?.projectId === project.id || meta?.sourceProjectId === project.id;
   });
-  return sendSuccess(res, { ...project, invoices, quotations, complimentaryEngagements, expenses, addons });
+  const certificates = await req.tenantDb.clientCertificate.findMany({
+    where: { projectId: project.id },
+    select: {
+      id: true,
+      certificateNo: true,
+      certificateTitle: true,
+      awardedForSummary: true,
+      issuedDate: true,
+      validUntil: true,
+      status: true,
+      publicVerifyToken: true,
+    },
+    orderBy: { issuedDate: "desc" },
+  });
+  return sendSuccess(res, { ...project, invoices, quotations, certificates, complimentaryEngagements, expenses, addons });
 });
 
 export const updateById = asyncHandler(async (req, res) => {
