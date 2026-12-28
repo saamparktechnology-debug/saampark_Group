@@ -183,11 +183,11 @@ export function UsersDirectoryIndex() {
               accessorKey: "fullName",
               header: "Team Member",
               cell: ({ row }) => (
-                <Link href={`/users/${row.original.id}`} className="font-extrabold text-primary hover:underline inline-flex items-center gap-1">
-                  <span>{row.original.fullName}</span>
-                  {row.original.employeeProfile?.kycStatus === "VERIFIED" && <VerifiedTick size={13} />}
-                </Link>
-              ),
+                <Link href={`/users/${row.original.id}`} className="font-extrabold text-primary hover:underline block">
+                  <span className="inline-flex items-center gap-1">
+                    <span>{row.original.fullName}</span>
+                    {row.original.employeeProfile?.kycStatus === "VERIFIED" && <VerifiedTick size={13} />}
+                  </span>
                   <p className="text-[10.5px] font-mono text-muted-foreground font-normal">{row.original.email}</p>
                 </Link>
               ),
