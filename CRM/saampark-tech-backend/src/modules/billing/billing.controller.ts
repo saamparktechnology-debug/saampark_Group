@@ -1351,7 +1351,12 @@ export const createInvoices = asyncHandler(async (req, res) => {
     });
 
     if (effInitPaid > 0) {
-      const advReceiptNo = await nextDocumentNumber(tx, "RCP");
+      const advReceiptNo = await nextDocumentNumber(tx, {
+        docType: "RECEIPT",
+        prefix: "RCP",
+        financialYear: getFinancialYear(invDate),
+        branchId: inv.branchId,
+      });
       await tx.paymentReceipt.create({
         data: {
           receiptNo: advReceiptNo,
