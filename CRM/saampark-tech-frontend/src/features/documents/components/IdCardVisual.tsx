@@ -14,6 +14,7 @@ import {
   Users,
 } from "lucide-react";
 import { resolveUploadUrl } from "@/common/utility/apiClient";
+import { VerifiedTick } from "@/common/components/VerifiedTick";
 
 export interface IdCardCustomField {
   label: string;
@@ -133,12 +134,7 @@ export function IdCardFrontVisual({
             </div>
             <p className="mt-1 text-[9px] font-black text-[#0B1B36] uppercase text-center leading-tight inline-flex items-center justify-center gap-0.5 max-w-full">
               <span className="truncate">{data.fullName}</span>
-              {data.isKycVerified && (
-                <svg viewBox="0 0 24 24" className="w-2.5 h-2.5 shrink-0" aria-label="KYC Verified">
-                  <path fill="#10b981" d="M12 1.5l2.6 1.9 3.2-.3 1.1 3 2.8 1.6-.6 3.1 1.6 2.8-2.3 2.2.4 3.2-3.1.9-1.9 2.6-3.1-.7-2.7 1.8-2.7-1.8-3.1.7-1.9-2.6-3.1-.9.4-3.2L1.3 13.6l1.6-2.8-.6-3.1 2.8-1.6 1.1-3 3.2.3L12 1.5z" />
-                  <path fill="none" stroke="#ffffff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" d="M8.5 12.2l2.3 2.3 4.9-5" />
-                </svg>
-              )}
+              {data.isKycVerified && <VerifiedTick size={11} />}
             </p>
             <span
               className="mt-0.5 px-2.5 py-0.5 rounded-full text-white font-extrabold text-[6.5px] uppercase tracking-wider truncate max-w-full shadow-xs"
@@ -248,12 +244,7 @@ export function IdCardFrontVisual({
       >
         <h3 className="text-[11.5px] font-black text-[#0B1B36] tracking-tight uppercase inline-flex items-center justify-center gap-1 max-w-full">
           <span className="truncate">{data.fullName}</span>
-          {data.isKycVerified && (
-            <svg viewBox="0 0 24 24" className="w-3.5 h-3.5 shrink-0" aria-label="KYC Verified">
-              <path fill="#10b981" d="M12 1.5l2.6 1.9 3.2-.3 1.1 3 2.8 1.6-.6 3.1 1.6 2.8-2.3 2.2.4 3.2-3.1.9-1.9 2.6-3.1-.7-2.7 1.8-2.7-1.8-3.1.7-1.9-2.6-3.1-.9.4-3.2L1.3 13.6l1.6-2.8-.6-3.1 2.8-1.6 1.1-3 3.2.3L12 1.5z" />
-              <path fill="none" stroke="#ffffff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" d="M8.5 12.2l2.3 2.3 4.9-5" />
-            </svg>
-          )}
+          {data.isKycVerified && <VerifiedTick size={14} />}
         </h3>
       </div>
 

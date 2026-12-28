@@ -16,6 +16,7 @@ import { Button } from "@/common/components/ui/button";
 import { Badge } from "@/common/components/ui/badge";
 import { CommandSearchModal } from "./CommandSearchModal";
 import { UserAvatar } from "@/common/components/UserAvatar";
+import { VerifiedTick } from "@/common/components/VerifiedTick";
 
 interface BranchOpt {
   id: string;
@@ -387,8 +388,11 @@ export function Topbar() {
               aria-label="Open profile menu"
             >
               <UserAvatar name={user?.fullName} avatarUrl={user?.avatarUrl} size="md" showName={false} />
-              <div className="hidden xl:block text-left leading-tight max-w-[130px]">
-                <p className="text-xs font-bold text-foreground truncate">{user?.fullName}</p>
+              <div className="hidden xl:block text-left leading-tight max-w-[155px]">
+                <p className="text-xs font-bold text-foreground inline-flex items-center gap-1 max-w-full">
+                  <span className="truncate">{user?.fullName}</span>
+                  {user?.employeeProfile?.kycStatus === "VERIFIED" && <VerifiedTick size={13} />}
+                </p>
                 <p className="text-[10px] text-muted-foreground truncate">{activeRole?.name}</p>
               </div>
               <ChevronDown size={13} className={`hidden sm:block text-muted-foreground transition-transform ${profileOpen ? "rotate-180" : ""}`} />
@@ -397,7 +401,10 @@ export function Topbar() {
             {profileOpen && (
               <div className="absolute right-0 top-full mt-2 w-60 bg-surface border border-border rounded-2xl shadow-2xl z-50 overflow-hidden text-xs">
                 <div className="px-3.5 py-2.5 bg-muted/50 border-b border-border space-y-0.5">
-                  <p className="font-extrabold text-foreground truncate">{user?.fullName}</p>
+                  <p className="font-extrabold text-foreground inline-flex items-center gap-1 max-w-full">
+                    <span className="truncate">{user?.fullName}</span>
+                    {user?.employeeProfile?.kycStatus === "VERIFIED" && <VerifiedTick size={14} />}
+                  </p>
                   <p className="text-[11px] text-muted-foreground truncate">{user?.email}</p>
                   {activeRole?.name && (
                     <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-primary/15 text-primary text-[10px] font-bold">

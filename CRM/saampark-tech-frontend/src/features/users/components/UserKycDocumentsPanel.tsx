@@ -687,7 +687,7 @@ export function UserKycDocumentsPanel({ userId }: { userId: string }) {
             <div className="p-2 rounded-sm bg-muted/40 border border-border"><p className="text-[10px] uppercase font-bold text-muted-foreground">Bank &amp; IFSC</p><p className="font-semibold truncate mt-0.5">{kyc.profile?.bankName || "—"}</p><p className="font-mono text-[10px] text-muted-foreground">{kyc.profile?.bankIfsc || ""}</p></div>
             <div className="p-2 rounded-sm bg-muted/40 border border-border"><p className="text-[10px] uppercase font-bold text-muted-foreground">Account No</p><p className="font-mono font-bold mt-0.5">{kyc.profile?.bankAccountNo || "—"}</p></div>
             <div className="p-2 rounded-sm bg-muted/40 border border-border"><p className="text-[10px] uppercase font-bold text-muted-foreground">UAN / ESIC</p><p className="font-mono text-[11px] mt-0.5">{kyc.profile?.uanNumber || "—"} / {kyc.profile?.esicNumber || "—"}</p></div>
-            <div className="p-2 rounded-sm bg-muted/40 border border-border"><p className="text-[10px] uppercase font-bold text-muted-foreground">Emergency &amp; Nominee</p><p className="font-semibold truncate mt-0.5">{kyc.profile?.emergencyContact || "—"}</p><p className="text-[10px] text-muted-foreground truncate">{kyc.profile?.nomineeName ? `Nom: ${kyc.profile.nomineeName}` : ""}</p></div>
+            <div className="p-2 rounded-sm bg-muted/40 border border-border"><p className="text-[10px] uppercase font-bold text-muted-foreground">Emergency &amp; Guardian</p><p className="font-semibold truncate mt-0.5">{kyc.profile?.emergencyContact || "—"}</p><p className="text-[10px] text-muted-foreground truncate">{kyc.profile?.nomineeName ? `${kyc.profile.nomineeName}${kyc.profile.nomineeRelation ? ` (${kyc.profile.nomineeRelation})` : ""}${kyc.profile.nomineePhone ? ` • ${kyc.profile.nomineePhone}` : ""}` : ""}</p></div>
           </div>
         </CardContent>
       </Card>
@@ -979,7 +979,7 @@ export function UserKycDocumentsPanel({ userId }: { userId: string }) {
             <div><Label>Confirm Account Number</Label><Input value={form.confirmBankAccountNo} onChange={(e) => setForm({ ...form, confirmBankAccountNo: e.target.value })} className="font-mono" /></div>
           </div>
 
-          <SectionHeading title="3. Personal, Emergency Contact, Nominee & BGV History" />
+          <SectionHeading title="3. Personal, Guardian / Nominee, Emergency Contact & BGV History" />
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <div><Label>Date of Birth</Label><Input type="date" value={form.dateOfBirth} onChange={(e) => setForm({ ...form, dateOfBirth: e.target.value })} /></div>
             <div><Label>Blood Group</Label><Input value={form.bloodGroup} onChange={(e) => setForm({ ...form, bloodGroup: e.target.value })} placeholder="O+, A+, B+..." /></div>
@@ -987,8 +987,9 @@ export function UserKycDocumentsPanel({ userId }: { userId: string }) {
             <div><Label>Personal Email</Label><Input type="email" value={form.personalEmail} onChange={(e) => setForm({ ...form, personalEmail: e.target.value })} /></div>
             <div><Label>Emergency Contact Phone</Label><Input value={form.emergencyContact} onChange={(e) => setForm({ ...form, emergencyContact: e.target.value })} /></div>
             <div><Label>Emergency Relation</Label><Input value={form.emergencyRelation} onChange={(e) => setForm({ ...form, emergencyRelation: e.target.value })} placeholder="Father / Spouse / Sibling" /></div>
-            <div><Label>PF / Gratuity Nominee Name</Label><Input value={form.nomineeName} onChange={(e) => setForm({ ...form, nomineeName: e.target.value })} /></div>
-            <div><Label>Nominee Relation &amp; Phone</Label><Input value={form.nomineePhone} onChange={(e) => setForm({ ...form, nomineePhone: e.target.value })} placeholder="Relation / Phone" /></div>
+            <div><Label>Guardian / Nominee Name</Label><Input value={form.nomineeName} onChange={(e) => setForm({ ...form, nomineeName: e.target.value })} placeholder="Father / Mother / Guardian Name" /></div>
+            <div><Label>Guardian Phone Number</Label><Input value={form.nomineePhone} onChange={(e) => setForm({ ...form, nomineePhone: e.target.value })} placeholder="+91 ..." /></div>
+            <div><Label>Guardian Relation</Label><Input value={form.nomineeRelation} onChange={(e) => setForm({ ...form, nomineeRelation: e.target.value })} placeholder="Father / Mother / Spouse" /></div>
             <div><Label>Highest Qualification</Label><Input value={form.highestQualification} onChange={(e) => setForm({ ...form, highestQualification: e.target.value })} placeholder="B.Tech / MBA / BCA..." /></div>
             <div><Label>Previous Employer (BGV)</Label><Input value={form.previousEmployerName} onChange={(e) => setForm({ ...form, previousEmployerName: e.target.value })} /></div>
             <div className="sm:col-span-2"><Label>Previous HR / Manager Reference</Label><Input value={form.previousHrContact} onChange={(e) => setForm({ ...form, previousHrContact: e.target.value })} placeholder="HR email or phone for reference check" /></div>

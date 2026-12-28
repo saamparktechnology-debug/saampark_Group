@@ -30,6 +30,7 @@ export interface TenantUser {
   profileStatus?: string;
   avatarUrl: string | null;
   isSuperAdmin: boolean;
+  employeeProfile?: { kycStatus?: string | null } | null;
   branchAccess?: UserBranchAccessItem[];
 }
 

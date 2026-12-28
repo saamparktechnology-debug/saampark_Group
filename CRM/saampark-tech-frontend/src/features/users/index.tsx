@@ -29,6 +29,7 @@ import { CardGridSkeleton } from "@/common/components/Skeleton";
 import { Badge } from "@/common/components/ui/badge";
 import { Button } from "@/common/components/ui/button";
 import { Input } from "@/common/components/ui/input";
+import { VerifiedTick } from "@/common/components/VerifiedTick";
 
 interface DirectoryUserRow {
   id: string;
@@ -46,6 +47,7 @@ interface DirectoryUserRow {
     employmentType: string;
     workMode: string;
     employmentStatus: string;
+    kycStatus?: string | null;
     branch?: { id: string; branchCode: string; name: string } | null;
     department?: { id: string; name: string; code: string } | null;
     designation?: { id: string; title: string } | null;
@@ -181,8 +183,11 @@ export function UsersDirectoryIndex() {
               accessorKey: "fullName",
               header: "Team Member",
               cell: ({ row }) => (
-                <Link href={`/users/${row.original.id}`} className="font-extrabold text-primary hover:underline block">
-                  {row.original.fullName}
+                <Link href={`/users/${row.original.id}`} className="font-extrabold text-primary hover:underline inline-flex items-center gap-1">
+                  <span>{row.original.fullName}</span>
+                  {row.original.employeeProfile?.kycStatus === "VERIFIED" && <VerifiedTick size={13} />}
+                </Link>
+              ),
                   <p className="text-[10.5px] font-mono text-muted-foreground font-normal">{row.original.email}</p>
                 </Link>
               ),
@@ -262,8 +267,9 @@ export function UsersDirectoryIndex() {
                         </div>
                       )}
                       <div className="min-w-0">
-                        <Link href={`/users/${u.id}`} className="font-extrabold text-sm text-foreground hover:text-primary hover:underline truncate block">
-                          {u.fullName}
+                        <Link href={`/users/${u.id}`} className="font-extrabold text-sm text-foreground hover:text-primary hover:underline inline-flex items-center gap-1 max-w-full">
+                          <span className="truncate">{u.fullName}</span>
+                          {emp?.kycStatus === "VERIFIED" && <VerifiedTick size={14} />}
                         </Link>
                         <div className="flex flex-wrap items-center gap-1 mt-0.5">
                           <Badge tone={u.isSuperAdmin ? "purple" : "blue"}>{u.roleLabel}</Badge>

@@ -34,6 +34,7 @@ import { toast } from "sonner";
 import { apiClient, resolveUploadUrl } from "@/common/utility/apiClient";
 import { amountToIndianWords } from "@/common/utility/amountInWords";
 import { StatusBadge } from "@/common/components/StatusBadge";
+import { VerifiedTick } from "@/common/components/VerifiedTick";
 import { DocumentPreviewSkeleton } from "@/common/components/Skeleton";
 import { Badge } from "@/common/components/ui/badge";
 import { Button } from "@/common/components/ui/button";
@@ -654,7 +655,10 @@ export function PublicVerifyIndex() {
                     <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground inline-flex items-center gap-1">
                       <User size={11} /> Issued To / Holder
                     </p>
-                    <p className="font-extrabold text-sm text-foreground mt-0.5 truncate">{data.holderName}</p>
+                    <p className="font-extrabold text-sm text-foreground mt-0.5 inline-flex items-center gap-1 max-w-full">
+                      <span className="truncate">{data.holderName}</span>
+                      {(data.details as { kycStatus?: string } | undefined)?.kycStatus === "VERIFIED" && <VerifiedTick size={14} />}
+                    </p>
                   </div>
                   <div className="p-3 rounded-sm border border-border bg-muted/30">
                     <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground inline-flex items-center gap-1">

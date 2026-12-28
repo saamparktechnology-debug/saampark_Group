@@ -172,7 +172,7 @@ export function buildIdCardPrintHtml(card: IdCardDetail): string {
   const isDefaultNavy = t.accent.toLowerCase() === "#0f2347" || t.accent.toLowerCase() === "#0b1b36";
   const pillBg = isDefaultNavy ? "#059669" : t.accent;
   const kycTickSvg = card.employee.kycStatus === "VERIFIED"
-    ? `<svg viewBox="0 0 24 24" style="width:2.8mm;height:2.8mm;vertical-align:middle;margin-left:0.8mm;flex-shrink:0;"><path fill="#10b981" d="M12 1.5l2.6 1.9 3.2-.3 1.1 3 2.8 1.6-.6 3.1 1.6 2.8-2.3 2.2.4 3.2-3.1.9-1.9 2.6-3.1-.7-2.7 1.8-2.7-1.8-3.1.7-1.9-2.6-3.1-.9.4-3.2L1.3 13.6l1.6-2.8-.6-3.1 2.8-1.6 1.1-3 3.2.3L12 1.5z"/><path fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M8.5 12.2l2.3 2.3 4.9-5"/></svg>`
+    ? `<svg viewBox="0 0 24 24" style="width:2.8mm;height:2.8mm;vertical-align:middle;margin-left:0.8mm;flex-shrink:0;"><path fill="#10b981" stroke="#10b981" stroke-width="1.5" stroke-linejoin="round" d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"/><path fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" d="m9 12 2 2 4-4"/></svg>`
     : "";
 
   if (t.isHorizontal) {

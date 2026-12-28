@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Building2, Calendar, Camera, Edit3, ExternalLink, FileText, History, Landmark, Mail, Phone, ShieldCheck, Sparkles, Trash2, Upload, UserCircle2 } from "lucide-react";
 import { PRESET_AVATAR_COLORS, PRESET_AVATAR_ICONS, UserAvatar } from "@/common/components/UserAvatar";
+import { VerifiedTick } from "@/common/components/VerifiedTick";
 import { useTenantStore } from "@/store/useTenantStore";
 import { toast } from "sonner";
 import { apiClient, resolveUploadUrl } from "@/common/utility/apiClient";
@@ -26,7 +27,7 @@ interface MyProfileResponse {
     employeeProfile?: {
       id: string; employeeCode: string; employeeCategory: string; employmentType: string; workMode: string; dateOfJoining: string; dateOfBirth?: string | null;
       panNumber?: string | null; aadhaarMasked?: string | null; bankName?: string | null; bankBranchName?: string | null; bankAccountHolderName?: string | null; bankAccountNo?: string | null; bankIfsc?: string | null;
-      bloodGroup?: string | null; personalEmail?: string | null; emergencyContact?: string | null; emergencyRelation?: string | null; currentAddress?: string | null; permanentAddress?: string | null;
+      bloodGroup?: string | null; personalEmail?: string | null; emergencyContact?: string | null; emergencyRelation?: string | null; nomineeName?: string | null; nomineeRelation?: string | null; nomineePhone?: string | null; currentAddress?: string | null; permanentAddress?: string | null;
       kycStatus: string; kycRejectionReason?: string | null;
       branch?: { branchCode: string; name: string } | null;
       documents: Array<{ id: string; docType: string; title: string; docNumberMasked?: string | null; fileUrl: string; verificationStatus: string; createdAt: string }>;
@@ -77,7 +78,7 @@ export function MyProfileIndex() {
   });
   const [editOpen, setEditOpen] = useState(false);
   const [editReason, setEditReason] = useState("");
-  const [editForm, setEditForm] = useState({ fullName: "", phone: "", dateOfBirth: "", bloodGroup: "", personalEmail: "", emergencyContact: "", emergencyRelation: "", currentAddress: "", permanentAddress: "", panNumber: "", aadhaarMasked: "", bankName: "", bankBranchName: "", bankAccountHolderName: "", bankAccountNo: "", bankIfsc: "" });
+  const [editForm, setEditForm] = useState({ fullName: "", phone: "", dateOfBirth: "", bloodGroup: "", personalEmail: "", emergencyContact: "", emergencyRelation: "", nomineeName: "", nomineePhone: "", nomineeRelation: "", currentAddress: "", permanentAddress: "", panNumber: "", aadhaarMasked: "", bankName: "", bankBranchName: "", bankAccountHolderName: "", bankAccountNo: "", bankIfsc: "" });
   const [uploadOpen, setUploadOpen] = useState(false);
   const [docType, setDocType] = useState("PAN");
   const [docTitle, setDocTitle] = useState("PAN Card");
@@ -146,6 +147,7 @@ export function MyProfileIndex() {
     setEditForm({
       fullName: user.fullName || "", phone: user.phone || "", dateOfBirth: dob ? String(dob).slice(0, 10) : "",
       bloodGroup: emp?.bloodGroup || "", personalEmail: emp?.personalEmail || "", emergencyContact: emp?.emergencyContact || "", emergencyRelation: emp?.emergencyRelation || "",
+      nomineeName: emp?.nomineeName || "", nomineePhone: emp?.nomineePhone || "", nomineeRelation: emp?.nomineeRelation || "",
       currentAddress: emp?.currentAddress || "", permanentAddress: emp?.permanentAddress || "",
       panNumber: emp?.panNumber || "", aadhaarMasked: emp?.aadhaarMasked || "",
       bankName: emp?.bankName || "", bankBranchName: emp?.bankBranchName || "", bankAccountHolderName: emp?.bankAccountHolderName || "", bankAccountNo: emp?.bankAccountNo || "", bankIfsc: emp?.bankIfsc || "",
@@ -172,7 +174,10 @@ export function MyProfileIndex() {
             </button>
             <div className="min-w-0 space-y-1">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-lg sm:text-xl font-black tracking-tight">{user.fullName}</h1>
+                <h1 className="text-lg sm:text-xl font-black tracking-tight inline-flex items-center gap-1.5">
+                  <span>{user.fullName}</span>
+                  {emp?.kycStatus === "VERIFIED" && <VerifiedTick size={18} />}
+                </h1>
                 <Badge tone="blue">{activeRole.name}</Badge>
                 {emp?.employeeCode && <Badge tone="amber" className="font-mono">{emp.employeeCode}</Badge>}
                 <StatusBadge status={user.profileStatus || "ACTIVE"} />
@@ -214,6 +219,8 @@ export function MyProfileIndex() {
               <div><p className="text-[10.5px] text-muted-foreground">Joining Date</p><p className="font-mono">{formatDateDMY(emp?.dateOfJoining)}</p></div>
               <div><p className="text-[10.5px] text-muted-foreground">Personal Email</p><p className="font-semibold">{emp?.personalEmail || "—"}</p></div>
               <div><p className="text-[10.5px] text-muted-foreground">Emergency Contact</p><p className="font-semibold">{emp?.emergencyContact ? `${emp.emergencyContact} (${emp.emergencyRelation || "Contact"})` : "—"}</p></div>
+              <div><p className="text-[10.5px] text-muted-foreground">Guardian / Nominee</p><p className="font-semibold">{emp?.nomineeName ? `${emp.nomineeName}${emp.nomineeRelation ? ` (${emp.nomineeRelation})` : ""}` : "—"}</p></div>
+              <div><p className="text-[10.5px] text-muted-foreground">Guardian Phone</p><p className="font-mono font-semibold">{emp?.nomineePhone || "—"}</p></div>
               <div className="col-span-2"><p className="text-[10.5px] text-muted-foreground">Current Address</p><p>{emp?.currentAddress || "—"}</p></div>
               <div className="col-span-2">
                 <p className="text-[10.5px] text-muted-foreground mb-1">Assigned Branch Scope</p>
@@ -314,6 +321,9 @@ export function MyProfileIndex() {
           <div><Label>Blood Group</Label><Input value={editForm.bloodGroup} onChange={(e) => setEditForm((p) => ({ ...p, bloodGroup: e.target.value }))} placeholder="O+ / B+" /></div>
           <div><Label>Personal Email</Label><Input type="email" value={editForm.personalEmail} onChange={(e) => setEditForm((p) => ({ ...p, personalEmail: e.target.value }))} /></div>
           <div><Label>Emergency Contact</Label><Input value={editForm.emergencyContact} onChange={(e) => setEditForm((p) => ({ ...p, emergencyContact: e.target.value }))} /></div>
+          <div><Label>Guardian / Nominee Name</Label><Input value={editForm.nomineeName} onChange={(e) => setEditForm((p) => ({ ...p, nomineeName: e.target.value }))} placeholder="Father / Mother / Guardian Name" /></div>
+          <div><Label>Guardian Phone Number</Label><Input value={editForm.nomineePhone} onChange={(e) => setEditForm((p) => ({ ...p, nomineePhone: e.target.value }))} placeholder="+91 ..." /></div>
+          <div><Label>Guardian Relation</Label><Input value={editForm.nomineeRelation} onChange={(e) => setEditForm((p) => ({ ...p, nomineeRelation: e.target.value }))} placeholder="Father / Mother / Spouse" /></div>
           <div><Label>PAN Number</Label><Input value={editForm.panNumber} onChange={(e) => setEditForm((p) => ({ ...p, panNumber: e.target.value.toUpperCase() }))} className="font-mono" /></div>
           <div><Label>Aadhaar (Masked Last 4)</Label><Input value={editForm.aadhaarMasked} onChange={(e) => setEditForm((p) => ({ ...p, aadhaarMasked: e.target.value }))} placeholder="Masked value" className="font-mono" /></div>
           <div><Label>Bank IFSC</Label><Input value={editForm.bankIfsc} onChange={(e) => setEditForm((p) => ({ ...p, bankIfsc: e.target.value.toUpperCase() }))} className="font-mono" /></div>

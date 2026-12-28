@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { formatDateDMY, formatDateTimeDMY } from "@/common/utility/dateFormat";
 import { UserAvatar } from "@/common/components/UserAvatar";
+import { VerifiedTick } from "@/common/components/VerifiedTick";
 import {
   ArrowLeft,
   Briefcase,
@@ -288,7 +289,10 @@ export function UserProfile360({ userId }: { userId: string }) {
                 <ArrowLeft size={12} /> Back to Team Profiles
               </Link>
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-lg sm:text-xl font-black tracking-tight">{data.user.fullName}</h1>
+                <h1 className="text-lg sm:text-xl font-black tracking-tight inline-flex items-center gap-1.5">
+                  <span>{data.user.fullName}</span>
+                  {emp?.kycStatus === "VERIFIED" && <VerifiedTick size={18} />}
+                </h1>
                 {emp?.designation && <span className="px-2 py-0.5 rounded-sm bg-white/15 text-[11px] font-bold">{emp.designation.title}</span>}
                 {emp?.employeeCode && <span className="px-2 py-0.5 rounded-sm bg-amber-400/20 border border-amber-300/40 text-amber-100 font-mono text-[11px] font-bold">{emp.employeeCode}</span>}
                 {data.user.partnerProfile && <span className="px-2 py-0.5 rounded-sm bg-purple-400/25 text-purple-100 font-mono text-[11px] font-bold">Partner {data.user.partnerProfile.partnerCode}</span>}

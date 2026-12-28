@@ -13,6 +13,7 @@ import { DataTable } from "@/common/components/DataTable";
 import { KpiCard } from "@/common/components/KpiCard";
 import { StatusBadge } from "@/common/components/StatusBadge";
 import { UserAvatar } from "@/common/components/UserAvatar";
+import { VerifiedTick } from "@/common/components/VerifiedTick";
 import { Badge } from "@/common/components/ui/badge";
 import { Button } from "@/common/components/ui/button";
 import { UserKycDocumentsPanel } from "@/features/users/components/UserKycDocumentsPanel";
@@ -70,7 +71,10 @@ export function KycVerificationQueueIndex() {
           const r = row.original;
           return (
             <div className="min-w-[180px]">
-              <UserAvatar name={r.fullName} avatarUrl={r.avatarUrl} size="sm" />
+              <div className="inline-flex items-center gap-1 max-w-full">
+                <UserAvatar name={r.fullName} avatarUrl={r.avatarUrl} size="sm" />
+                {r.kycStatus === "VERIFIED" && <VerifiedTick size={13} />}
+              </div>
               <p className="text-[10.5px] font-mono text-muted-foreground mt-0.5">
                 {r.employeeCode || "No Code"} • {r.designation} • {r.branchName}
               </p>
