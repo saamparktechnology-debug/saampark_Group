@@ -48,6 +48,9 @@ interface IdCardDetail {
     id: string;
     cardOrientation: "VERTICAL" | "HORIZONTAL";
     accentColorHex: string;
+    authorizedSignatory?: string | null;
+    signatureImageUrl?: string | null;
+    emergencyHelpline?: string | null;
     frontThemeJson?: Record<string, unknown> | null;
     backThemeJson?: Record<string, unknown> | null;
   } | null;
@@ -74,13 +77,17 @@ function resolveCardTheme(card: IdCardDetail) {
         ? ft.customLogoUrl
         : card.issuerBrand.logoUrl || "",
     signatureImageUrl:
-      typeof ft.signatureImageUrl === "string" && ft.signatureImageUrl
-        ? ft.signatureImageUrl
-        : card.issuerBrand.signatureImageUrl || "",
+      (typeof card.designTemplate?.signatureImageUrl === "string" && card.designTemplate.signatureImageUrl)
+        ? card.designTemplate.signatureImageUrl
+        : typeof ft.signatureImageUrl === "string" && ft.signatureImageUrl
+          ? ft.signatureImageUrl
+          : card.issuerBrand.signatureImageUrl || "",
     authorizedSignatory:
-      typeof ft.authorizedSignatory === "string" && ft.authorizedSignatory
-        ? ft.authorizedSignatory
-        : card.issuerBrand.authorizedSignatory || "",
+      (typeof card.designTemplate?.authorizedSignatory === "string" && card.designTemplate.authorizedSignatory)
+        ? card.designTemplate.authorizedSignatory
+        : typeof ft.authorizedSignatory === "string" && ft.authorizedSignatory
+          ? ft.authorizedSignatory
+          : card.issuerBrand.authorizedSignatory || "",
     showBloodGroup: typeof ft.showBloodGroup === "boolean" ? ft.showBloodGroup : true,
     showDepartment: typeof ft.showDepartment === "boolean" ? ft.showDepartment : true,
     showValidUntil: typeof ft.showValidUntil === "boolean" ? ft.showValidUntil : true,
@@ -91,9 +98,11 @@ function resolveCardTheme(card: IdCardDetail) {
         ? bt.backAddress
         : card.issuerBrand.addressLine || `${card.employee.branch.name}, ${card.employee.branch.city}`,
     emergencyHelpline:
-      typeof bt.emergencyHelpline === "string" && bt.emergencyHelpline
-        ? bt.emergencyHelpline
-        : card.issuerBrand.supportPhone || card.employee.branch.phone || "+91 78118 64966",
+      (typeof card.designTemplate?.emergencyHelpline === "string" && card.designTemplate.emergencyHelpline)
+        ? card.designTemplate.emergencyHelpline
+        : typeof bt.emergencyHelpline === "string" && bt.emergencyHelpline
+          ? bt.emergencyHelpline
+          : card.issuerBrand.supportPhone || card.employee.branch.phone || "+91 78118 64966",
     frontCustom: customFields.filter((f) => f.side === "FRONT" && (f.label || f.value)),
     backCustom: customFields.filter((f) => f.side === "BACK" && (f.label || f.value)),
   };

@@ -719,16 +719,42 @@ export const issueIdCards = asyncHandler(async (req, res) => {
   }
   const emp = await req.tenantDb.employeeProfile.findUnique({
     where: { id: targetEmpId },
-    include: { user: true, designation: true, department: true },
+    include: { user: true, designation: true, department: true, branch: true },
   });
   if (!emp) throw new AppError(404, "Employee not found");
   if (emp.employmentStatus !== "ACTIVE") throw new AppError(400, "ID card can only be issued to ACTIVE team members");
+
+  // Snapshot issuer branding & signature at the exact moment of ID card issuance
+  // so future company signature/branding updates NEVER alter previously issued ID cards.
+  const billingProfile = await req.tenantDb.billingDesignProfile.findFirst({
+    where: { OR: [{ branchId: emp.branchId }, { branchId: null }] },
+    orderBy: [{ isDefault: "desc" }, { updatedAt: "desc" }],
+    select: {
+      billingEntityName: true,
+      invoiceLogoUrl: true,
+      signatureImageUrl: true,
+      authorizedSignatory: true,
+      supportPhone: true,
+      addressLine: true,
+    },
+  });
+  const rawDesign = (req.body.designConfig ?? {}) as Record<string, any>;
+  const snapshottedDesign: Record<string, any> = {
+    ...rawDesign,
+    headerTitle: rawDesign.headerTitle || billingProfile?.billingEntityName || req.tenantInfo?.legalName || req.tenantInfo?.name || "SAAMPARK",
+    customLogoUrl: rawDesign.customLogoUrl || billingProfile?.invoiceLogoUrl || req.tenantInfo?.logoUrl || null,
+    signatureImageUrl: rawDesign.signatureImageUrl || billingProfile?.signatureImageUrl || null,
+    authorizedSignatory: rawDesign.authorizedSignatory || billingProfile?.authorizedSignatory || "HR & Admin",
+    backAddress: rawDesign.backAddress || billingProfile?.addressLine || emp.branch?.address || null,
+    emergencyHelpline: rawDesign.emergencyHelpline || billingProfile?.supportPhone || emp.branch?.phone || null,
+  };
 
   const fy = getFinancialYear();
   const cardNumber = await nextDocumentNumber(req.tenantDb, { docType: "ID_CARD", prefix: "ID", financialYear: fy, branchId: emp.branchId });
   const prevActive = await req.tenantDb.employeeIdCard.findMany({ where: { employeeId: emp.id, status: IdCardStatus.ACTIVE } });
   const versionNo = prevActive.length > 0 ? Math.max(...prevActive.map((c) => c.versionNo)) + 1 : 1;
-  const templateId = await saveIdCardDesignTemplate(req.tenantDb, emp.branchId, req.body.templateId ?? null, req.body.designConfig, cardNumber);
+  // Always create a new immutable template snapshot per issued ID card (pass null for existingTemplateId)
+  const templateId = await saveIdCardDesignTemplate(req.tenantDb, emp.branchId, null, snapshottedDesign, cardNumber);
 
   const card = await req.tenantDb.$transaction(async (tx) => {
     await tx.employeeIdCard.updateMany({ where: { employeeId: emp.id, status: IdCardStatus.ACTIVE }, data: { status: IdCardStatus.SUPERSEDED } });
