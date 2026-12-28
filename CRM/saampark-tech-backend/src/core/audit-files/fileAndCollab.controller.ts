@@ -215,11 +215,31 @@ export const listRecycleBin = asyncHandler(async (req, res) => {
     ...(req.query.moduleCode ? { moduleCode: String(req.query.moduleCode) } : {}),
     ...(p.search ? { OR: [{ moduleCode: { contains: p.search } }, { displayTitle: { contains: p.search } }] } : {}),
   };
-  const [rows, total] = await Promise.all([
+  const [rows, total, distinctMods] = await Promise.all([
     req.tenantDb.recycleBinEntry.findMany({ where, orderBy: { deletedAt: "desc" }, skip: p.skip, take: p.take }),
     req.tenantDb.recycleBinEntry.count({ where }),
+    req.tenantDb.recycleBinEntry.findMany({
+      where: { restoredAt: null },
+      select: { moduleCode: true },
+      distinct: ["moduleCode"],
+      orderBy: { moduleCode: "asc" },
+    }),
   ]);
-  return sendPaginated(res, rows, total, p);
+  const userIds = Array.from(new Set(rows.map((r) => r.deletedById).filter(Boolean)));
+  const users = userIds.length > 0
+    ? await req.tenantDb.tenantUserRef.findMany({
+        where: { id: { in: userIds } },
+        select: { id: true, fullName: true, email: true, avatarUrl: true },
+      })
+    : [];
+  const userMap = new Map(users.map((u) => [u.id, u]));
+  const enriched = rows.map((r) => ({
+    ...r,
+    deletedBy: userMap.get(r.deletedById) || null,
+  }));
+  return sendPaginated(res, enriched, total, p, {
+    summary: { modules: distinctMods.map((m) => m.moduleCode) },
+  });
 });
 
 export const restoreRecycleBin = asyncHandler(async (req, res) => {

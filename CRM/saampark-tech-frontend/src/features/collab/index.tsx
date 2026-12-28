@@ -17,12 +17,15 @@ import { Button } from "@/common/components/ui/button";
 import { Input } from "@/common/components/ui/input";
 import { Textarea } from "@/common/components/ui/textarea";
 import { Label } from "@/common/components/ui/label";
+import { UserAvatar } from "@/common/components/UserAvatar";
+import { formatDateTimeDMY } from "@/common/utility/dateFormat";
 import { useModulePermission } from "@/store/useTenantStore";
 
 export function CollabIndex() {
   const qc = useQueryClient();
   const binPerm = useModulePermission("RECYCLE_BIN");
   const [tab, setTab] = useState("calendar");
+  const [binModuleFilter, setBinModuleFilter] = useState("");
   const [noteTitle, setNoteTitle] = useState("");
   const [noteBody, setNoteBody] = useState("");
 
@@ -45,7 +48,14 @@ export function CollabIndex() {
   const { data: evRes, isFetching: fetchingEv } = usePaginatedApi<{ id: string; title: string; description: string | null; eventType: string; startAt: string }>(["collab-events"], "/api/collab/events", evTbl.queryParams);
   const { data: msgRes, isFetching: fetchingMsg } = usePaginatedApi<{ id: string; body: string; createdAt: string; sender?: { fullName: string }; receiver?: { fullName: string } }>(["collab-messages"], "/api/collab/messages", msgTbl.queryParams);
   const { data: users = [] } = useQuery({ queryKey: ["rbac-users", "all"], queryFn: async () => (await apiClient.get<Array<{ id: string; fullName: string; email: string }>>("/api/rbac/users", { all: "true" })).data });
-  const { data: binRes, isFetching: fetchingBin } = usePaginatedApi<{ id: string; moduleCode: string; entityType: string; displayTitle: string; deletedAt: string; deletedBy?: { fullName: string } | null }>(["collab-bin"], "/api/collab/recycle-bin", binTbl.queryParams);
+  const { data: binRes, isFetching: fetchingBin } = usePaginatedApi<
+    { id: string; moduleCode: string; entityType: string; displayTitle: string; deletedAt: string; deletedBy?: { id: string; fullName: string; email?: string | null; avatarUrl?: string | null } | null },
+    { modules?: string[] }
+  >(
+    ["collab-bin", binModuleFilter],
+    "/api/collab/recycle-bin",
+    { ...binTbl.queryParams, ...(binModuleFilter ? { moduleCode: binModuleFilter } : {}) }
+  );
   const { data: logRes, isFetching: fetchingLog } = usePaginatedApi<{ id: string; moduleCode: string; action: string; description: string; createdAt: string; user?: { fullName: string } | null }>(["collab-logs"], "/api/collab/activity-logs", logTbl.queryParams);
   const { data: noteRes, isFetching: fetchingNote } = usePaginatedApi<{ id: string; title: string; content: string; isPinned: boolean }>(["collab-notes"], "/api/collab/notes", noteTbl.queryParams);
   const { data: fileRes, isFetching: fetchingFile } = usePaginatedApi<{ id: string; fileName: string; fileUrl: string; entityType: string; createdAt?: string; uploadedAt?: string }>(["collab-files"], "/api/collab/files", fileTbl.queryParams);
@@ -175,25 +185,77 @@ export function CollabIndex() {
       )}
 
       {tab === "recycle" && (
-        <div className="card-3d overflow-x-auto">
-          <table className="w-full text-xs">
-            <thead className="bg-muted border-b border-border"><tr><th className="p-2.5 text-left">Module</th><th className="p-2.5 text-left">Record</th><th className="p-2.5 text-left">Deleted At</th><th className="p-2.5 text-right">Actions</th></tr></thead>
-            <tbody className="divide-y divide-border/70">
-              {bin.length === 0 ? <tr><td colSpan={4} className="p-6 text-center text-muted-foreground">Recycle bin is empty.</td></tr> : bin.map((b) => (
-                <tr key={b.id}>
-                  <td className="p-2.5"><Badge tone="amber">{b.moduleCode}</Badge></td>
-                  <td className="p-2.5 font-bold">{b.displayTitle}</td>
-                  <td className="p-2.5 text-muted-foreground">{b.deletedBy?.fullName ? `${b.deletedBy.fullName} • ` : ""}{new Date(b.deletedAt).toLocaleString()}</td>
-                  <td className="p-2.5 text-right">
-                    <div className="inline-flex gap-1.5">
-                      {binPerm.canEdit && <Button size="sm" variant="success" onClick={() => restoreMut.mutate(b.id)}><RotateCcw size={12} /> Restore</Button>}
-                      {binPerm.canDelete && <Button size="sm" variant="danger" onClick={() => purgeMut.mutate(b.id)}><Trash2 size={12} /> Purge</Button>}
-                    </div>
-                  </td>
-                </tr>
+        <div className="space-y-3">
+          <div className="card-3d p-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => { setBinModuleFilter(""); binTbl.setPage(1); }}
+                className={`px-3 py-1 rounded-full text-xs font-bold border cursor-pointer ${
+                  !binModuleFilter ? "bg-primary text-white border-primary" : "bg-surface text-muted-foreground border-border hover:text-foreground"
+                }`}
+              >
+                All Modules
+              </button>
+              {(binRes?.meta.summary?.modules ?? []).map((mod) => (
+                <button
+                  key={mod}
+                  type="button"
+                  onClick={() => { setBinModuleFilter(mod); binTbl.setPage(1); }}
+                  className={`px-3 py-1 rounded-full text-xs font-bold border cursor-pointer ${
+                    binModuleFilter === mod ? "bg-primary text-white border-primary" : "bg-surface text-muted-foreground border-border hover:text-foreground"
+                  }`}
+                >
+                  {mod.replaceAll("_", " ")}
+                </button>
               ))}
-            </tbody>
-          </table>
+            </div>
+            <Input
+              value={binTbl.searchInput}
+              onChange={(e) => binTbl.setSearchInput(e.target.value)}
+              placeholder="Search deleted item..."
+              className="w-56 h-8"
+            />
+          </div>
+
+          <div className="card-3d overflow-x-auto">
+            <table className="w-full text-xs">
+              <thead className="bg-muted border-b border-border">
+                <tr>
+                  <th className="p-2.5 text-left">Module</th>
+                  <th className="p-2.5 text-left">Record</th>
+                  <th className="p-2.5 text-left">Deleted By</th>
+                  <th className="p-2.5 text-left">Deleted At</th>
+                  <th className="p-2.5 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border/70">
+                {bin.length === 0 ? <tr><td colSpan={5} className="p-6 text-center text-muted-foreground">Recycle bin is empty.</td></tr> : bin.map((b) => (
+                  <tr key={b.id}>
+                    <td className="p-2.5"><Badge tone="amber">{b.moduleCode}</Badge></td>
+                    <td className="p-2.5 font-bold">{b.displayTitle}</td>
+                    <td className="p-2.5">
+                      {b.deletedBy ? (
+                        <div className="flex items-center gap-2">
+                          <UserAvatar name={b.deletedBy.fullName} avatarUrl={b.deletedBy.avatarUrl} size="xs" />
+                          {b.deletedBy.email && <span className="text-[10.5px] text-muted-foreground hidden sm:inline">({b.deletedBy.email})</span>}
+                        </div>
+                      ) : (
+                        <span className="text-muted-foreground">System</span>
+                      )}
+                    </td>
+                    <td className="p-2.5 font-mono text-muted-foreground">{formatDateTimeDMY(b.deletedAt)}</td>
+                    <td className="p-2.5 text-right">
+                      <div className="inline-flex gap-1.5">
+                        {binPerm.canEdit && <Button size="sm" variant="success" onClick={() => restoreMut.mutate(b.id)}><RotateCcw size={12} /> Restore</Button>}
+                        {binPerm.canDelete && <Button size="sm" variant="danger" onClick={() => purgeMut.mutate(b.id)}><Trash2 size={12} /> Purge</Button>}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
       {tab === "recycle" && (
