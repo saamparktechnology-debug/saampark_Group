@@ -710,12 +710,12 @@ export const createTasks = asyncHandler(async (req, res) => {
     const msg = `Hello ${task.assignedTo.fullName},\n\nYou have been assigned a new task:\n• Task: ${task.title}\n• Scope: ${scopeLabel}\n• Priority: ${task.priority}\n• Due Date: ${dueStr}\n\nPlease check your CRM Tasks panel.`;
     void dispatchMultiChannelMessage(req.tenantDb, {
       branchId,
-      purpose: EmailPurpose.GENERAL,
+      purpose: EmailPurpose.DEFAULT,
       toEmail: task.assignedTo.email,
       toPhone: task.assignedTo.phone,
       recipientName: task.assignedTo.fullName,
       subject: `New Task Assigned: ${task.title}`,
-      bodyText: msg,
+      textBody: msg,
       htmlBody: `<p>Hello <b>${task.assignedTo.fullName}</b>,</p><p>You have been assigned a new task:</p><ul><li><b>Task:</b> ${task.title}</li><li><b>Scope:</b> ${scopeLabel}</li><li><b>Priority:</b> ${task.priority}</li><li><b>Due Date:</b> ${dueStr}</li></ul><p>Please check your CRM Tasks panel.</p>`,
     }).catch(() => null);
   }
@@ -762,12 +762,12 @@ export const updateTasks = asyncHandler(async (req, res) => {
     const msg = `Hello ${updated.assignedTo.fullName},\n\nYou have been assigned a task:\n• Task: ${updated.title}\n• Scope: ${scopeLabel}\n• Priority: ${updated.priority}\n• Due Date: ${dueStr}\n\nPlease check your CRM Tasks panel.`;
     void dispatchMultiChannelMessage(req.tenantDb, {
       branchId: updated.branchId,
-      purpose: EmailPurpose.GENERAL,
+      purpose: EmailPurpose.DEFAULT,
       toEmail: updated.assignedTo.email,
       toPhone: updated.assignedTo.phone,
       recipientName: updated.assignedTo.fullName,
       subject: `Task Assigned: ${updated.title}`,
-      bodyText: msg,
+      textBody: msg,
       htmlBody: `<p>Hello <b>${updated.assignedTo.fullName}</b>,</p><p>You have been assigned a task:</p><ul><li><b>Task:</b> ${updated.title}</li><li><b>Scope:</b> ${scopeLabel}</li><li><b>Priority:</b> ${updated.priority}</li><li><b>Due Date:</b> ${dueStr}</li></ul><p>Please check your CRM Tasks panel.</p>`,
     }).catch(() => null);
   }
