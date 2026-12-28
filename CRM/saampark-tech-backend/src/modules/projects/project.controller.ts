@@ -260,12 +260,28 @@ export const createCommissions = asyncHandler(async (req, res) => {
     }
   }
 
+  const projInvoices = await req.tenantDb.invoice.findMany({
+    where: {
+      deletedAt: null,
+      status: { not: "CANCELLED" },
+      OR: [
+        { projectId: project.id },
+        ...(project.engagementId ? [{ engagementId: project.engagementId }] : []),
+      ],
+    },
+    select: { subtotal: true, discountAmount: true },
+  });
+  const principalBasis = round2(
+    projInvoices.reduce((s, i) => s + Math.max(0, Number(i.subtotal) - Number(i.discountAmount || 0)), 0)
+  );
+  const effectiveBasis = principalBasis > 0 ? principalBasis : Number(req.body.grandTotalBasisAmount);
+
   const saved = await req.tenantDb.$transaction(async (tx) => {
     const out = [];
     for (const a of req.body.allocations) {
       const projected =
         a.payoutType === PayoutType.PERCENTAGE
-          ? round2((req.body.grandTotalBasisAmount * a.rateValue) / 100)
+          ? round2((effectiveBasis * a.rateValue) / 100)
           : round2(a.rateValue);
 
       const alloc = await tx.projectCommissionAllocation.create({
@@ -287,7 +303,7 @@ export const createCommissions = asyncHandler(async (req, res) => {
           projectId: project.id,
           projectAllocationId: alloc.id,
           roleLabel: a.roleLabel,
-          grandTotalBasisAmount: req.body.grandTotalBasisAmount,
+          grandTotalBasisAmount: effectiveBasis,
           rateApplied: a.rateValue,
           earnedAmount: projected,
           status: EarningStatus.PENDING_COMPLETION,
@@ -317,7 +333,25 @@ export const updateCommissionEarning = asyncHandler(async (req, res) => {
     ? await req.tenantDb.projectCommissionAllocation.findUnique({ where: { id: existing.projectAllocationId }, select: { payoutType: true } })
     : null;
   const nextPayoutType: PayoutType = req.body.payoutType ?? alloc?.payoutType ?? PayoutType.PERCENTAGE;
-  const nextBasis = req.body.grandTotalBasisAmount !== undefined ? Number(req.body.grandTotalBasisAmount) : Number(existing.grandTotalBasisAmount);
+  let nextBasis = req.body.grandTotalBasisAmount !== undefined ? Number(req.body.grandTotalBasisAmount) : Number(existing.grandTotalBasisAmount);
+  if (nextPayoutType === PayoutType.PERCENTAGE && existing.projectId) {
+    const proj = await req.tenantDb.project.findUnique({ where: { id: existing.projectId }, select: { engagementId: true } });
+    const projInvoices = await req.tenantDb.invoice.findMany({
+      where: {
+        deletedAt: null,
+        status: { not: "CANCELLED" },
+        OR: [
+          { projectId: existing.projectId },
+          ...(proj?.engagementId ? [{ engagementId: proj.engagementId }] : []),
+        ],
+      },
+      select: { subtotal: true, discountAmount: true },
+    });
+    const principalBasis = round2(
+      projInvoices.reduce((s, i) => s + Math.max(0, Number(i.subtotal) - Number(i.discountAmount || 0)), 0)
+    );
+    if (principalBasis > 0) nextBasis = principalBasis;
+  }
   const nextRate = req.body.rateApplied !== undefined ? Number(req.body.rateApplied) : Number(existing.rateApplied);
   const nextEarned = nextPayoutType === PayoutType.PERCENTAGE ? round2((nextBasis * nextRate) / 100) : round2(nextRate);
 

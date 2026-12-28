@@ -170,6 +170,9 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
   const tickets = project.tickets ?? [];
 
   const totalInvoiced = invoices.reduce((s, i) => s + Number(i.grandTotal), 0);
+  const totalPrincipalInvoiced = invoices
+    .filter((i) => i.status !== "CANCELLED")
+    .reduce((s, i) => s + Math.max(0, Number((i as { subtotal?: number | string }).subtotal ?? i.grandTotal) - Number((i as { discountAmount?: number | string }).discountAmount ?? 0)), 0);
   const totalDue = invoices.reduce((s, i) => s + Number(i.balanceDue), 0);
   const canMarkCompleted = project.status !== "COMPLETED" && (milestones.length === 0 || pendingMilestones === 0);
 
@@ -279,7 +282,7 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
 
   const handleSaveCommission = async () => {
     const rateVal = Number(commRate);
-    const basisVal = Number(commBasis || totalInvoiced || (commPayoutType === "FIXED_AMOUNT" ? rateVal : 0));
+    const basisVal = Number(totalPrincipalInvoiced || commBasis || totalInvoiced || (commPayoutType === "FIXED_AMOUNT" ? rateVal : 0));
     if (!commUserId || basisVal <= 0 || rateVal <= 0) {
       return toast.error("Select earner and enter valid basis & rate/amount");
     }
@@ -734,7 +737,7 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
                   <p className="text-[11px] text-muted-foreground">Automatically releases to ELIGIBLE only when Project is COMPLETED and client invoices have ₹0 due.</p>
                 </div>
                 {projPerm.canEdit && (
-                  <Button size="sm" variant="secondary" onClick={() => { setCommBasis(String(totalInvoiced || "")); setShowCommForm((v) => !v); }}>
+                  <Button size="sm" variant="secondary" onClick={() => { setCommBasis(String(totalPrincipalInvoiced || totalInvoiced || "")); setShowCommForm((v) => !v); }}>
                     <DollarSign size={12} /> {showCommForm ? "Hide" : "Add Split"}
                   </Button>
                 )}
