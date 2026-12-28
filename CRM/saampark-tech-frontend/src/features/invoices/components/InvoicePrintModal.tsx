@@ -1,10 +1,10 @@
 "use client";
 
-import { ExternalLink, Printer } from "lucide-react";
+import { Download, ExternalLink, Printer } from "lucide-react";
 import { AppPopup } from "@/common/components/AppPopup";
 import { DocumentPreviewSkeleton } from "@/common/components/Skeleton";
 import { Button } from "@/common/components/ui/button";
-import { printHtmlDocument } from "@/common/utility/printHtml";
+import { downloadHtmlDocument, printHtmlDocument } from "@/common/utility/printHtml";
 import { useInvoiceById } from "../hooks/useInvoices";
 import { buildInvoicePrintHtml, InvoiceDocumentView } from "./InvoiceDocumentView";
 
@@ -33,6 +33,9 @@ export function InvoicePrintModal({ id, onClose }: { id: string | null; onClose:
               onClick={() => window.open(`/public/verify?token=${encodeURIComponent(inv.publicVerifyToken)}`, "_blank", "noopener,noreferrer")}
             >
               <ExternalLink size={13} /> Open Public Verify
+            </Button>
+            <Button variant="secondary" size="sm" onClick={() => downloadHtmlDocument(buildInvoicePrintHtml(inv), `Invoice-${inv.invoiceNo}`)}>
+              <Download size={13} /> Download
             </Button>
             <Button size="sm" onClick={handlePrint}>
               <Printer size={13} /> Print A4 / Save PDF

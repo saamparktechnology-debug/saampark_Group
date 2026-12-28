@@ -1,9 +1,9 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { ExternalLink, Printer } from "lucide-react";
+import { Download, ExternalLink, Printer } from "lucide-react";
 import { apiClient, resolveUploadUrl } from "@/common/utility/apiClient";
-import { escapeHtml, printHtmlDocument } from "@/common/utility/printHtml";
+import { downloadHtmlDocument, escapeHtml, printHtmlDocument } from "@/common/utility/printHtml";
 import { AppPopup } from "@/common/components/AppPopup";
 import { DocumentPreviewSkeleton } from "@/common/components/Skeleton";
 import { Badge } from "@/common/components/ui/badge";
@@ -155,6 +155,9 @@ export function LetterPrintModal({ id, onClose }: { id: string | null; onClose: 
           <>
             <Button variant="secondary" size="sm" onClick={() => window.open(`/public/verify?token=${encodeURIComponent(ltr.publicVerifyToken)}`, "_blank", "noopener,noreferrer")}>
               <ExternalLink size={13} /> Open Public Verify
+            </Button>
+            <Button variant="secondary" size="sm" onClick={() => downloadHtmlDocument(buildLetterPrintHtml(ltr), `Letter-${ltr.letterNo}`)}>
+              <Download size={13} /> Download
             </Button>
             <Button size="sm" onClick={() => printHtmlDocument(buildLetterPrintHtml(ltr), `Letter-${ltr.letterNo}`)}>
               <Printer size={13} /> Print A4 Letterhead PDF

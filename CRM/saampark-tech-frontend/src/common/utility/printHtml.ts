@@ -78,6 +78,20 @@ export function printHtmlDocument(html: string, title = "Document"): void {
   }, 2000);
 }
 
+export function downloadHtmlDocument(html: string, filename = "Document"): void {
+  if (typeof window === "undefined") return;
+  const safeName = filename.replace(/[^a-zA-Z0-9._-]/g, "_") + ".html";
+  const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = safeName;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 export function escapeHtml(str?: string | null): string {
   if (!str) return "";
   return String(str)

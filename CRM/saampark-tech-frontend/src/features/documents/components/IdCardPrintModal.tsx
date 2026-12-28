@@ -1,9 +1,9 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { ExternalLink, Pencil, Printer } from "lucide-react";
+import { Download, ExternalLink, Pencil, Printer } from "lucide-react";
 import { apiClient, resolveUploadUrl } from "@/common/utility/apiClient";
-import { escapeHtml, printHtmlDocument } from "@/common/utility/printHtml";
+import { downloadHtmlDocument, escapeHtml, printHtmlDocument } from "@/common/utility/printHtml";
 import { AppPopup } from "@/common/components/AppPopup";
 import { DocumentPreviewSkeleton } from "@/common/components/Skeleton";
 import { Button } from "@/common/components/ui/button";
@@ -417,6 +417,9 @@ export function IdCardPrintModal({
               }
             >
               <ExternalLink size={13} /> Open Public Verify
+            </Button>
+            <Button variant="secondary" size="sm" onClick={() => downloadHtmlDocument(buildIdCardPrintHtml(card), `IDCard-${card.cardNumber}`)}>
+              <Download size={13} /> Download
             </Button>
             <Button size="sm" onClick={() => printHtmlDocument(buildIdCardPrintHtml(card), `IDCard-${card.cardNumber}`)}>
               <Printer size={13} /> Print Front &amp; Back PDF

@@ -17,6 +17,7 @@ import {
   ExternalLink,
   FileText,
   FolderKanban,
+  Download,
   Handshake,
   Landmark,
   Printer,
@@ -35,7 +36,7 @@ import { Badge } from "@/common/components/ui/badge";
 import { Button } from "@/common/components/ui/button";
 import { useConfirm } from "@/common/hooks/useConfirm";
 import { amountToIndianWords } from "@/common/utility/amountInWords";
-import { printHtmlDocument } from "@/common/utility/printHtml";
+import { downloadHtmlDocument, printHtmlDocument } from "@/common/utility/printHtml";
 import { AppPopup } from "@/common/components/AppPopup";
 import { Input } from "@/common/components/ui/input";
 import { Textarea } from "@/common/components/ui/textarea";
@@ -220,6 +221,9 @@ export function InvoiceDetailPage({ invoiceId }: { invoiceId: string }) {
                 <Button size="sm" variant="secondary"><Repeat size={13} /> Open Digital Marketing Hub</Button>
               </Link>
             )}
+            <Button size="sm" variant="secondary" onClick={() => downloadHtmlDocument(buildInvoicePrintHtml(inv), `Invoice-${inv.invoiceNo}`)}>
+              <Download size={13} /> Download
+            </Button>
             <Button size="sm" variant="secondary" onClick={handlePrint}>
               <Printer size={13} /> Print A4 PDF
             </Button>

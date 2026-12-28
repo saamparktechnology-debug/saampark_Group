@@ -1,10 +1,10 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Award, CheckCircle2, Copy, ExternalLink, Printer, ShieldCheck } from "lucide-react";
+import { Award, CheckCircle2, Copy, Download, ExternalLink, Printer, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { apiClient, resolveUploadUrl } from "@/common/utility/apiClient";
-import { escapeHtml, printHtmlDocument } from "@/common/utility/printHtml";
+import { downloadHtmlDocument, escapeHtml, printHtmlDocument } from "@/common/utility/printHtml";
 import { AppPopup } from "@/common/components/AppPopup";
 import { DocumentPreviewSkeleton } from "@/common/components/Skeleton";
 import { StatusBadge } from "@/common/components/StatusBadge";
@@ -443,6 +443,13 @@ export function CertificatePrintModal({ id, onClose }: { id: string | null; onCl
               }}
             >
               <Copy size={13} /> Copy Website Badge
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => downloadHtmlDocument(buildCertificatePrintHtml(cert, issuedFormatted, validFormatted), `Certificate-${cert.certificateNo}`)}
+            >
+              <Download size={13} /> Download
             </Button>
             <Button size="sm" onClick={handlePrint}>
               <Printer size={13} /> Print A4 Landscape / Save PDF

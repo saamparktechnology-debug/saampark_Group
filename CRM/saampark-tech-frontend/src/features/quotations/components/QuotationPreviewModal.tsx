@@ -1,13 +1,13 @@
 "use client";
 
 import { useMemo } from "react";
-import { Copy, Edit3, ExternalLink, Printer, Send } from "lucide-react";
+import { Copy, Download, Edit3, ExternalLink, Printer, Send } from "lucide-react";
 import { toast } from "sonner";
 import { resolveUploadUrl } from "@/common/utility/apiClient";
 import { AppPopup } from "@/common/components/AppPopup";
 import { DocumentPreviewSkeleton } from "@/common/components/Skeleton";
 import { Button } from "@/common/components/ui/button";
-import { printHtmlDocument } from "@/common/utility/printHtml";
+import { downloadHtmlDocument, printHtmlDocument } from "@/common/utility/printHtml";
 import { resolveBillingThemeConfig, type BillingProfileFull, type BillingModeThemeConfig } from "@/features/invoices/constants/billingThemeDefaults";
 import type { InvoiceRecord } from "@/features/invoices/schemas/invoice.schema";
 import { useQuotationById, useSendQuotationEmail } from "../hooks/useQuotations";
@@ -713,6 +713,7 @@ export function QuotationPreviewModal({
             <Button variant="secondary" size="sm" onClick={copyActionLink}><Copy size={13} /> Copy Client Link</Button>
             <Button variant="secondary" size="sm" onClick={() => window.open(`/proposals/${encodeURIComponent(q.publicActionToken)}`, "_blank", "noopener,noreferrer")}><ExternalLink size={13} /> Open Client Page</Button>
             <Button variant="secondary" size="sm" onClick={handleSend} isLoading={sendMut.isPending}><Send size={13} /> Email Proposal</Button>
+            <Button variant="secondary" size="sm" onClick={() => downloadHtmlDocument(adapted.html, `${q.docType}-${q.quotationNo}`)}><Download size={13} /> Download</Button>
             <Button size="sm" onClick={() => printHtmlDocument(adapted.html, `${q.docType}-${q.quotationNo}`)}><Printer size={13} /> Print A4 / Save PDF</Button>
           </>
         ) : undefined
