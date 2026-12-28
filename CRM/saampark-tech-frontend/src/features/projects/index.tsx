@@ -101,8 +101,9 @@ export function ProjectsIndex() {
   const [unassignReason, setUnassignReason] = useState("");
 
   const [commProjId, setCommProjId] = useState<string | null>(null);
-  const [commBasisAmt, setCommBasisAmt] = useState(50000);
+  const [commPayoutType, setCommPayoutType] = useState<"PERCENTAGE" | "FIXED_AMOUNT">("PERCENTAGE");
   const [commUserId, setCommUserId] = useState("");
+  const [commRoleLabel, setCommRoleLabel] = useState("Lead Developer");
   const [commRate, setCommRate] = useState(15);
 
   const [taskOpen, setTaskOpen] = useState(false);
@@ -111,6 +112,11 @@ export function ProjectsIndex() {
   const [tUserId, setTUserId] = useState("");
 
   const userOptions = toStaffDropdownOptions(users);
+  const commProj = projects.find((p) => p.id === commProjId);
+  const commAssignedUserIds = new Set(
+    (commProj?.assignments ?? []).filter((a) => a.isActive && a.user?.id).map((a) => a.user!.id)
+  );
+  const commEarnerOptions = userOptions.filter((u) => commAssignedUserIds.has(u.value));
 
   const activeCount = projects.filter((p) => p.status !== "COMPLETED" && p.status !== "CANCELLED").length;
   const completedCount = projects.filter((p) => p.status === "COMPLETED").length;
@@ -388,12 +394,30 @@ export function ProjectsIndex() {
         <div><Label required>Reason (min 5 characters)</Label><Input value={unassignReason} onChange={(e) => setUnassignReason(e.target.value)} placeholder="Reassigned to another enterprise project" /></div>
       </AppPopup>
 
-      <AppPopup visible={Boolean(commProjId)} onClose={() => setCommProjId(null)} title="Configure Project Commission (Grand Total Basis)" size="md" footer={<><Button onClick={async () => { if (!commProjId) return; try { await commMut.mutateAsync({ projectId: commProjId, body: { grandTotalBasisAmount: commBasisAmt, allocations: [{ userId: commUserId, roleLabel: "Lead Developer", commissionBasis: "GRAND_TOTAL", payoutType: "PERCENTAGE", rateValue: commRate }] } }); toast.success("Commission split configured"); setCommProjId(null); } catch (e) { toast.error(e instanceof Error ? e.message : "Failed"); } }}>Save Commission</Button><Button variant="secondary" onClick={() => setCommProjId(null)}>Cancel</Button></>}>
+      <AppPopup visible={Boolean(commProjId)} onClose={() => setCommProjId(null)} title="Configure Project Commission (Excl. GST)" size="md" footer={<><Button onClick={async () => { if (!commProjId || !commUserId) return toast.error("Select an assigned member"); try { await commMut.mutateAsync({ projectId: commProjId, body: { grandTotalBasisAmount: Math.max(1, commRate), allocations: [{ userId: commUserId, roleLabel: commRoleLabel || "Lead Developer", commissionBasis: "GRAND_TOTAL", payoutType: commPayoutType, rateValue: commRate }] } }); toast.success("Commission split configured"); setCommProjId(null); } catch (e) { toast.error(e instanceof Error ? e.message : "Failed"); } }}>Save Commission</Button><Button variant="secondary" onClick={() => setCommProjId(null)}>Cancel</Button></>}>
         <div className="space-y-3">
-          <div><Label required>Earner</Label><SearchableSelect options={userOptions} value={commUserId} onChange={setCommUserId} placeholder="Search staff..." /></div>
-          <div className="grid grid-cols-2 gap-3">
-            <div><Label required>Grand Total Basis (₹)</Label><Input type="number" value={commBasisAmt} onChange={(e) => setCommBasisAmt(Number(e.target.value))} /></div>
-            <div><Label required>Commission Rate (%)</Label><Input type="number" step="0.5" value={commRate} onChange={(e) => setCommRate(Number(e.target.value))} /></div>
+          <div>
+            <Label required>Earner (Assigned Members Only)</Label>
+            <SearchableSelect options={commEarnerOptions} value={commUserId} onChange={setCommUserId} placeholder={commEarnerOptions.length ? "Select assigned member..." : "No members assigned to this project yet"} />
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div><Label required>Role</Label><Input value={commRoleLabel} onChange={(e) => setCommRoleLabel(e.target.value)} /></div>
+            <div>
+              <Label required>Payout Type</Label>
+              <select
+                value={commPayoutType}
+                onChange={(e) => {
+                  const next = e.target.value as "PERCENTAGE" | "FIXED_AMOUNT";
+                  setCommPayoutType(next);
+                  setCommRate(next === "PERCENTAGE" ? 15 : 5000);
+                }}
+                className="inputField"
+              >
+                <option value="PERCENTAGE">Percentage (%)</option>
+                <option value="FIXED_AMOUNT">Flat Amount (₹)</option>
+              </select>
+            </div>
+            <div><Label required>{commPayoutType === "PERCENTAGE" ? "Rate (%)" : "Flat Amount (₹)"}</Label><Input type="number" step={commPayoutType === "PERCENTAGE" ? "0.5" : "100"} value={commRate} onChange={(e) => setCommRate(Number(e.target.value))} /></div>
           </div>
         </div>
       </AppPopup>
