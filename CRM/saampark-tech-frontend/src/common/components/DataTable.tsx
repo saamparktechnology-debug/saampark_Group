@@ -283,40 +283,32 @@ export function DataTable<TData, TValue>({
                 <div className="relative inline-flex items-center">
                   <Calendar size={11} className="absolute left-2 text-indigo-500 pointer-events-none" />
                   <input
-                    type="month"
-                    value={monthFilter}
+                    type="date"
+                    value={dateFrom}
                     onChange={(e) => {
-                      if (isServer) {
-                        serverPagination!.onMonthChange(e.target.value);
-                      } else {
-                        setLocalMonthFilter(e.target.value);
-                        if (e.target.value) { setLocalDateFrom(""); setLocalDateTo(""); }
-                      }
+                      if (isServer) serverPagination!.onDateFromChange(e.target.value);
+                      else { setLocalDateFrom(e.target.value); if (e.target.value) setLocalMonthFilter(""); }
                     }}
-                    title="Filter by Month"
-                    className={`inputField w-[132px] h-8 pl-6 pr-1.5 text-[11px] font-semibold ${monthFilter ? "border-primary text-primary" : ""}`}
+                    title="From Date"
+                    aria-label="From Date"
+                    className={`inputField w-[132px] h-8 pl-6 pr-1.5 text-[11px] font-semibold ${dateFrom ? "border-primary text-primary" : ""}`}
                   />
                 </div>
-                <input
-                  type="date"
-                  value={dateFrom}
-                  onChange={(e) => {
-                    if (isServer) serverPagination!.onDateFromChange(e.target.value);
-                    else { setLocalDateFrom(e.target.value); if (e.target.value) setLocalMonthFilter(""); }
-                  }}
-                  title="From Date"
-                  className={`inputField w-[124px] h-8 px-2 text-[11px] font-semibold hidden xl:block ${dateFrom ? "border-primary text-primary" : ""}`}
-                />
-                <input
-                  type="date"
-                  value={dateTo}
-                  onChange={(e) => {
-                    if (isServer) serverPagination!.onDateToChange(e.target.value);
-                    else { setLocalDateTo(e.target.value); if (e.target.value) setLocalMonthFilter(""); }
-                  }}
-                  title="To Date"
-                  className={`inputField w-[124px] h-8 px-2 text-[11px] font-semibold hidden xl:block ${dateTo ? "border-primary text-primary" : ""}`}
-                />
+                <span className="text-[11px] font-bold text-muted-foreground">to</span>
+                <div className="relative inline-flex items-center">
+                  <Calendar size={11} className="absolute left-2 text-indigo-500 pointer-events-none" />
+                  <input
+                    type="date"
+                    value={dateTo}
+                    onChange={(e) => {
+                      if (isServer) serverPagination!.onDateToChange(e.target.value);
+                      else { setLocalDateTo(e.target.value); if (e.target.value) setLocalMonthFilter(""); }
+                    }}
+                    title="To Date"
+                    aria-label="To Date"
+                    className={`inputField w-[132px] h-8 pl-6 pr-1.5 text-[11px] font-semibold ${dateTo ? "border-primary text-primary" : ""}`}
+                  />
+                </div>
               </div>
             )}
 
