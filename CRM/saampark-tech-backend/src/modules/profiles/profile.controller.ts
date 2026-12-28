@@ -471,7 +471,7 @@ export const deleteUsersKycDocuments = asyncHandler(async (req, res) => {
     moduleCode: "PROFILES",
     entityType: "EmployeeDocument",
     entityId: doc.id,
-    displayTitle: `${doc.docType} — ${doc.fileName}`,
+    displayTitle: `${doc.docType} — ${doc.title}`,
     deletedById: req.user!.sub,
     snapshotJson: JSON.parse(JSON.stringify({ ...doc, employee: undefined })),
     deleteFn: (tx) => tx.employeeDocument.delete({ where: { id: doc.id } }),

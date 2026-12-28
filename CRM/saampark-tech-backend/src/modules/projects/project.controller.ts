@@ -243,6 +243,23 @@ export const createCommissions = asyncHandler(async (req, res) => {
   const project = await req.tenantDb.project.findUnique({ where: { id: req.params.id } });
   if (!project) throw new AppError(404, "Project not found");
 
+  for (const a of req.body.allocations) {
+    const isAssigned = await req.tenantDb.projectAssignment.findFirst({
+      where: {
+        projectId: project.id,
+        isActive: true,
+        OR: [
+          { userId: a.userId },
+          { team: { members: { some: { userId: a.userId } } } },
+        ],
+      },
+      select: { id: true },
+    });
+    if (!isAssigned) {
+      throw new AppError(400, "Only members already assigned to this project can receive project commission splits");
+    }
+  }
+
   const saved = await req.tenantDb.$transaction(async (tx) => {
     const out = [];
     for (const a of req.body.allocations) {
@@ -286,6 +303,66 @@ export const createCommissions = asyncHandler(async (req, res) => {
   }
 
   return sendSuccess(res, saved, "Project commission allocations configured", 201);
+});
+
+export const updateCommissionEarning = asyncHandler(async (req, res) => {
+  const existing = await req.tenantDb.userEarningLedger.findUnique({ where: { id: req.params.earningId } });
+  if (!existing || existing.sourceType !== EarningSourceType.PROJECT) {
+    throw new AppError(404, "Project commission entry not found");
+  }
+  if (existing.status === EarningStatus.PAID) {
+    throw new AppError(400, "Cannot modify a commission that has already been PAID");
+  }
+  const nextBasis = req.body.grandTotalBasisAmount !== undefined ? Number(req.body.grandTotalBasisAmount) : Number(existing.grandTotalBasisAmount);
+  const nextRate = req.body.rateApplied !== undefined ? Number(req.body.rateApplied) : Number(existing.rateApplied);
+  const nextEarned = round2((nextBasis * nextRate) / 100);
+
+  const updated = await req.tenantDb.$transaction(async (tx) => {
+    if (existing.projectAllocationId) {
+      await tx.projectCommissionAllocation.update({
+        where: { id: existing.projectAllocationId },
+        data: {
+          ...(req.body.roleLabel !== undefined ? { roleLabel: req.body.roleLabel } : {}),
+          rateValue: nextRate,
+          projectedAmount: nextEarned,
+        },
+      }).catch(() => null);
+    }
+    return tx.userEarningLedger.update({
+      where: { id: existing.id },
+      data: {
+        ...(req.body.roleLabel !== undefined ? { roleLabel: req.body.roleLabel } : {}),
+        grandTotalBasisAmount: nextBasis,
+        rateApplied: nextRate,
+        earnedAmount: nextEarned,
+      },
+    });
+  });
+  return sendSuccess(res, updated, "Project commission updated");
+});
+
+export const deleteCommissionEarning = asyncHandler(async (req, res) => {
+  const existing = await req.tenantDb.userEarningLedger.findUnique({
+    where: { id: req.params.earningId },
+    include: { user: { select: { fullName: true } } },
+  });
+  if (!existing || existing.sourceType !== EarningSourceType.PROJECT) {
+    throw new AppError(404, "Project commission entry not found");
+  }
+  if (existing.status === EarningStatus.PAID) {
+    throw new AppError(400, "Cannot delete a commission that has already been PAID");
+  }
+  const { archiveAndDeleteEntity } = await import("../../core/audit-files/recycleBin.service");
+  await archiveAndDeleteEntity(req.tenantDb, {
+    moduleCode: "PROJECTS",
+    entityType: "UserEarningLedger",
+    entityId: existing.id,
+    displayTitle: `Commission: ${existing.user.fullName} (${existing.roleLabel})`,
+    deletedById: req.user!.sub,
+    snapshotJson: JSON.parse(JSON.stringify({ ...existing, user: undefined })),
+    deleteFn: (tx) => tx.userEarningLedger.delete({ where: { id: existing.id } }),
+  });
+  return sendSuccess(res, { deleted: true }, "Project commission moved to Recycle Bin");
 });
 
 // Add Milestone to Project
@@ -623,15 +700,32 @@ export const createTasks = asyncHandler(async (req, res) => {
     include: {
       project: { select: { id: true, projectCode: true, title: true } },
       engagement: { select: { id: true, engagementCode: true } },
-      assignedTo: { select: { id: true, fullName: true, email: true, avatarUrl: true } },
+      assignedTo: { select: { id: true, fullName: true, email: true, phone: true, avatarUrl: true } },
     },
   });
+
+  if (task.assignedTo && (task.assignedTo.email || task.assignedTo.phone)) {
+    const scopeLabel = task.project ? `${task.project.projectCode} — ${task.project.title}` : task.engagement ? task.engagement.engagementCode : "General Task";
+    const dueStr = task.dueDate ? task.dueDate.toLocaleDateString("en-GB", { day: "2-digit", month: "2-digit", year: "2-digit" }) : "Not set";
+    const msg = `Hello ${task.assignedTo.fullName},\n\nYou have been assigned a new task:\n• Task: ${task.title}\n• Scope: ${scopeLabel}\n• Priority: ${task.priority}\n• Due Date: ${dueStr}\n\nPlease check your CRM Tasks panel.`;
+    void dispatchMultiChannelMessage(req.tenantDb, {
+      branchId,
+      purpose: EmailPurpose.GENERAL,
+      toEmail: task.assignedTo.email,
+      toPhone: task.assignedTo.phone,
+      recipientName: task.assignedTo.fullName,
+      subject: `New Task Assigned: ${task.title}`,
+      bodyText: msg,
+      htmlBody: `<p>Hello <b>${task.assignedTo.fullName}</b>,</p><p>You have been assigned a new task:</p><ul><li><b>Task:</b> ${task.title}</li><li><b>Scope:</b> ${scopeLabel}</li><li><b>Priority:</b> ${task.priority}</li><li><b>Due Date:</b> ${dueStr}</li></ul><p>Please check your CRM Tasks panel.</p>`,
+    }).catch(() => null);
+  }
+
   return sendSuccess(res, task, "Task created", 201);
 });
 
 export const updateTasks = asyncHandler(async (req, res) => {
   const { dueDate, status, ...rest } = req.body;
-  const existing = await req.tenantDb.task.findUnique({ where: { id: req.params.id }, select: { projectId: true } });
+  const existing = await req.tenantDb.task.findUnique({ where: { id: req.params.id }, select: { projectId: true, assignedToId: true } });
   const targetProjectId = rest.projectId !== undefined ? rest.projectId : existing?.projectId;
   if (targetProjectId && rest.assignedToId) {
     const isAssigned = await req.tenantDb.projectAssignment.findFirst({
@@ -656,7 +750,27 @@ export const updateTasks = asyncHandler(async (req, res) => {
       ...(status ? { status, completedAt: status === "DONE" ? new Date() : null } : {}),
       ...(dueDate !== undefined ? { dueDate: dueDate ? new Date(dueDate) : null } : {}),
     },
+    include: {
+      project: { select: { id: true, projectCode: true, title: true } },
+      engagement: { select: { id: true, engagementCode: true } },
+      assignedTo: { select: { id: true, fullName: true, email: true, phone: true } },
+    },
   });
+  if (rest.assignedToId && rest.assignedToId !== existing?.assignedToId && updated.assignedTo && (updated.assignedTo.email || updated.assignedTo.phone)) {
+    const scopeLabel = updated.project ? `${updated.project.projectCode} — ${updated.project.title}` : updated.engagement ? updated.engagement.engagementCode : "General Task";
+    const dueStr = updated.dueDate ? updated.dueDate.toLocaleDateString("en-GB", { day: "2-digit", month: "2-digit", year: "2-digit" }) : "Not set";
+    const msg = `Hello ${updated.assignedTo.fullName},\n\nYou have been assigned a task:\n• Task: ${updated.title}\n• Scope: ${scopeLabel}\n• Priority: ${updated.priority}\n• Due Date: ${dueStr}\n\nPlease check your CRM Tasks panel.`;
+    void dispatchMultiChannelMessage(req.tenantDb, {
+      branchId: updated.branchId,
+      purpose: EmailPurpose.GENERAL,
+      toEmail: updated.assignedTo.email,
+      toPhone: updated.assignedTo.phone,
+      recipientName: updated.assignedTo.fullName,
+      subject: `Task Assigned: ${updated.title}`,
+      bodyText: msg,
+      htmlBody: `<p>Hello <b>${updated.assignedTo.fullName}</b>,</p><p>You have been assigned a task:</p><ul><li><b>Task:</b> ${updated.title}</li><li><b>Scope:</b> ${scopeLabel}</li><li><b>Priority:</b> ${updated.priority}</li><li><b>Due Date:</b> ${dueStr}</li></ul><p>Please check your CRM Tasks panel.</p>`,
+    }).catch(() => null);
+  }
   return sendSuccess(res, updated, "Task updated");
 });
 

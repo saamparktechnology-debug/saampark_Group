@@ -55,6 +55,14 @@ router.post("/:id/commissions", requirePermission("PROJECTS", "canEdit"), valida
   })).min(1),
 })), projectController.createCommissions);
 
+router.patch("/commissions/:earningId", requirePermission("PROJECTS", "canEdit"), validateBody(z.object({
+  roleLabel: z.string().min(2).optional(),
+  grandTotalBasisAmount: z.coerce.number().positive().optional(),
+  rateApplied: z.coerce.number().positive().optional(),
+})), projectController.updateCommissionEarning);
+
+router.delete("/commissions/:earningId", requirePermission("PROJECTS", "canDelete"), projectController.deleteCommissionEarning);
+
 // Add Milestone to Project
 router.post("/:id/milestones", requirePermission("PROJECTS", "canEdit"), validateBody(z.object({
   title: z.string().min(2),

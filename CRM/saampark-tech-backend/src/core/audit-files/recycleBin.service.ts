@@ -139,6 +139,9 @@ export async function restoreEntity(db: PrismaClient, entryId: string) {
       case "SecretVaultRecord":
         if (snap) await tx.secretVaultRecord.create({ data: snap as Prisma.SecretVaultRecordUncheckedCreateInput });
         break;
+      case "UserEarningLedger":
+        if (snap) await tx.userEarningLedger.create({ data: snap as Prisma.UserEarningLedgerUncheckedCreateInput });
+        break;
     }
     await tx.recycleBinEntry.update({ where: { id: entryId }, data: { restoredAt: new Date() } });
   });

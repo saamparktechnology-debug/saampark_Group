@@ -14,6 +14,7 @@ import {
   Globe,
   ListChecks,
   Lock,
+  Pencil,
   Plus,
   Receipt,
   Trash2,
@@ -71,6 +72,8 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
   const [deadlineDraft, setDeadlineDraft] = useState("");
   const [savingDeadline, setSavingDeadline] = useState(false);
   const [previewQuotationId, setPreviewQuotationId] = useState<string | null>(null);
+  const [editCommRow, setEditCommRow] = useState<{ id: string; userName: string; roleLabel: string; basis: string; rate: string } | null>(null);
+  const [savingCommEdit, setSavingCommEdit] = useState(false);
   const [projTab, setProjTab] = useState("overview");
   const [addonTitle, setAddonTitle] = useState("");
   const [addonDesc, setAddonDesc] = useState("");
@@ -739,8 +742,8 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
               {showCommForm && (
                 <div className="p-3 rounded-sm border border-border bg-muted/30 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 items-end">
                   <div className="lg:col-span-2">
-                    <Label required>Earner</Label>
-                    <SearchableSelect options={userOptions} value={commUserId} onChange={setCommUserId} placeholder="Search staff..." />
+                    <Label required>Earner (Assigned Members Only)</Label>
+                    <SearchableSelect options={projectAssignedUserOptions} value={commUserId} onChange={setCommUserId} placeholder="Select assigned member..." />
                   </div>
                   <div><Label required>Role</Label><Input value={commRoleLabel} onChange={(e) => setCommRoleLabel(e.target.value)} /></div>
                   <div><Label required>Grand Total Basis (₹)</Label><Input type="number" value={commBasis} onChange={(e) => setCommBasis(e.target.value)} placeholder="50000" /></div>
@@ -757,7 +760,7 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
                 <div className="overflow-x-auto border border-border rounded-sm">
                   <table className="w-full text-xs">
                     <thead className="bg-muted border-b border-border">
-                      <tr><th className="p-2 text-left">Earner</th><th className="p-2 text-right">Basis &amp; Rate</th><th className="p-2 text-right">Earned</th><th className="p-2 text-center">Status</th></tr>
+                      <tr><th className="p-2 text-left">Earner</th><th className="p-2 text-right">Basis &amp; Rate</th><th className="p-2 text-right">Earned</th><th className="p-2 text-center">Status</th>{(projPerm.canEdit || projPerm.canDelete) && <th className="p-2 text-right">Actions</th>}</tr>
                     </thead>
                     <tbody className="divide-y divide-border/70">
                       {(project.earnings ?? []).map((e) => (
@@ -766,6 +769,52 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
                           <td className="p-2 text-right">₹{Number(e.grandTotalBasisAmount).toLocaleString("en-IN")} ({Number(e.rateApplied)}%)</td>
                           <td className="p-2 text-right font-extrabold text-emerald-600">₹{Number(e.earnedAmount).toLocaleString("en-IN")}</td>
                           <td className="p-2 text-center"><StatusBadge status={e.status} /></td>
+                          {(projPerm.canEdit || projPerm.canDelete) && (
+                            <td className="p-2 text-right">
+                              {e.status !== "PAID" ? (
+                                <div className="inline-flex items-center gap-1">
+                                  {projPerm.canEdit && (
+                                    <Button
+                                      size="icon"
+                                      variant="ghost"
+                                      className="h-7 w-7 text-amber-600"
+                                      title="Modify Commission Split"
+                                      onClick={() => setEditCommRow({
+                                        id: e.id,
+                                        userName: e.user.fullName,
+                                        roleLabel: e.roleLabel,
+                                        basis: String(e.grandTotalBasisAmount),
+                                        rate: String(e.rateApplied),
+                                      })}
+                                    >
+                                      <Pencil size={12} />
+                                    </Button>
+                                  )}
+                                  {projPerm.canDelete && (
+                                    <Button
+                                      size="icon"
+                                      variant="ghost"
+                                      className="h-7 w-7 text-danger"
+                                      title="Remove Commission Split"
+                                      onClick={async () => {
+                                        try {
+                                          await apiClient.delete(`/api/projects/commissions/${e.id}`);
+                                          await qc.invalidateQueries({ queryKey: ["erp-project-detail", project.id] });
+                                          toast.success("Commission split moved to Recycle Bin");
+                                        } catch (err) {
+                                          toast.error(err instanceof Error ? err.message : "Delete failed");
+                                        }
+                                      }}
+                                    >
+                                      <Trash2 size={12} />
+                                    </Button>
+                                  )}
+                                </div>
+                              ) : (
+                                <span className="text-[10px] text-muted-foreground">Settled</span>
+                              )}
+                            </td>
+                          )}
                         </tr>
                       ))}
                     </tbody>
@@ -1009,6 +1058,59 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
         id={previewQuotationId}
         onClose={() => setPreviewQuotationId(null)}
       />
+      <AppPopup
+        visible={Boolean(editCommRow)}
+        onClose={() => setEditCommRow(null)}
+        title="Modify Project Commission Split"
+        subtitle={editCommRow ? `Earner: ${editCommRow.userName}` : undefined}
+        size="sm"
+        footer={
+          <>
+            <Button
+              size="sm"
+              isLoading={savingCommEdit}
+              onClick={async () => {
+                if (!editCommRow) return;
+                setSavingCommEdit(true);
+                try {
+                  await apiClient.patch(`/api/projects/commissions/${editCommRow.id}`, {
+                    roleLabel: editCommRow.roleLabel,
+                    grandTotalBasisAmount: Number(editCommRow.basis),
+                    rateApplied: Number(editCommRow.rate),
+                  });
+                  await qc.invalidateQueries({ queryKey: ["erp-project-detail", project.id] });
+                  toast.success("Commission split updated");
+                  setEditCommRow(null);
+                } catch (err) {
+                  toast.error(err instanceof Error ? err.message : "Update failed");
+                } finally {
+                  setSavingCommEdit(false);
+                }
+              }}
+            >
+              Save Changes
+            </Button>
+            <Button size="sm" variant="secondary" onClick={() => setEditCommRow(null)}>Cancel</Button>
+          </>
+        }
+      >
+        {editCommRow && (
+          <div className="space-y-3">
+            <div>
+              <Label required>Role</Label>
+              <Input value={editCommRow.roleLabel} onChange={(e) => setEditCommRow({ ...editCommRow, roleLabel: e.target.value })} />
+            </div>
+            <div>
+              <Label required>Grand Total Basis (₹)</Label>
+              <Input type="number" value={editCommRow.basis} onChange={(e) => setEditCommRow({ ...editCommRow, basis: e.target.value })} />
+            </div>
+            <div>
+              <Label required>Rate %</Label>
+              <Input type="number" step="0.5" value={editCommRow.rate} onChange={(e) => setEditCommRow({ ...editCommRow, rate: e.target.value })} />
+            </div>
+          </div>
+        )}
+      </AppPopup>
     </div>
   );
 }
