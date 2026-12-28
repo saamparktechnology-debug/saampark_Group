@@ -22,6 +22,7 @@ router.use(requireAuth);
 router.post("/sso", requirePermission("WHATSAPP", "canView"), whatsappController.issueWhatsappPanelSso);
 router.get("/unread-count", requirePermission("WHATSAPP", "canView"), whatsappController.getWhatsappPanelUnreadCount);
 router.post("/sync-contacts", requireAdminOrSuperAdmin, whatsappController.syncAllCrmContacts);
+router.post("/send-morning-utility", requireAdminOrSuperAdmin, whatsappController.triggerMorningUtility);
 
 router.get("/configs", requireAdminOrSuperAdmin, whatsappController.listConfigs);
 

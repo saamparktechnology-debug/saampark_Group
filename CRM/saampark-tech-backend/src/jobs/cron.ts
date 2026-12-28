@@ -7,6 +7,7 @@ import { getAllActivePools, warmupActiveTenantPools } from "../core/tenant-manag
 import { processDueReminders } from "../core/reminders/reminder.service";
 import { startOfDayIst } from "../shared/date";
 import { dispatchMultiChannelMessage } from "../shared/comms";
+import { sendDailyMorningUtilityTemplates } from "../core/whatsapp/whatsappPanelSync.service";
 
 async function cleanupExpiredTicketFiles(db: ReturnType<typeof getAllActivePools>[number]["prisma"]) {
   const cutoff = new Date(Date.now() - 60 * 24 * 60 * 60 * 1000);
@@ -190,6 +191,20 @@ export function startCronJobs() {
         });
       } catch (err) {
         console.error(`[CRON ERROR] ${pool.info.code}:`, err);
+      }
+    }
+  });
+
+  // Daily 08:00 AM IST (02:30 UTC) — Good Morning Utility Template (once daily)
+  cron.schedule("30 2 * * *", async () => {
+    await warmupActiveTenantPools();
+    const pools = getAllActivePools();
+    for (const pool of pools) {
+      try {
+        const res = await sendDailyMorningUtilityTemplates(pool.prisma);
+        console.log(`[CRON 08:00 AM IST] Morning utility (${res.templateName}) for ${pool.info.code}: ${res.sent}/${res.total} sent`);
+      } catch (err) {
+        console.error(`[CRON MORNING UTILITY ERROR] ${pool.info.code}:`, err);
       }
     }
   });

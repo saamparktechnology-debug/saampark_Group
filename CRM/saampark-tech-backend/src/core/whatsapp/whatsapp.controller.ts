@@ -454,3 +454,9 @@ export const internalSendOtp = asyncHandler(async (req, res) => {
   const sent = await sendWhatsappPanelMessage(req.tenantDb, { phone, text, contactName: name || null });
   return sendSuccess(res, { sent }, sent ? "OTP sent via WhatsApp" : "WhatsApp dispatch skipped");
 });
+
+export const triggerMorningUtility = asyncHandler(async (req, res) => {
+  const { templateName } = (req.body || {}) as { templateName?: string };
+  const result = await sendDailyMorningUtilityTemplates(req.tenantDb, templateName);
+  return sendSuccess(res, result, `Morning utility template (${result.templateName}) processed: ${result.sent}/${result.total} sent`);
+});

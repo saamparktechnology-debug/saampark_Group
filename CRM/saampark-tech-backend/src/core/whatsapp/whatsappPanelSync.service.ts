@@ -307,6 +307,8 @@ export async function sendWhatsappPanelMessage(
     contactEmail?: string | null;
     templateName?: string;
     templateParams?: string[];
+    templateLanguage?: string;
+    forceTemplate?: boolean;
     documentUrl?: string | null;
     documentFilename?: string | null;
     imageUrl?: string | null;
@@ -365,16 +367,18 @@ export async function sendWhatsappPanelMessage(
       return { ok: r.ok, status: r.status, txt, wamid: json?.messages?.[0]?.id ?? null };
     };
 
-    // 1. Try formatted text message first (works seamlessly inside 24h window)
-    let res = await sendGraph({
-      messaging_product: "whatsapp",
-      to: waPhone,
-      type: "text",
-      text: { body: params.text },
-    });
+    // 1. Try formatted text message first unless forceTemplate is requested
+    let res: { ok: boolean; status: number; txt: string; wamid: string | null } = params.forceTemplate
+      ? { ok: false, status: 0, txt: "forceTemplate", wamid: null }
+      : await sendGraph({
+          messaging_product: "whatsapp",
+          to: waPhone,
+          type: "text",
+          text: { body: params.text },
+        });
     let usedTemplate: string | null = null;
 
-    // 2. If 24h window closed and templateName provided, fallback to Meta Template (with optional PDF header)
+    // 2. If 24h window closed (or forceTemplate) and templateName provided, send Meta Template
     if (!res.ok && params.templateName) {
       const components: Array<Record<string, unknown>> = [];
       if (params.documentUrl) {
@@ -407,16 +411,30 @@ export async function sendWhatsappPanelMessage(
           parameters: params.templateParams.map((t) => ({ type: "text", text: String(t) })),
         });
       }
-      const tplRes = await sendGraph({
-        messaging_product: "whatsapp",
-        to: waPhone,
-        type: "template",
-        template: {
-          name: params.templateName,
-          language: { code: "en" },
-          ...(components.length ? { components } : {}),
-        },
-      });
+
+      const tryTemplate = async (langCode: string, includeComponents: boolean) =>
+        sendGraph({
+          messaging_product: "whatsapp",
+          to: waPhone,
+          type: "template",
+          template: {
+            name: params.templateName,
+            language: { code: langCode },
+            ...(includeComponents && components.length ? { components } : {}),
+          },
+        });
+
+      const primaryLang = params.templateLanguage || "en";
+      let tplRes = await tryTemplate(primaryLang, true);
+      if (!tplRes.ok && tplRes.txt.includes("132001") && primaryLang !== "en_US") {
+        tplRes = await tryTemplate("en_US", true);
+      }
+      if (!tplRes.ok && tplRes.txt.includes("132000") && components.length > 0) {
+        tplRes = await tryTemplate(primaryLang, false);
+        if (!tplRes.ok && tplRes.txt.includes("132001") && primaryLang !== "en_US") {
+          tplRes = await tryTemplate("en_US", false);
+        }
+      }
       if (tplRes.ok) {
         res = tplRes;
         usedTemplate = params.templateName;
@@ -507,4 +525,60 @@ export async function backfillAllCrmContactsToWhatsapp(db: PrismaClient) {
   }
 
   return { leadsSynced, clientsSynced, usersSynced };
+}
+
+/**
+ * Daily 08:00 AM IST Good Morning Utility Template broadcaster.
+ * Sends once daily to active team members and clients so WhatsApp conversations
+ * stay warm and automated CRM alerts/reminders work smoothly.
+ */
+export async function sendDailyMorningUtilityTemplates(
+  db: PrismaClient,
+  templateNameOverride?: string
+): Promise<{ total: number; sent: number; failed: number; templateName: string }> {
+  const templateName = (templateNameOverride || process.env.WHATSAPP_MORNING_TEMPLATE_NAME || "good_morning_utility").trim();
+  const [users, clients] = await Promise.all([
+    db.tenantUserRef.findMany({
+      where: { deletedAt: null, isActive: true, linkedClientId: null, phone: { not: null } },
+      select: { fullName: true, email: true, phone: true },
+    }),
+    db.client.findMany({
+      where: { deletedAt: null },
+      select: { companyName: true, primaryContact: true, email: true, phone: true, whatsappPhone: true },
+    }),
+  ]);
+
+  const seenPhones = new Set<string>();
+  const targets: Array<{ phone: string; name: string; email?: string | null }> = [];
+  for (const u of users) {
+    const digits = normalizeWaDigits(u.phone);
+    if (!digits || seenPhones.has(digits)) continue;
+    seenPhones.add(digits);
+    targets.push({ phone: digits, name: u.fullName || "Team Member", email: u.email });
+  }
+  for (const c of clients) {
+    const digits = normalizeWaDigits(c.whatsappPhone || c.phone);
+    if (!digits || seenPhones.has(digits)) continue;
+    seenPhones.add(digits);
+    targets.push({ phone: digits, name: c.primaryContact || c.companyName || "Valued Client", email: c.email });
+  }
+
+  let sent = 0;
+  let failed = 0;
+  for (const t of targets) {
+    const ok = await sendWhatsappPanelMessage(db, {
+      phone: t.phone,
+      contactName: t.name,
+      contactEmail: t.email,
+      templateName,
+      templateParams: [t.name],
+      forceTemplate: true,
+      text: `Good Morning ${t.name}! Wishing you a great day ahead from Saampark Technology & Research Pvt. Ltd.`,
+    });
+    if (ok) sent++;
+    else failed++;
+    await new Promise((r) => setTimeout(r, 100));
+  }
+
+  return { total: targets.length, sent, failed, templateName };
 }
