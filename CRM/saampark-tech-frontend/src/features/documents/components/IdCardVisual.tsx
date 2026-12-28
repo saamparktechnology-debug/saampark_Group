@@ -223,7 +223,7 @@ export function IdCardFrontVisual({
       className={`${wClass} rounded-[22px] overflow-hidden bg-white text-zinc-900 shadow-2xl border border-zinc-200 relative select-none shrink-0`}
       style={{
         backgroundImage: "url('/idcard/front_template_web.png')",
-        backgroundSize: "cover",
+        backgroundSize: "108% 106%",
         backgroundPosition: "center",
         backgroundRepeat: "no-repeat",
       }}

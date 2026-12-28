@@ -274,7 +274,7 @@ function buildIdCardPrintHtml(card: IdCardDetail): string {
   body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #fff; color: #0B1B36; }
   .wrap { display: flex; gap: 12mm; justify-content: center; flex-wrap: wrap; padding-top: 8mm; }
   .card { width: 64mm; height: 96mm; border-radius: 4.5mm; overflow: hidden; border: 1px solid #d4d4d8; position: relative; background: #fff; box-shadow: 0 4px 16px rgba(11,27,54,0.12); }
-  .front { background-image: url('${escapeHtml(frontBgUrl)}'); background-size: cover; background-position: center; }
+  .front { background-image: url('${escapeHtml(frontBgUrl)}'); background-size: 108% 106%; background-position: center; }
   .photo-wrap { position: absolute; left: 50%; transform: translateX(-50%); top: 21.2%; width: 28.5%; height: 19%; border-radius: 999px; overflow: hidden; border: 2px solid #fff; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.18); display: flex; align-items: center; justify-content: center; }
   .photo-wrap img { width: 100%; height: 100%; object-fit: cover; }
   .photo-fb { width: 100%; height: 100%; background: linear-gradient(135deg,#4338ca,#0284c7,#059669); color: #fff; font-weight: 900; font-size: 13pt; display: flex; align-items: center; justify-content: center; }
