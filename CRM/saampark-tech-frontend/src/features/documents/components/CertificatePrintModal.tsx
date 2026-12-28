@@ -38,7 +38,7 @@ interface CertificateDetail {
   badgeEmbedHtml: string;
 }
 
-function buildCertificatePrintHtml(cert: CertificateDetail, issuedFormatted: string, validFormatted: string | null): string {
+export function buildCertificatePrintHtml(cert: CertificateDetail, issuedFormatted: string, validFormatted: string | null): string {
   const origin = typeof window !== "undefined" ? window.location.origin : "";
   const logoSrc = cert.issuerBrand.logoUrl ? resolveUploadUrl(cert.issuerBrand.logoUrl) : `${origin}/saampark-logo.png`;
   const stampSrc = cert.issuerBrand.companyStampUrl ? resolveUploadUrl(cert.issuerBrand.companyStampUrl) : "";

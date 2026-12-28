@@ -9,6 +9,7 @@ const router = Router();
 
 // --- Public Universal QR Verification Endpoint (No Login Required) ---
 router.get("/public/verify", documentsController.listPublicVerify);
+router.get("/public/verify/document", documentsController.getPublicVerifyDocument);
 
 router.use(requireAuth);
 

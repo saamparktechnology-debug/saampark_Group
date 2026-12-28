@@ -37,7 +37,7 @@ interface LetterDetail {
   qrDataUrl: string;
 }
 
-function buildLetterPrintHtml(ltr: LetterDetail): string {
+export function buildLetterPrintHtml(ltr: LetterDetail): string {
   const origin = typeof window !== "undefined" ? window.location.origin : "";
   const logoSrc = ltr.issuerBrand.logoUrl ? resolveUploadUrl(ltr.issuerBrand.logoUrl) : `${origin}/saampark-logo.png`;
   const stampSrc = ltr.issuerBrand.companyStampUrl ? resolveUploadUrl(ltr.issuerBrand.companyStampUrl) : "";

@@ -579,6 +579,106 @@ export function buildQuotationPrintHtml(q: QuotationPrintModel, baseTheme: Billi
 </html>`;
 }
 
+export function buildQuotationPrintHtmlFromRaw(q: {
+  id: string;
+  docType: "QUOTATION" | "ESTIMATE";
+  billingType: "GST" | "NON_GST";
+  quotationNo: string;
+  validUntil: string;
+  status: string;
+  grandTotal: number | string;
+  verifyUrl?: string;
+  qrDataUrl?: string;
+  createdAt?: string;
+  subtotal?: number | string;
+  discountAmount?: number | string;
+  taxAmount?: number | string;
+  taxTotal?: number | string;
+  termsNotes?: string | null;
+  branch?: InvoiceRecord["branch"];
+  subBranch?: InvoiceRecord["subBranch"];
+  billingProfile?: (Partial<BillingProfileFull> & {
+    gstThemeConfigJson?: Partial<BillingModeThemeConfig> | null;
+    nonGstThemeConfigJson?: Partial<BillingModeThemeConfig> | null;
+  }) | null;
+  proposalMetaJson?: QuotationProposalMeta | null;
+  client?: { companyName: string; primaryContact?: string | null; designation?: string | null; phone?: string | null; email?: string | null; billingAddress?: string | null; city?: string | null; state?: string | null; pincode?: string | null; gstin?: string | null } | null;
+  lead?: { businessName: string; primaryContact?: string | null; phone?: string | null; email?: string | null; address?: string | null; city?: string | null; state?: string | null; pincode?: string | null; gstin?: string | null } | null;
+  items?: Array<{ id: string; description: string; durationCycles: number; unitPrice: number | string; setupFee?: number | string; gstRate?: number | string; lineTotal: number | string }>;
+}): { model: QuotationPrintModel; theme: BillingModeThemeConfig; html: string } {
+  const isGst = q.billingType === "GST";
+  const baseTheme = resolveBillingThemeConfig(
+    isGst,
+    isGst ? q.billingProfile?.gstThemeConfigJson : q.billingProfile?.nonGstThemeConfigJson
+  );
+  const meta = q.proposalMetaJson || {};
+  const customC = meta.customClient;
+  const party = customC?.companyName
+    ? {
+        companyName: customC.companyName,
+        primaryContact: customC.primaryContact,
+        designation: customC.designation,
+        phone: customC.phone,
+        email: customC.email,
+        address: [customC.address, customC.city, customC.state, customC.pincode].filter(Boolean).join(", "),
+        gstin: customC.gstin,
+      }
+    : q.client
+      ? {
+          companyName: q.client.companyName,
+          primaryContact: q.client.primaryContact,
+          designation: q.client.designation,
+          phone: q.client.phone,
+          email: q.client.email,
+          address: [q.client.billingAddress, q.client.city, q.client.state, q.client.pincode].filter(Boolean).join(", "),
+          gstin: q.client.gstin,
+        }
+      : q.lead
+        ? {
+            companyName: q.lead.businessName,
+            primaryContact: q.lead.primaryContact,
+            phone: q.lead.phone,
+            email: q.lead.email,
+            address: [q.lead.address, q.lead.city, q.lead.state, q.lead.pincode].filter(Boolean).join(", "),
+            gstin: q.lead.gstin,
+          }
+        : { companyName: "Valued Client" };
+
+  const model: QuotationPrintModel = {
+    id: q.id,
+    docType: q.docType,
+    billingType: q.billingType,
+    quotationNo: q.quotationNo,
+    createdAt: q.createdAt || new Date().toISOString(),
+    validUntil: q.validUntil,
+    status: q.status,
+    subtotal: Number(q.subtotal ?? q.grandTotal),
+    discountAmount: Number(q.discountAmount ?? 0),
+    taxAmount: Number(q.taxAmount ?? q.taxTotal ?? 0),
+    grandTotal: Number(q.grandTotal),
+    termsNotes: q.termsNotes || "",
+    verifyUrl: q.verifyUrl,
+    qrDataUrl: q.qrDataUrl,
+    branch: q.branch ?? null,
+    subBranch: q.subBranch ?? null,
+    billingProfile: q.billingProfile ?? null,
+    party,
+    meta,
+    items: (q.items ?? []).map((it, idx) => ({
+      id: it.id,
+      description: it.description,
+      details: meta.featureDetails?.[idx] || "",
+      durationCycles: Math.max(1, Number(it.durationCycles || 1)),
+      unitPrice: Number(it.unitPrice || 0),
+      setupFee: Number(it.setupFee || 0),
+      gstRate: isGst ? Number(it.gstRate || 0) : 0,
+      lineTotal: Number(it.lineTotal || 0),
+    })),
+  };
+
+  return { model, theme: baseTheme, html: buildQuotationPrintHtml(model, baseTheme) };
+}
+
 export function QuotationPreviewModal({
   id,
   onClose,

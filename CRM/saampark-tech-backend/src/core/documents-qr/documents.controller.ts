@@ -377,6 +377,229 @@ export const listPublicVerify = asyncHandler(async (req, res) => {
   );
 });
 
+/**
+ * Public unauthenticated endpoint to fetch the full printable payload of a verified
+ * document (Invoice, Quotation/Estimate, Client Certificate, Employee ID Card, Official Letter)
+ * so recipients opening Email/WhatsApp verification links can Print / Download the actual PDF.
+ */
+export const getPublicVerifyDocument = asyncHandler(async (req, res) => {
+  const token = String(req.query.token || "").trim();
+  const id = String(req.query.id || "").trim();
+  if (!token && !id) throw new AppError(400, "Verification token or document number is required");
+
+  const doc = token
+    ? await req.tenantDb.publicQrDocument.findUnique({ where: { verifyToken: token } })
+    : await req.tenantDb.publicQrDocument.findFirst({ where: { documentNumber: { equals: id, mode: "insensitive" } } });
+  if (!doc) throw new AppError(404, "Verification record not found");
+
+  const verifyUrl = await buildVerifyUrl(req.tenantDb, doc.docType, doc.documentNumber, doc.verifyToken);
+  const qrDataUrl = await generateQrDataUrl(verifyUrl);
+
+  if (doc.docType === VerifiableDocType.INVOICE) {
+    const inv = await req.tenantDb.invoice.findUnique({
+      where: { id: doc.entityId },
+      include: {
+        client: true,
+        branch: true,
+        subBranch: true,
+        billingProfile: true,
+        referredByUser: { select: { id: true, fullName: true, email: true } },
+        project: { select: { id: true, projectCode: true, title: true } },
+        engagement: {
+          select: {
+            id: true,
+            engagementCode: true,
+            scheduleMode: true,
+            totalServiceCycles: true,
+            advanceCyclesPaid: true,
+            unitCyclePrice: true,
+            totalContractValue: true,
+            service: { select: { name: true, category: { select: { name: true } } } },
+            plan: { select: { name: true } },
+            installments: { orderBy: { installmentNo: "asc" } },
+          },
+        },
+        quotation: { select: { id: true, quotationNo: true } },
+        legalRecord: { select: { id: true, recordCode: true, title: true, category: { select: { name: true } } } },
+        primaryCategory: { select: { id: true, name: true, slug: true } },
+        installments: { orderBy: { installmentNo: "asc" } },
+        items: {
+          include: {
+            service: { select: { id: true, name: true, category: { select: { name: true } } } },
+            deliverableTask: { select: { id: true, code: true, name: true, defaultUnitLabel: true } },
+          },
+        },
+        receipts: {
+          include: { collectedBy: { select: { id: true, fullName: true, email: true } } },
+          orderBy: { paidAt: "desc" },
+        },
+      },
+    });
+    if (!inv || inv.deletedAt) throw new AppError(404, "Invoice not found");
+    const billingProfile = inv.billingProfile || (await req.tenantDb.billingDesignProfile.findFirst({
+      where: { OR: [{ branchId: inv.branchId }, { branchId: null }] },
+      orderBy: [{ isDefault: "desc" }, { updatedAt: "desc" }],
+    }));
+    return sendSuccess(res, { kind: "INVOICE", document: { ...inv, billingProfile, verifyUrl, qrDataUrl } });
+  }
+
+  if (doc.docType === VerifiableDocType.QUOTATION || doc.docType === VerifiableDocType.ESTIMATE) {
+    const q = await req.tenantDb.quotation.findUnique({
+      where: { id: doc.entityId },
+      include: {
+        items: { include: { service: { include: { category: { select: { name: true } } } }, plan: true } },
+        branch: true,
+        subBranch: true,
+        billingProfile: true,
+        client: true,
+        lead: true,
+      },
+    });
+    if (!q || q.deletedAt) throw new AppError(404, "Quotation not found");
+    const billingProfile = q.billingProfile || (await req.tenantDb.billingDesignProfile.findFirst({
+      where: { OR: [{ branchId: q.branchId }, { branchId: null }] },
+      orderBy: [{ isDefault: "desc" }, { updatedAt: "desc" }],
+    }));
+    return sendSuccess(res, { kind: "QUOTATION", document: { ...q, billingProfile, verifyUrl, qrDataUrl } });
+  }
+
+  if (doc.docType === VerifiableDocType.CLIENT_CERTIFICATE) {
+    const cert = await req.tenantDb.clientCertificate.findUnique({
+      where: { id: doc.entityId },
+      include: { client: { select: { id: true, clientCode: true, companyName: true, primaryContact: true, city: true, state: true } } },
+    });
+    if (!cert) throw new AppError(404, "Certificate not found");
+    const [linkedProject, linkedEngagement, branch, billingProfile, issuedBy] = await Promise.all([
+      cert.projectId
+        ? req.tenantDb.project.findUnique({ where: { id: cert.projectId }, select: { id: true, projectCode: true, title: true, status: true, completedAt: true } })
+        : Promise.resolve(null),
+      cert.engagementId
+        ? req.tenantDb.serviceEngagement.findUnique({
+            where: { id: cert.engagementId },
+            select: { id: true, engagementCode: true, serviceStartDate: true, serviceEndDate: true, service: { select: { name: true } }, plan: { select: { name: true } } },
+          })
+        : Promise.resolve(null),
+      req.tenantDb.branch.findUnique({ where: { id: cert.branchId }, select: { id: true, branchCode: true, name: true, city: true, state: true, address: true } }),
+      req.tenantDb.billingDesignProfile.findFirst({
+        where: { OR: [{ branchId: cert.branchId }, { branchId: null }] },
+        orderBy: [{ isDefault: "desc" }, { updatedAt: "desc" }],
+        select: { billingEntityName: true, invoiceLogoUrl: true, signatureImageUrl: true, companyStampUrl: true, authorizedSignatory: true, websiteUrl: true },
+      }),
+      cert.issuedById
+        ? req.tenantDb.tenantUserRef.findUnique({ where: { id: cert.issuedById }, select: { id: true, fullName: true } })
+        : Promise.resolve(null),
+    ]);
+    const companyName = billingProfile?.billingEntityName || req.tenantInfo?.legalName || req.tenantInfo?.name || "Saampark Technology & Research PVT LTD";
+    return sendSuccess(res, {
+      kind: "CLIENT_CERTIFICATE",
+      document: {
+        ...cert,
+        linkedProject,
+        linkedEngagement,
+        branch,
+        issuedBy,
+        issuerBrand: {
+          companyName,
+          accentColorHex: req.tenantInfo?.accentColorHex || "#1e3a8a",
+          logoUrl: billingProfile?.invoiceLogoUrl || req.tenantInfo?.logoUrl || null,
+          signatureImageUrl: billingProfile?.signatureImageUrl || null,
+          companyStampUrl: billingProfile?.companyStampUrl || null,
+          authorizedSignatory: billingProfile?.authorizedSignatory || issuedBy?.fullName || "Authorized Signatory",
+          websiteUrl: billingProfile?.websiteUrl || req.tenantInfo?.primaryDomain || null,
+        },
+        verifyUrl,
+        qrDataUrl,
+      },
+    });
+  }
+
+  if (doc.docType === VerifiableDocType.EMPLOYEE_ID_CARD) {
+    const card = await req.tenantDb.employeeIdCard.findUnique({
+      where: { id: doc.entityId },
+      include: {
+        employee: {
+          include: {
+            user: { select: { id: true, fullName: true, email: true, phone: true, avatarUrl: true } },
+            branch: { select: { id: true, branchCode: true, name: true, city: true, state: true, phone: true, address: true } },
+            department: { select: { name: true } },
+            designation: { select: { title: true } },
+          },
+        },
+      },
+    });
+    if (!card) throw new AppError(404, "Employee ID card not found");
+    const [billingProfile, designTemplate] = await Promise.all([
+      req.tenantDb.billingDesignProfile.findFirst({
+        where: { OR: [{ branchId: card.employee.branchId }, { branchId: null }] },
+        orderBy: [{ isDefault: "desc" }, { updatedAt: "desc" }],
+        select: { billingEntityName: true, brandTitle: true, invoiceLogoUrl: true, signatureImageUrl: true, companyStampUrl: true, authorizedSignatory: true, supportPhone: true, websiteUrl: true, addressLine: true },
+      }),
+      card.templateId ? req.tenantDb.idCardDesignTemplate.findUnique({ where: { id: card.templateId } }) : Promise.resolve(null),
+    ]);
+    return sendSuccess(res, {
+      kind: "EMPLOYEE_ID_CARD",
+      document: {
+        ...card,
+        designTemplate,
+        issuerBrand: {
+          companyName: billingProfile?.billingEntityName || req.tenantInfo?.legalName || req.tenantInfo?.name || "Saampark",
+          brandTitle: billingProfile?.brandTitle || null,
+          accentColorHex: req.tenantInfo?.accentColorHex || "#0f2347",
+          logoUrl: billingProfile?.invoiceLogoUrl || req.tenantInfo?.logoUrl || null,
+          signatureImageUrl: billingProfile?.signatureImageUrl || null,
+          companyStampUrl: billingProfile?.companyStampUrl || null,
+          authorizedSignatory: billingProfile?.authorizedSignatory || "HR & Admin",
+          supportPhone: billingProfile?.supportPhone || card.employee.branch?.phone || null,
+          websiteUrl: billingProfile?.websiteUrl || req.tenantInfo?.primaryDomain || null,
+          addressLine: billingProfile?.addressLine || card.employee.branch?.address || null,
+        },
+        verifyUrl,
+        qrDataUrl,
+      },
+    });
+  }
+
+  if (doc.docType === VerifiableDocType.OFFICIAL_LETTER || doc.docType === VerifiableDocType.DISCIPLINARY_NOTICE) {
+    const letter = await req.tenantDb.officialLetter.findUnique({ where: { id: doc.entityId } });
+    if (!letter) throw new AppError(404, "Official letter not found");
+    const [branch, billingProfile] = await Promise.all([
+      req.tenantDb.branch.findUnique({ where: { id: letter.branchId }, select: { id: true, branchCode: true, name: true, city: true, state: true, address: true, phone: true, email: true } }),
+      req.tenantDb.billingDesignProfile.findFirst({
+        where: { OR: [{ branchId: letter.branchId }, { branchId: null }] },
+        orderBy: [{ isDefault: "desc" }, { updatedAt: "desc" }],
+        select: { billingEntityName: true, brandTitle: true, brandSubtitle: true, cin: true, gstin: true, addressLine: true, supportPhone: true, supportEmail: true, websiteUrl: true, invoiceLogoUrl: true, signatureImageUrl: true, companyStampUrl: true, authorizedSignatory: true, authorizedSignatoryTitle: true },
+      }),
+    ]);
+    return sendSuccess(res, {
+      kind: "OFFICIAL_LETTER",
+      document: {
+        ...letter,
+        branch,
+        issuerBrand: {
+          companyName: billingProfile?.billingEntityName || req.tenantInfo?.legalName || req.tenantInfo?.name || "Saampark",
+          brandTitle: billingProfile?.brandTitle || null,
+          brandSubtitle: billingProfile?.brandSubtitle || null,
+          cin: billingProfile?.cin || null,
+          gstin: billingProfile?.gstin || null,
+          addressLine: billingProfile?.addressLine || branch?.address || null,
+          supportPhone: billingProfile?.supportPhone || branch?.phone || null,
+          supportEmail: billingProfile?.supportEmail || branch?.email || null,
+          websiteUrl: billingProfile?.websiteUrl || req.tenantInfo?.primaryDomain || null,
+          logoUrl: billingProfile?.invoiceLogoUrl || req.tenantInfo?.logoUrl || null,
+          signatureImageUrl: billingProfile?.signatureImageUrl || null,
+          companyStampUrl: billingProfile?.companyStampUrl || null,
+          authorizedSignatory: billingProfile?.authorizedSignatory || "Authorized Signatory",
+          authorizedSignatoryTitle: billingProfile?.authorizedSignatoryTitle || "Management",
+        },
+        verifyUrl,
+        qrDataUrl,
+      },
+    });
+  }
+
+  return sendSuccess(res, { kind: doc.docType, document: null });
+});
+
 // --- Full-Time Employee ID Cards ---
 export const listIdCards = asyncHandler(async (req, res) => {
   const p = parsePagination(req, { defaultLimit: 12 });

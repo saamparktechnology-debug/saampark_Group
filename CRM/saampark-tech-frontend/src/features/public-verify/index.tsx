@@ -11,6 +11,7 @@ import {
   Clock,
   Copy,
   CreditCard,
+  Download,
   ExternalLink,
   FileCheck2,
   FileText,
@@ -37,6 +38,12 @@ import { DocumentPreviewSkeleton } from "@/common/components/Skeleton";
 import { Badge } from "@/common/components/ui/badge";
 import { Button } from "@/common/components/ui/button";
 import { Input } from "@/common/components/ui/input";
+import { downloadHtmlDocument, printHtmlDocument } from "@/common/utility/printHtml";
+import { buildInvoicePrintHtml } from "@/features/invoices/components/InvoiceDocumentView";
+import { buildQuotationPrintHtmlFromRaw } from "@/features/quotations/components/QuotationPreviewModal";
+import { buildCertificatePrintHtml } from "@/features/documents/components/CertificatePrintModal";
+import { buildIdCardPrintHtml } from "@/features/documents/components/IdCardPrintModal";
+import { buildLetterPrintHtml } from "@/features/documents/components/LetterPrintModal";
 import { printVerificationReceipt } from "./utils/verifyPrintHtml";
 import type { VerifyDetails, VerifyResult } from "./types";
 
@@ -399,6 +406,72 @@ export function PublicVerifyIndex() {
 
   const data = state.data;
   const issuer = data?.issuer;
+  const [docActionLoading, setDocActionLoading] = useState<"print" | "download" | null>(null);
+  const [actualDocCache, setActualDocCache] = useState<{ tokenKey: string; kind: string; document: any } | null>(null);
+
+  const supportsActualPdf =
+    Boolean(data?.details?.kind) &&
+    ["INVOICE", "QUOTATION", "CLIENT_CERTIFICATE", "EMPLOYEE_ID_CARD", "OFFICIAL_LETTER"].includes(
+      String(data?.details?.kind)
+    );
+
+  const handleActualDocument = async (mode: "print" | "download") => {
+    if (!data) return;
+    const tokenKey = token || data.documentNumber;
+    try {
+      setDocActionLoading(mode);
+      let payload = actualDocCache?.tokenKey === tokenKey ? actualDocCache : null;
+      if (!payload) {
+        const res = await apiClient.get<{ kind: string; document: any }>(
+          "/api/documents/public/verify/document",
+          { token: token || undefined, id: !token ? (id || data.documentNumber) : undefined },
+          { skipAuth: true }
+        );
+        if (!res.data?.document) {
+          toast.error("Official document PDF is not available for this record");
+          return;
+        }
+        payload = { tokenKey, kind: res.data.kind, document: res.data.document };
+        setActualDocCache(payload);
+      }
+
+      const doc = payload.document;
+      let html = "";
+      let title = data.documentNumber;
+      if (payload.kind === "INVOICE") {
+        html = buildInvoicePrintHtml(doc);
+        title = `Invoice-${doc.invoiceNo || data.documentNumber}`;
+      } else if (payload.kind === "QUOTATION") {
+        html = buildQuotationPrintHtmlFromRaw(doc).html;
+        title = `${doc.docType || "Quotation"}-${doc.quotationNo || data.documentNumber}`;
+      } else if (payload.kind === "CLIENT_CERTIFICATE") {
+        const issuedStr = fmtDate(doc.issuedDate);
+        const validStr = doc.validUntil ? fmtDate(doc.validUntil) : null;
+        html = buildCertificatePrintHtml(doc, issuedStr, validStr);
+        title = `Certificate-${doc.certificateNo || data.documentNumber}`;
+      } else if (payload.kind === "EMPLOYEE_ID_CARD") {
+        html = buildIdCardPrintHtml(doc);
+        title = `ID-Card-${doc.cardNumber || data.documentNumber}`;
+      } else if (payload.kind === "OFFICIAL_LETTER") {
+        html = buildLetterPrintHtml(doc);
+        title = `Letter-${doc.letterNo || data.documentNumber}`;
+      }
+
+      if (!html) {
+        toast.error("Could not generate document HTML");
+        return;
+      }
+      if (mode === "print") {
+        printHtmlDocument(html, title);
+      } else {
+        downloadHtmlDocument(html, title);
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to load official document");
+    } finally {
+      setDocActionLoading(null);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-background relative overflow-x-hidden flex flex-col">
@@ -647,6 +720,34 @@ export function PublicVerifyIndex() {
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2 md:justify-end">
+                    {supportsActualPdf && (
+                      <>
+                        <Button
+                          size="sm"
+                          onClick={() => handleActualDocument("print")}
+                          isLoading={docActionLoading === "print"}
+                          disabled={docActionLoading !== null}
+                        >
+                          <Printer size={13} /> Print Official PDF
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          onClick={() => handleActualDocument("download")}
+                          isLoading={docActionLoading === "download"}
+                          disabled={docActionLoading !== null}
+                        >
+                          <Download size={13} /> Download Document
+                        </Button>
+                      </>
+                    )}
+                    <Button
+                      size="sm"
+                      variant={supportsActualPdf ? "secondary" : "primary"}
+                      onClick={() => printVerificationReceipt(data)}
+                    >
+                      <ShieldCheck size={13} /> Print Verification PDF
+                    </Button>
                     <Button
                       size="sm"
                       variant="secondary"
@@ -657,9 +758,6 @@ export function PublicVerifyIndex() {
                       }}
                     >
                       <Copy size={13} /> Copy Link
-                    </Button>
-                    <Button size="sm" onClick={() => printVerificationReceipt(data)}>
-                      <Printer size={13} /> Print Verification PDF
                     </Button>
                   </div>
                 </div>

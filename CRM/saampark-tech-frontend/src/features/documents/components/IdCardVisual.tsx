@@ -141,37 +141,29 @@ export function IdCardFrontVisual({
             </span>
           </div>
 
-          {/* Center Icon-Badged Info Rows */}
+          {/* Center Clean Standard Info Rows */}
           <div className="flex-1 min-w-0 flex flex-col justify-center gap-[3.5px]">
             <div className="flex items-center gap-1.5 text-[7.5px] leading-none">
-              <span className="w-3.5 h-3.5 rounded bg-[#0B1B36] text-white flex items-center justify-center shrink-0" style={{ backgroundColor: isDefaultNavy ? "#0B1B36" : accent }}>
-                <BadgeCheck size={8} />
-              </span>
+              <BadgeCheck size={9} className="text-slate-600 shrink-0" />
               <span className="w-[46px] font-bold text-[#0B1B36] shrink-0">ID No</span>
               <span className="font-bold text-[#0B1B36]">:</span>
               <span className="font-extrabold text-[#0B1B36] truncate">{data.employeeCode}</span>
             </div>
             <div className="flex items-center gap-1.5 text-[7.5px] leading-none">
-              <span className="w-3.5 h-3.5 rounded bg-[#0B1B36] text-white flex items-center justify-center shrink-0" style={{ backgroundColor: isDefaultNavy ? "#0B1B36" : accent }}>
-                <Phone size={8} />
-              </span>
+              <Phone size={9} className="text-slate-600 shrink-0" />
               <span className="w-[46px] font-bold text-[#0B1B36] shrink-0">Phone</span>
               <span className="font-bold text-[#0B1B36]">:</span>
               <span className="font-bold text-[#0B1B36] truncate">{data.phone || "—"}</span>
             </div>
             <div className="flex items-center gap-1.5 text-[7.5px] leading-none">
-              <span className="w-3.5 h-3.5 rounded bg-[#0B1B36] text-white flex items-center justify-center shrink-0" style={{ backgroundColor: isDefaultNavy ? "#0B1B36" : accent }}>
-                <Users size={8} />
-              </span>
+              <Users size={9} className="text-slate-600 shrink-0" />
               <span className="w-[46px] font-bold text-[#0B1B36] shrink-0">Designation</span>
               <span className="font-bold text-[#0B1B36]">:</span>
               <span className="font-extrabold text-[#0B1B36] uppercase truncate">{data.designationLabel || "DESIGNATION"}</span>
             </div>
             {blood && (
               <div className="flex items-center gap-1.5 text-[7.5px] leading-none">
-                <span className="w-3.5 h-3.5 rounded bg-rose-600 text-white flex items-center justify-center shrink-0">
-                  <Droplet size={8} />
-                </span>
+                <Droplet size={9} className="text-slate-600 shrink-0" />
                 <span className="w-[46px] font-bold text-[#0B1B36] shrink-0">Blood Grp</span>
                 <span className="font-bold text-[#0B1B36]">:</span>
                 <span className="font-extrabold text-rose-600 truncate">{blood}</span>
@@ -179,7 +171,7 @@ export function IdCardFrontVisual({
             )}
             {frontCustom.slice(0, 2).map((cf, i) => (
               <div key={i} className="flex items-center gap-1.5 text-[7px] leading-none">
-                <span className="w-3.5 h-3.5 rounded bg-sky-600 text-white flex items-center justify-center shrink-0 text-[6px] font-black">•</span>
+                <span className="w-[9px] text-center text-slate-500 font-bold shrink-0">•</span>
                 <span className="w-[46px] font-bold text-zinc-500 shrink-0 truncate">{cf.label}</span>
                 <span className="font-bold text-[#0B1B36]">:</span>
                 <span className="font-bold text-[#0B1B36] truncate">{cf.value}</span>
@@ -223,7 +215,7 @@ export function IdCardFrontVisual({
       className={`${wClass} rounded-[22px] overflow-hidden bg-white text-zinc-900 shadow-2xl border border-zinc-200 relative select-none shrink-0`}
       style={{
         backgroundImage: "url('/idcard/front_template_web.png')",
-        backgroundSize: "108% 106%",
+        backgroundSize: "111% 102%",
         backgroundPosition: "center",
         backgroundRepeat: "no-repeat",
       }}
@@ -269,38 +261,30 @@ export function IdCardFrontVisual({
 
       {/* Crisp HTML/CSS Info Rows (ID No, Phone, Designation, optional Blood Group) */}
       <div
-        className="absolute pointer-events-none flex flex-col justify-center gap-[2.5px]"
+        className="absolute pointer-events-none flex flex-col justify-center gap-[3px]"
         style={{ left: "11%", right: "8%", top: "56.4%", height: "12.6%" }}
       >
         <div className="flex items-center gap-1.5 text-[7.5px] leading-none">
-          <span className="w-3 h-3 rounded bg-[#0B1B36] text-white flex items-center justify-center shrink-0" style={{ backgroundColor: isDefaultNavy ? "#0B1B36" : accent }}>
-            <BadgeCheck size={7.5} />
-          </span>
+          <BadgeCheck size={9} className="text-slate-600 shrink-0" />
           <span className="w-[48px] font-bold text-[#0B1B36] shrink-0">ID No</span>
           <span className="font-bold text-[#0B1B36]">:</span>
           <span className="font-extrabold text-[#0B1B36] truncate">{data.employeeCode}</span>
         </div>
         <div className="flex items-center gap-1.5 text-[7.5px] leading-none">
-          <span className="w-3 h-3 rounded bg-[#0B1B36] text-white flex items-center justify-center shrink-0" style={{ backgroundColor: isDefaultNavy ? "#0B1B36" : accent }}>
-            <Phone size={7.5} />
-          </span>
+          <Phone size={9} className="text-slate-600 shrink-0" />
           <span className="w-[48px] font-bold text-[#0B1B36] shrink-0">Phone</span>
           <span className="font-bold text-[#0B1B36]">:</span>
           <span className="font-bold text-[#0B1B36] truncate">{data.phone || "—"}</span>
         </div>
         <div className="flex items-center gap-1.5 text-[7.5px] leading-none">
-          <span className="w-3 h-3 rounded bg-[#0B1B36] text-white flex items-center justify-center shrink-0" style={{ backgroundColor: isDefaultNavy ? "#0B1B36" : accent }}>
-            <Users size={7.5} />
-          </span>
+          <Users size={9} className="text-slate-600 shrink-0" />
           <span className="w-[48px] font-bold text-[#0B1B36] shrink-0">Designation</span>
           <span className="font-bold text-[#0B1B36]">:</span>
           <span className="font-extrabold text-[#0B1B36] uppercase truncate">{data.designationLabel || "DESIGNATION"}</span>
         </div>
         {blood && (
           <div className="flex items-center gap-1.5 text-[7.5px] leading-none">
-            <span className="w-3 h-3 rounded bg-rose-600 text-white flex items-center justify-center shrink-0">
-              <Droplet size={7.5} />
-            </span>
+            <Droplet size={9} className="text-slate-600 shrink-0" />
             <span className="w-[48px] font-bold text-[#0B1B36] shrink-0">Blood Grp</span>
             <span className="font-bold text-[#0B1B36]">:</span>
             <span className="font-extrabold text-rose-600 truncate">{blood}</span>

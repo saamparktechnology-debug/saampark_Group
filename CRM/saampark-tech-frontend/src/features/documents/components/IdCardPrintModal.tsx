@@ -141,7 +141,7 @@ function formatPrintDate(val?: string | null): string {
   return p.length === 3 ? `${p[2]}/${p[1]}/${p[0].slice(-2)}` : s;
 }
 
-function buildIdCardPrintHtml(card: IdCardDetail): string {
+export function buildIdCardPrintHtml(card: IdCardDetail): string {
   const t = resolveCardTheme(card);
   const origin = typeof window !== "undefined" ? window.location.origin : "";
   const frontBgUrl = `${origin}/idcard/front_template_web.png`;
@@ -274,7 +274,7 @@ function buildIdCardPrintHtml(card: IdCardDetail): string {
   body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #fff; color: #0B1B36; }
   .wrap { display: flex; gap: 12mm; justify-content: center; flex-wrap: wrap; padding-top: 8mm; }
   .card { width: 64mm; height: 96mm; border-radius: 4.5mm; overflow: hidden; border: 1px solid #d4d4d8; position: relative; background: #fff; box-shadow: 0 4px 16px rgba(11,27,54,0.12); }
-  .front { background-image: url('${escapeHtml(frontBgUrl)}'); background-size: 108% 106%; background-position: center; }
+  .front { background-image: url('${escapeHtml(frontBgUrl)}'); background-size: 111% 102%; background-position: center; background-repeat: no-repeat; }
   .photo-wrap { position: absolute; left: 50%; transform: translateX(-50%); top: 21.2%; width: 28.5%; height: 19%; border-radius: 999px; overflow: hidden; border: 2px solid #fff; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.18); display: flex; align-items: center; justify-content: center; }
   .photo-wrap img { width: 100%; height: 100%; object-fit: cover; }
   .photo-fb { width: 100%; height: 100%; background: linear-gradient(135deg,#4338ca,#0284c7,#059669); color: #fff; font-weight: 900; font-size: 13pt; display: flex; align-items: center; justify-content: center; }
@@ -282,7 +282,7 @@ function buildIdCardPrintHtml(card: IdCardDetail): string {
   .f-pill { position: absolute; left: 50%; transform: translateX(-50%); top: 50.8%; width: 54%; height: 4.0%; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 800; font-size: 5pt; text-transform: uppercase; letter-spacing: 0.05em; border-radius: 999px; background: ${escapeHtml(pillBg)}; }
   .f-grid { position: absolute; left: 11%; right: 8%; top: 56.4%; height: 12.6%; display: flex; flex-direction: column; justify-content: center; gap: 0.7mm; font-size: 5pt; font-weight: 700; color: #0B1B36; }
   .f-row { display: flex; align-items: center; gap: 1.5mm; line-height: 1; }
-  .f-ico { width: 2.8mm; height: 2.8mm; border-radius: 0.7mm; background: ${isDefaultNavy ? "#0B1B36" : escapeHtml(t.accent)}; color: #fff; font-size: 3.8pt; font-weight: 900; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .f-ico { width: 2.6mm; height: 2.6mm; color: #475569; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
   .f-lbl { width: 12.5mm; flex-shrink: 0; }
   .f-meta { position: absolute; left: 14%; right: 14%; top: ${t.showQrCode ? "84.6%" : "74.5%"}; background: #fff; border-radius: 1.5mm; padding: 0.4mm 1mm; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.8mm; font-size: 4.3pt; font-weight: 800; }
   .f-chip { background: #f1f5f9; border: 0.4px solid #cbd5e1; padding: 0.3mm 1.2mm; border-radius: 0.8mm; }
@@ -313,10 +313,10 @@ function buildIdCardPrintHtml(card: IdCardDetail): string {
       <div class="f-name">${escapeHtml(card.employee.user.fullName)}</div>
       <div class="f-pill">${escapeHtml(dept || card.designationLabel)}</div>
       <div class="f-grid">
-        <div class="f-row"><span class="f-ico">ID</span><span class="f-lbl">ID No</span><span>:</span><b style="margin-left:1mm;">${escapeHtml(card.employee.employeeCode)}</b></div>
-        <div class="f-row"><span class="f-ico">PH</span><span class="f-lbl">Phone</span><span>:</span><span style="margin-left:1mm;">${escapeHtml(phone)}</span></div>
-        <div class="f-row"><span class="f-ico">DG</span><span class="f-lbl">Designation</span><span>:</span><b style="margin-left:1mm;text-transform:uppercase;">${escapeHtml(card.designationLabel)}</b></div>
-        ${blood ? `<div class="f-row"><span class="f-ico" style="background:#dc2626;">BG</span><span class="f-lbl">Blood Grp</span><span>:</span><b style="margin-left:1mm;color:#dc2626;">${escapeHtml(blood)}</b></div>` : ""}
+        <div class="f-row"><span class="f-ico"><svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2l3 3h4v4l3 3-3 3v4h-4l-3 3-3-3H5v-4l-3-3 3-3V5h4z"/><path d="m9 12 2 2 4-4"/></svg></span><span class="f-lbl">ID No</span><span>:</span><b style="margin-left:1mm;">${escapeHtml(card.employee.employeeCode)}</b></div>
+        <div class="f-row"><span class="f-ico"><svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg></span><span class="f-lbl">Phone</span><span>:</span><span style="margin-left:1mm;">${escapeHtml(phone)}</span></div>
+        <div class="f-row"><span class="f-ico"><svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><span class="f-lbl">Designation</span><span>:</span><b style="margin-left:1mm;text-transform:uppercase;">${escapeHtml(card.designationLabel)}</b></div>
+        ${blood ? `<div class="f-row"><span class="f-ico"><svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg></span><span class="f-lbl">Blood Grp</span><span>:</span><b style="margin-left:1mm;color:#dc2626;">${escapeHtml(blood)}</b></div>` : ""}
       </div>
       ${t.showQrCode ? `<div class="f-qr"><img src="${card.qrDataUrl}" /></div>` : ""}
     </div>
