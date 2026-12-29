@@ -112,7 +112,13 @@ export async function fetchGroupCompanyRolesMap(companyId?: string | null) {
 
 export const listUsers = asyncHandler(async (req, res) => {
   const p = parsePagination(req, { defaultLimit: 15 });
-  const where = p.search ? { OR: [{ fullName: { contains: p.search } }, { email: { contains: p.search } }] } : {};
+  const isAdmin = Boolean(req.user?.isSuperAdmin) || ["super-admin", "admin", "branch-admin"].includes(String(req.user?.activeRoleSlug || "").toLowerCase());
+  const where = {
+    linkedClientId: null as null,
+    isActive: true,
+    ...(!isAdmin ? { id: req.user!.sub } : {}),
+    ...(p.search ? { OR: [{ fullName: { contains: p.search } }, { email: { contains: p.search } }] } : {}),
+  };
   const [[rows, total], groupRoleMap] = await Promise.all([
     Promise.all([
       req.tenantDb.tenantUserRef.findMany({
