@@ -29,12 +29,12 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { AppPopup } from "@/common/components/AppPopup";
-import { StatusBadge } from "@/common/components/StatusBadge";
 import { UserAvatar } from "@/common/components/UserAvatar";
 import { Badge } from "@/common/components/ui/badge";
 import { Button } from "@/common/components/ui/button";
 import { formatTime12Hr } from "@/common/utility/timeFormat";
 import { useTenantStore } from "@/store/useTenantStore";
+import { useLeadIconConfig } from "../constants/leadIcons";
 import type { LeadRecord } from "../schemas/lead.schema";
 import { useLockLead, useUnlockLead, useUpdateLeadStage } from "../hooks/useLeads";
 
@@ -105,6 +105,7 @@ export function LeadKanbanBoard({
   const stageMut = useUpdateLeadStage();
   const unlockMut = useUnlockLead();
   const lockMut = useLockLead();
+  const { getMeta } = useLeadIconConfig();
 
   const [draggedId, setDraggedId] = useState<string | null>(null);
   const [overStage, setOverStage] = useState<string | null>(null);
@@ -182,6 +183,16 @@ export function LeadKanbanBoard({
                     const phoneDisplay = [l.phone, l.secondaryPhone].filter(Boolean).join(" / ");
                     const canDrag = !l.isLocked || isSuperAdmin;
                     const isPrevClient = Boolean(l.isExistingCustomer || l.existingClientId || l.source === "Previous Client" || l.source === "Existing Customer");
+                    const stageMeta = getMeta("stage", l.status);
+                    const StageIcon = stageMeta.Icon;
+                    const prevMeta = getMeta("highlight", "PREVIOUS_CLIENT");
+                    const PrevIcon = prevMeta.Icon;
+                    const lockMeta = getMeta("highlight", "LOCKED");
+                    const LockIcon = lockMeta.Icon;
+                    const srcMeta = l.source ? getMeta("source", l.source) : null;
+                    const SrcIcon = srcMeta?.Icon;
+                    const unlockMeta = getMeta("highlight", "UNLOCKED");
+                    const UnlockIcon = unlockMeta.Icon;
 
                     return (
                       <div
@@ -223,26 +234,39 @@ export function LeadKanbanBoard({
                           </div>
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-1">
-                          <StatusBadge status={l.status} />
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span
+                            title={`Stage: ${stageMeta.label}`}
+                            className={`w-6 h-6 rounded-sm border inline-flex items-center justify-center ${stageMeta.cls}`}
+                          >
+                            <StageIcon size={12} />
+                          </span>
                           {isPrevClient && (
-                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm bg-purple-600 text-white text-[9.5px] font-extrabold shadow-xs">
-                              <Repeat size={9} /> PREVIOUS CLIENT
+                            <span
+                              title="Previous Client"
+                              className={`w-6 h-6 rounded-sm border inline-flex items-center justify-center shadow-xs ${prevMeta.cls}`}
+                            >
+                              <PrevIcon size={12} />
                             </span>
                           )}
                           {l.isLocked && (
-                            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-sm bg-rose-600 text-white text-[10px] font-extrabold">
-                              <Lock size={9} /> LOCKED
+                            <span
+                              title="Locked Overdue"
+                              className={`w-6 h-6 rounded-sm border inline-flex items-center justify-center ${lockMeta.cls}`}
+                            >
+                              <LockIcon size={12} />
                             </span>
                           )}
                           {highlights.map((hl) => {
-                            const HIcon = hl.icon;
+                            const hMeta = getMeta("highlight", hl.id);
+                            const HIcon = hMeta.Icon;
                             return (
                               <span
                                 key={hl.id}
-                                className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm border text-[9.5px] font-extrabold ${hl.cls}`}
+                                title={hl.label}
+                                className={`w-6 h-6 rounded-sm border inline-flex items-center justify-center ${hMeta.cls}`}
                               >
-                                <HIcon size={9} /> {hl.label}
+                                <HIcon size={12} />
                               </span>
                             );
                           })}
@@ -269,9 +293,12 @@ export function LeadKanbanBoard({
                                   <strong className="text-foreground">{l.interestedCat?.name || "-"}</strong>
                                 </span>
                               </div>
-                              {l.source && (
-                                <span className="px-1.5 py-0.5 rounded-sm bg-muted border border-border text-[9.5px] font-semibold text-foreground/80 shrink-0">
-                                  {l.source}
+                              {srcMeta && SrcIcon && (
+                                <span
+                                  title={`Source: ${srcMeta.label}`}
+                                  className={`w-6 h-6 rounded-sm border inline-flex items-center justify-center shrink-0 ${srcMeta.cls}`}
+                                >
+                                  <SrcIcon size={12} />
                                 </span>
                               )}
                             </div>
@@ -303,8 +330,8 @@ export function LeadKanbanBoard({
                             className="w-8 shrink-0 rounded-sm bg-muted/55 border border-border hover:border-primary/60 py-1.5 px-1 flex flex-col items-center justify-center gap-0.5 transition-colors cursor-pointer"
                           >
                             {historySteps.slice(-4).map((st, idx) => {
-                              const meta = STAGE_ICON_META[st] ?? STAGE_ICON_META.NEW;
-                              const Icon = meta.icon;
+                              const meta = getMeta("stage", st);
+                              const Icon = meta.Icon;
                               return (
                                 <Fragment key={`${l.id}-vic-${idx}`}>
                                   {idx > 0 && <ArrowDown size={8} className="text-muted-foreground" />}
@@ -352,9 +379,9 @@ export function LeadKanbanBoard({
                                 } catch (e) { toast.error(e instanceof Error ? e.message : "Unlock failed"); }
                               }}
                               title="Unlock Lead Directly (SuperAdmin / Admin)"
-                              className="px-2.5 h-7 rounded-full bg-emerald-50 border border-emerald-300 text-emerald-700 hover:bg-emerald-100 text-[10.5px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                              className="w-7 h-7 rounded-full bg-emerald-50 border border-emerald-300 text-emerald-700 hover:bg-emerald-100 inline-flex items-center justify-center cursor-pointer"
                             >
-                              <Unlock size={11} /> Unlock
+                              <UnlockIcon size={13} />
                             </button>
                           ) : (
                             <button

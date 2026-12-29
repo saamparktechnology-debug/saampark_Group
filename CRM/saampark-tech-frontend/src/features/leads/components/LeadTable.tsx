@@ -2,17 +2,16 @@
 
 import { useMemo, type ReactNode } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
-import { Building2, FileText, GitBranch, Lock, Repeat, Store, Unlock } from "lucide-react";
+import { Building2, FileText, GitBranch, Lock, Store, Unlock } from "lucide-react";
 import { toast } from "sonner";
 import { DataTable } from "@/common/components/DataTable";
 import type { ServerTablePaginationBinding } from "@/common/hooks/useServerTableState";
 import { RowActions } from "@/common/components/RowActions";
-import { StatusBadge } from "@/common/components/StatusBadge";
 import { UserAvatar } from "@/common/components/UserAvatar";
-import { Badge } from "@/common/components/ui/badge";
 import { Button } from "@/common/components/ui/button";
 import { formatTime12Hr } from "@/common/utility/timeFormat";
 import { useTenantStore } from "@/store/useTenantStore";
+import { useLeadIconConfig } from "../constants/leadIcons";
 import type { LeadRecord } from "../schemas/lead.schema";
 import { useLockLead, useUnlockLead } from "../hooks/useLeads";
 
@@ -43,6 +42,7 @@ export function LeadTable({
   const isAdmin = Boolean(user?.isSuperAdmin || ["super-admin", "admin"].includes(activeRole?.slug || ""));
   const unlockMut = useUnlockLead();
   const lockMut = useLockLead();
+  const { getMeta } = useLeadIconConfig();
 
   const columns = useMemo<ColumnDef<LeadRecord>[]>(
     () => [
@@ -53,16 +53,24 @@ export function LeadTable({
           const l = row.original;
           const blur = l.isLocked && !isAdmin;
           const isPrevClient = Boolean(l.isExistingCustomer || l.existingClientId || l.source === "Previous Client" || l.source === "Existing Customer");
+          const prevMeta = getMeta("highlight", "PREVIOUS_CLIENT");
+          const PrevIcon = prevMeta.Icon;
+          const convMeta = getMeta("highlight", "CONVERTED");
+          const ConvIcon = convMeta.Icon;
           return (
             <div className={blur ? "blur-[2.5px] select-none opacity-70" : ""}>
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="font-bold text-foreground">{l.businessName}</span>
                 {isPrevClient && (
-                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm bg-purple-600 text-white text-[9.5px] font-extrabold">
-                    <Repeat size={9} /> PREVIOUS CLIENT
+                  <span title="Previous Client" className={`w-5 h-5 rounded-sm border inline-flex items-center justify-center ${prevMeta.cls}`}>
+                    <PrevIcon size={11} />
                   </span>
                 )}
-                {l.convertedClientId && <Badge tone="emerald">Converted</Badge>}
+                {l.convertedClientId && (
+                  <span title="Converted to Client" className={`w-5 h-5 rounded-sm border inline-flex items-center justify-center ${convMeta.cls}`}>
+                    <ConvIcon size={11} />
+                  </span>
+                )}
               </div>
               <p className="text-[11px] text-muted-foreground font-mono">
                 {l.leadCode} • {l.primaryContact} • {l.phone}
@@ -77,16 +85,20 @@ export function LeadTable({
         header: "Service & Source",
         cell: ({ row }) => {
           const l = row.original;
-          const isPrevClient = Boolean(l.isExistingCustomer || l.existingClientId || l.source === "Previous Client" || l.source === "Existing Customer");
+          const srcMeta = getMeta("source", l.source || "Direct");
+          const SrcIcon = srcMeta.Icon;
           return (
             <div className="space-y-0.5">
               <p className="font-semibold text-foreground">{l.interestedCat?.name || "General"}</p>
-              <p className="text-[10.5px] text-muted-foreground flex flex-wrap items-center gap-1">
-                <span className={isPrevClient ? "px-1.5 py-0.2 rounded-sm bg-purple-100 text-purple-800 border border-purple-300 font-bold" : ""}>
-                  {isPrevClient ? "Previous Client" : (l.source || "Direct")}
+              <div className="text-[10.5px] text-muted-foreground flex flex-wrap items-center gap-1.5">
+                <span
+                  title={`Source: ${srcMeta.label}`}
+                  className={`w-5 h-5 rounded-sm border inline-flex items-center justify-center ${srcMeta.cls}`}
+                >
+                  <SrcIcon size={11} />
                 </span>
                 <span>• Gen: {l.createdAt ? String(l.createdAt).slice(0, 10) : "—"}</span>
-              </p>
+              </div>
             </div>
           );
         },
@@ -98,30 +110,41 @@ export function LeadTable({
           const l = row.original;
           const visited = new Set([...(l.stageHistory ?? []).map((h) => h.toStatus), l.status]);
           const hits = SPECIAL_STAGES.filter((s) => visited.has(s.id));
+          const stageMeta = getMeta("stage", l.status);
+          const StageIcon = stageMeta.Icon;
+          const lockMeta = getMeta("highlight", "LOCKED");
+          const LockIcon = lockMeta.Icon;
           return (
-            <div className="space-y-1">
-              <div className="flex flex-wrap items-center gap-1">
-                <button type="button" onClick={() => onStage(l)} className="cursor-pointer">
-                  <StatusBadge status={l.status} />
-                </button>
-                {l.isLocked && (
-                  <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-sm bg-rose-600 text-white text-[9.5px] font-extrabold">
-                    <Lock size={9} /> LOCKED
-                  </span>
-                )}
-              </div>
-              {hits.length > 0 && (
-                <div className="flex flex-wrap gap-1">
-                  {hits.map((h) => {
-                    const Icon = h.icon;
-                    return (
-                      <span key={h.id} className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-sm border text-[9.5px] font-extrabold ${h.cls}`}>
-                        <Icon size={9} /> {h.label}
-                      </span>
-                    );
-                  })}
-                </div>
+            <div className="flex flex-wrap items-center gap-1">
+              <button
+                type="button"
+                onClick={() => onStage(l)}
+                title={`Stage: ${stageMeta.label} (Click to change)`}
+                className={`w-6 h-6 rounded-sm border inline-flex items-center justify-center cursor-pointer ${stageMeta.cls}`}
+              >
+                <StageIcon size={12} />
+              </button>
+              {l.isLocked && (
+                <span
+                  title="Locked Overdue"
+                  className={`w-6 h-6 rounded-sm border inline-flex items-center justify-center ${lockMeta.cls}`}
+                >
+                  <LockIcon size={12} />
+                </span>
               )}
+              {hits.map((h) => {
+                const hMeta = getMeta("highlight", h.id);
+                const HIcon = hMeta.Icon;
+                return (
+                  <span
+                    key={h.id}
+                    title={h.label}
+                    className={`w-6 h-6 rounded-sm border inline-flex items-center justify-center ${hMeta.cls}`}
+                  >
+                    <HIcon size={12} />
+                  </span>
+                );
+              })}
             </div>
           );
         },
@@ -163,7 +186,8 @@ export function LeadTable({
                 <Button
                   size="sm"
                   variant="secondary"
-                  className="h-7 px-2 text-emerald-700 border-emerald-300 bg-emerald-50 hover:bg-emerald-100"
+                  title="Unlock Lead"
+                  className="h-7 w-7 p-0 text-emerald-700 border-emerald-300 bg-emerald-50 hover:bg-emerald-100"
                   onClick={async () => {
                     try {
                       await unlockMut.mutateAsync({ id: l.id, reason: "Direct unlock from table" });
@@ -171,7 +195,7 @@ export function LeadTable({
                     } catch (e) { toast.error(e instanceof Error ? e.message : "Unlock failed"); }
                   }}
                 >
-                  <Unlock size={11} /> Unlock
+                  <Unlock size={12} />
                 </Button>
               )}
               <RowActions

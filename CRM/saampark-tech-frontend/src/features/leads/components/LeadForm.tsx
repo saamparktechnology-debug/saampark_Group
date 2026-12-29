@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery } from "@tanstack/react-query";
@@ -18,7 +18,7 @@ import { formatTime12Hr } from "@/common/utility/timeFormat";
 import { Button } from "@/common/components/ui/button";
 import { Input } from "@/common/components/ui/input";
 import { Label } from "@/common/components/ui/label";
-import { Loader2, Search } from "lucide-react";
+import { Loader2, Search, Sparkles } from "lucide-react";
 import { useGstinLookup } from "@/common/hooks/useGstinLookup";
 import { SHORTCUTS } from "@/common/constants/shortcuts";
 import type { OperationMode } from "@/common/constants/types";
@@ -27,6 +27,7 @@ import { useModulePermission, useTenantStore } from "@/store/useTenantStore";
 import { leadSchema, type LeadFormValues, type LeadRecord } from "../schemas/lead.schema";
 import { LEAD_SOURCE_OPTIONS, leadFormDefaults } from "../constants/leadFormDefaults";
 import { useCreateLead, useUpdateLead } from "../hooks/useLeads";
+import { LeadIconManagerModal } from "./LeadIconManagerModal";
 
 export function LeadForm({
   visible,
@@ -43,6 +44,7 @@ export function LeadForm({
   const activeBranchId = useTenantStore((s) => s.activeBranchId);
   const activeSubBranchId = useTenantStore((s) => s.activeSubBranchId);
   const clientPerm = useModulePermission("CLIENTS");
+  const [iconModalOpen, setIconModalOpen] = useState(false);
   const createMut = useCreateLead();
   const { lookup: lookupGstin, loading: gstLoading } = useGstinLookup();
   const updateMut = useUpdateLead();
@@ -413,7 +415,17 @@ export function LeadForm({
             </div>
           )}
         </div>
+
+        <div className="pt-2 border-t border-border/70 flex flex-wrap items-center justify-between gap-2">
+          <p className="text-[11px] text-muted-foreground">
+            Kanban &amp; List show icons with hover tooltips for stages, sources &amp; highlights.
+          </p>
+          <Button type="button" variant="secondary" size="sm" onClick={() => setIconModalOpen(true)}>
+            <Sparkles size={13} /> Icon Guide &amp; Customize
+          </Button>
+        </div>
       </form>
+      <LeadIconManagerModal visible={iconModalOpen} onClose={() => setIconModalOpen(false)} />
     </AppPopup>
   );
 }
