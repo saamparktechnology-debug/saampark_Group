@@ -13,7 +13,7 @@ async function nextGlobalUserCode(): Promise<string> {
 }
 
 function getTechApiUrl(): string {
-  return (process.env.TECH_API_URL || "http://127.0.0.1:5002").replace(/\/+$/, "");
+  return (process.env.TECH_API_URL || "http://127.0.0.1:4054").replace(/\/+$/, "");
 }
 
 async function notifyTenantUserSync(input: {

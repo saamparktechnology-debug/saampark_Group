@@ -13,6 +13,7 @@ import smtpRoutes from "./modules/smtp/smtp.routes";
 import auditRoutes from "./modules/audit/audit.routes";
 
 const app = express();
+app.set("trust proxy", 1);
 
 app.use(helmet());
 app.use(

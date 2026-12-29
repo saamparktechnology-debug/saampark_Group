@@ -2,6 +2,7 @@ import crypto from "crypto";
 import bcrypt from "bcryptjs";
 import { CompanyStatus } from "@prisma/client";
 import { prisma } from "../../config/prisma";
+import { env } from "../../config/env";
 import { AppError } from "../../shared/errors";
 import { signGroupToken, verifyGroupToken } from "../../shared/jwt";
 import { decryptSecret, generateRandomCode, sha256Hex } from "../../shared/crypto";
@@ -138,8 +139,21 @@ const passwordResetOtpStore = new Map<string, { otpHash: string; expiresAt: numb
 
 export async function requestPasswordResetOtp(email: string) {
   const cleanEmail = email.toLowerCase().trim();
+  const techApiUrl = (process.env.TECH_API_URL || "http://127.0.0.1:4054").replace(/\/+$/, "");
   const user = await prisma.user.findUnique({ where: { email: cleanEmail } });
-  if (!user || !user.isActive) {
+  if (!user) {
+    // Fallback for company-level users not yet synced to Group DB
+    await fetch(`${techApiUrl}/api/auth/forgot-password`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-tenant-domain": "crm.saamparktechnology.com",
+      },
+      body: JSON.stringify({ email: cleanEmail, channel: "EMAIL" }),
+    }).catch(() => null);
+    return { dispatched: true };
+  }
+  if (!user.isActive) {
     return { dispatched: true };
   }
 
@@ -159,15 +173,40 @@ export async function requestPasswordResetOtp(email: string) {
     )
     .join("");
 
-  await sendGroupEmail({
-    to: user.email,
-    subject: "Password Reset Verification OTP",
-    html: `<p>Hello <strong>${user.fullName}</strong>,</p>
+  const [emailSent, waSent] = await Promise.all([
+    sendGroupEmail({
+      to: user.email,
+      purpose: "OTP_AUTH",
+      subject: "Password Reset Verification OTP",
+      html: `<p>Hello <strong>${user.fullName}</strong>,</p>
       <p>We received a request to reset your Saampark CRM password. Enter the 6-digit verification code below:</p>
       <table role="presentation" cellspacing="0" cellpadding="0" style="margin:20px auto;"><tr>${otpTiles}</tr></table>
       <p style="font-size:12.5px;color:#475569;text-align:center;">Valid for <b>10 minutes</b>. If you did not request a password reset, please ignore this email.</p>`,
-    text: `Hello ${user.fullName}, your Saampark CRM password reset OTP is ${otp} (valid for 10 minutes).`,
-  });
+      text: `Hello ${user.fullName}, your Saampark CRM password reset OTP is ${otp} (valid for 10 minutes).`,
+    }),
+    user.phone
+      ? fetch(`${techApiUrl}/api/whatsapp/internal/send-otp`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-internal-sso-secret": env.INTERNAL_SSO_SECRET || "",
+            "x-tenant-domain": "crm.saamparktechnology.com",
+          },
+          body: JSON.stringify({
+            phone: user.phone,
+            name: user.fullName,
+            otp,
+            purpose: "Saampark CRM Password Reset",
+          }),
+        })
+          .then((r) => r.ok)
+          .catch(() => false)
+      : Promise.resolve(false),
+  ]);
+
+  if (!emailSent && !waSent) {
+    throw new AppError(500, "Failed to send OTP email. Please check SMTP configuration.", "OTP_SEND_FAILED");
+  }
 
   return { dispatched: true };
 }
@@ -175,7 +214,22 @@ export async function requestPasswordResetOtp(email: string) {
 export async function resetPasswordWithOtp(email: string, otp: string, newPassword: string) {
   const cleanEmail = email.toLowerCase().trim();
   const entry = passwordResetOtpStore.get(cleanEmail);
-  if (!entry || entry.expiresAt < Date.now()) {
+  if (!entry) {
+    const techApiUrl = (process.env.TECH_API_URL || "http://127.0.0.1:4054").replace(/\/+$/, "");
+    const tenantRes = await fetch(`${techApiUrl}/api/auth/reset-password-otp`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-tenant-domain": "crm.saamparktechnology.com",
+      },
+      body: JSON.stringify({ email: cleanEmail, otp: otp.trim(), newPassword }),
+    }).catch(() => null);
+    if (tenantRes && tenantRes.ok) {
+      return { reset: true };
+    }
+    throw new AppError(400, "OTP expired or not requested", "OTP_EXPIRED");
+  }
+  if (entry.expiresAt < Date.now()) {
     passwordResetOtpStore.delete(cleanEmail);
     throw new AppError(400, "OTP expired or not requested", "OTP_EXPIRED");
   }
