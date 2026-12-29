@@ -47,9 +47,10 @@ interface PermRow {
   canEdit: boolean;
   canDelete: boolean;
   canApprove: boolean;
+  canViewAll: boolean;
 }
 
-const PERM_KEYS = ["canView", "canCreate", "canEdit", "canDelete", "canApprove"] as const;
+const PERM_KEYS = ["canView", "canCreate", "canEdit", "canDelete", "canApprove", "canViewAll"] as const;
 
 export function RbacIndex() {
   const qc = useQueryClient();
@@ -134,6 +135,7 @@ export function RbacIndex() {
                 canEdit: false,
                 canDelete: false,
                 canApprove: false,
+                canViewAll: false,
               }
           )
         );
@@ -159,7 +161,7 @@ export function RbacIndex() {
     mutationFn: async (slug: string) => (await apiClient.post<PermRow[]>(`/api/rbac/permissions/${selectedRoleId}/apply-preset`, { roleSlug: slug })).data,
     onSuccess: (savedRows) => {
       const map = new Map(savedRows.map((p) => [p.moduleCode, p]));
-      setMatrix(modules.map((m) => { const ex = map.get(m); return { moduleCode: m, canView: ex?.canView ?? false, canCreate: ex?.canCreate ?? false, canEdit: ex?.canEdit ?? false, canDelete: ex?.canDelete ?? false, canApprove: ex?.canApprove ?? false }; }));
+      setMatrix(modules.map((m) => { const ex = map.get(m); return { moduleCode: m, canView: ex?.canView ?? false, canCreate: ex?.canCreate ?? false, canEdit: ex?.canEdit ?? false, canDelete: ex?.canDelete ?? false, canApprove: ex?.canApprove ?? false, canViewAll: ex?.canViewAll ?? false }; }));
       toast.success("Fixed role preset applied & saved cleanly");
     },
     onError: (e) => toast.error(e instanceof Error ? e.message : "Failed to apply preset"),
@@ -214,6 +216,7 @@ export function RbacIndex() {
               canEdit: !allChecked,
               canDelete: !allChecked,
               canApprove: !allChecked,
+              canViewAll: !allChecked,
             }
           : r
       )
@@ -281,7 +284,7 @@ export function RbacIndex() {
                 Choose a role above to load and customize its module permissions.
               </p>
             ) : loadingMatrix ? (
-              <table className="w-full text-xs"><tbody><TableRowsSkeleton rows={8} cols={6} /></tbody></table>
+              <table className="w-full text-xs"><tbody><TableRowsSkeleton rows={8} cols={8} /></tbody></table>
             ) : (
               <table className="w-full text-xs">
                 <thead className="bg-muted border-b border-border">
@@ -293,9 +296,9 @@ export function RbacIndex() {
                           type="button"
                           onClick={() => toggleAllColumn(k)}
                           className="hover:text-primary cursor-pointer underline-offset-2 hover:underline"
-                          title={`Toggle all ${k.replace("can", "")}`}
+                          title={`Toggle all ${k === "canViewAll" ? "View All" : k.replace("can", "")}`}
                         >
-                          {k.replace("can", "")}
+                          {k === "canViewAll" ? "View All" : k.replace("can", "")}
                         </button>
                       </th>
                     ))}

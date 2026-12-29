@@ -2,7 +2,41 @@ import { Request, Response, NextFunction } from "express";
 import { AppError } from "../errors";
 import { getPresetMatrixForRole } from "../../core/rbac/rolePresets";
 
-export type PermissionAction = "canView" | "canCreate" | "canEdit" | "canDelete" | "canApprove";
+export type PermissionAction = "canView" | "canCreate" | "canEdit" | "canDelete" | "canApprove" | "canViewAll";
+
+/**
+ * Returns true when the current user is allowed to view ALL records of `moduleCode`
+ * (SuperAdmin/Admin, or explicitly granted `canViewAll` via Role Permission or User Override).
+ */
+export async function hasModuleViewAll(req: Request, moduleCode: string): Promise<boolean> {
+  if (!req.user) return false;
+  const slug = String(req.user.activeRoleSlug || "").toLowerCase();
+  if (req.user.isSuperAdmin || slug === "super-admin" || slug === "admin" || slug === "branch-admin") {
+    return true;
+  }
+  if (req.user.linkedClientId) return false;
+
+  const userOverride = await req.tenantDb.tenantUserPermissionOverride.findUnique({
+    where: { userId_moduleCode: { userId: req.user.sub, moduleCode } },
+    select: { canViewAll: true },
+  });
+  if (userOverride && userOverride.canViewAll !== null && userOverride.canViewAll !== undefined) {
+    return Boolean(userOverride.canViewAll);
+  }
+
+  if (req.user.activeRoleId) {
+    const rolePerm = await req.tenantDb.tenantRolePermission.findUnique({
+      where: { masterRoleId_moduleCode: { masterRoleId: req.user.activeRoleId, moduleCode } },
+      select: { canViewAll: true },
+    });
+    if (rolePerm && rolePerm.canViewAll !== undefined) {
+      return Boolean(rolePerm.canViewAll);
+    }
+  }
+
+  const preset = getPresetMatrixForRole(req.user.activeRoleSlug).find((m) => m.moduleCode === moduleCode);
+  return Boolean(preset?.canViewAll);
+}
 
 export async function assertModulePermission(
   req: Request,

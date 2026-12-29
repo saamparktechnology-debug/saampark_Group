@@ -31,6 +31,7 @@ router.put("/permissions/:masterRoleId", requireAdminOrSuperAdmin, validateBody(
     canEdit: z.boolean(),
     canDelete: z.boolean(),
     canApprove: z.boolean(),
+    canViewAll: z.boolean().optional().default(false),
   })),
 })), rbacController.upsertPermissions);
 
@@ -60,6 +61,7 @@ router.put("/users/:userId/permission-overrides", requireAdminOrSuperAdmin, vali
     canEdit: z.boolean().nullable().optional(),
     canDelete: z.boolean().nullable().optional(),
     canApprove: z.boolean().nullable().optional(),
+    canViewAll: z.boolean().nullable().optional(),
   })),
 })), rbacController.upsertUsersPermissionOverrides);
 

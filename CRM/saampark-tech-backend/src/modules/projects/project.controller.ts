@@ -13,6 +13,7 @@ import { dispatchTenantEmail } from "../../shared/mailer";
 import { fetchGroupCompanyRolesMap } from "../../core/rbac/rbac.controller";
 import { env } from "../../config/env";
 import { assertBranchAccess, buildBranchOnlyWhere, buildBranchScopeWhere } from "../../shared/middleware/branchScope";
+import { hasModuleViewAll } from "../../shared/middleware/rbac";
 import { FALLBACK_TICKET_ROLE_SLUGS } from "../../config/constants";
 import { softDeleteEntity } from "../../core/audit-files/recycleBin.service";
 import { getUnifiedTasksFeed, serializeTicketUploads, syncProjectCommissionEligibility, recalcProjectProgressFromMilestones, provisionComplimentaryOffersForProject } from "./project.service";
@@ -20,7 +21,7 @@ import { getUnifiedTasksFeed, serializeTicketUploads, syncProjectCommissionEligi
 // --- Projects ---
 export const listAll = asyncHandler(async (req, res) => {
   const p = parsePagination(req, { defaultLimit: 15, defaultSortBy: "createdAt" });
-  const isAdmin = req.user!.isSuperAdmin || ["super-admin", "admin"].includes(req.user!.activeRoleSlug);
+  const isAdmin = await hasModuleViewAll(req, "PROJECTS");
   const userTeams = await req.tenantDb.teamMember.findMany({ where: { userId: req.user!.sub }, select: { teamId: true } });
   const teamIds = userTeams.map((t) => t.teamId);
 
@@ -591,7 +592,7 @@ export const listMyEarnings = asyncHandler(async (req, res) => {
 // --- Unified "My Day / All Deadlines" Aggregator (Tasks + Leads + Projects + Milestones + DM Deliverables + Legal + Tickets) ---
 export const listUnifiedTasks = asyncHandler(async (req, res) => {
   const p = parsePagination(req, { defaultLimit: 15 });
-  const isAdmin = req.user!.isSuperAdmin || ["super-admin", "admin"].includes(req.user!.activeRoleSlug);
+  const isAdmin = await hasModuleViewAll(req, "TASKS");
   const [branchOnlyWhere, branchScopeWhere] = await Promise.all([
     buildBranchOnlyWhere(req),
     buildBranchScopeWhere(req),
@@ -634,7 +635,7 @@ export const listUnifiedTasks = asyncHandler(async (req, res) => {
 // --- Tasks ---
 export const listTasks = asyncHandler(async (req, res) => {
   const p = parsePagination(req, { defaultLimit: 15, defaultSortBy: "dueDate", defaultSortOrder: "asc" });
-  const isAdmin = req.user!.isSuperAdmin || ["super-admin", "admin"].includes(req.user!.activeRoleSlug);
+  const isAdmin = await hasModuleViewAll(req, "TASKS");
   const branchOnlyWhere = await buildBranchOnlyWhere(req);
   const fyRange = parseFinancialYearRange(req.query.financialYear ? String(req.query.financialYear) : null);
   const dateRange = buildDateRangeFilter(p);
@@ -816,7 +817,7 @@ export const updateTasks = asyncHandler(async (req, res) => {
 export const updateTasksStatus = asyncHandler(async (req, res) => {
   const existing = await req.tenantDb.task.findUnique({ where: { id: req.params.id } });
   if (!existing) throw new AppError(404, "Task not found");
-  const isAdmin = req.user!.isSuperAdmin || ["super-admin", "admin"].includes(req.user!.activeRoleSlug);
+  const isAdmin = await hasModuleViewAll(req, "TASKS");
   const isAssignee = existing.assignedToId === req.user!.sub || existing.createdById === req.user!.sub;
   if (!isAdmin && !isAssignee) {
     throw new AppError(403, "You can only update status of tasks assigned to you");
@@ -847,7 +848,7 @@ export const deleteTasks = asyncHandler(async (req, res) => {
 export const listTickets = asyncHandler(async (req, res) => {
   const p = parsePagination(req, { defaultLimit: 15, defaultSortBy: "createdAt" });
   const branchOnlyWhere = req.user!.linkedClientId ? {} : await buildBranchOnlyWhere(req);
-  const isAdmin = req.user!.isSuperAdmin || ["super-admin", "admin", "branch-admin"].includes((req.user!.activeRoleSlug || "").toLowerCase());
+  const isAdmin = await hasModuleViewAll(req, "SUPPORT");
   const u = req.user!.sub;
   const staffTicketScope: Prisma.SupportTicketWhereInput =
     !isAdmin && !req.user!.linkedClientId
@@ -1159,7 +1160,7 @@ export const reopenTickets = asyncHandler(async (req, res) => {
 
 // Full Dedicated Project Workspace Page endpoint (placed after /my-earnings, /tasks, /tickets)
 export const getById = asyncHandler(async (req, res) => {
-  const isAdmin = req.user!.isSuperAdmin || ["super-admin", "admin"].includes(req.user!.activeRoleSlug);
+  const isAdmin = await hasModuleViewAll(req, "PROJECTS");
   const project = await req.tenantDb.project.findUnique({
     where: { id: req.params.id },
     include: {

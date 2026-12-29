@@ -20,6 +20,7 @@ interface OverrideRow {
   canEdit: TriState;
   canDelete: TriState;
   canApprove: TriState;
+  canViewAll: TriState;
 }
 
 interface RolePermDefaults {
@@ -28,6 +29,7 @@ interface RolePermDefaults {
   canEdit: boolean;
   canDelete: boolean;
   canApprove: boolean;
+  canViewAll: boolean;
 }
 
 interface OverridesPayload {
@@ -41,6 +43,7 @@ const ACTIONS: Array<{ key: keyof Omit<OverrideRow, "moduleCode">; label: string
   { key: "canEdit", label: "Edit" },
   { key: "canDelete", label: "Delete" },
   { key: "canApprove", label: "Approve" },
+  { key: "canViewAll", label: "View All" },
 ];
 
 function cycleTriState(val: TriState): TriState {
@@ -83,6 +86,7 @@ export function UserPermissionOverridesModal({
           canEdit: ex?.canEdit ?? null,
           canDelete: ex?.canDelete ?? null,
           canApprove: ex?.canApprove ?? null,
+          canViewAll: ex?.canViewAll ?? null,
         };
       })
     );
@@ -118,7 +122,7 @@ export function UserPermissionOverridesModal({
           <div className="mr-auto flex items-center gap-2 text-xs">
             <Badge tone={activeOverrideCount > 0 ? "purple" : "slate"}>{activeOverrideCount} Custom Override{activeOverrideCount === 1 ? "" : "s"}</Badge>
             {activeOverrideCount > 0 && (
-              <Button size="sm" variant="ghost" onClick={() => setRows((p) => p.map((r) => ({ ...r, canView: null, canCreate: null, canEdit: null, canDelete: null, canApprove: null })))}>
+              <Button size="sm" variant="ghost" onClick={() => setRows((p) => p.map((r) => ({ ...r, canView: null, canCreate: null, canEdit: null, canDelete: null, canApprove: null, canViewAll: null })))}>
                 <RotateCcw size={12} /> Reset All
               </Button>
             )}
@@ -149,7 +153,7 @@ export function UserPermissionOverridesModal({
               </tr>
             </thead>
             <tbody className="divide-y divide-border/60">
-              {isLoading ? <TableRowsSkeleton rows={6} cols={6} /> : filtered.map((row) => {
+              {isLoading ? <TableRowsSkeleton rows={6} cols={7} /> : filtered.map((row) => {
                 const hasCustom = ACTIONS.some((a) => row[a.key] !== null);
                 return (
                   <tr key={row.moduleCode} className={hasCustom ? "bg-purple-50/40 dark:bg-purple-950/15" : ""}>

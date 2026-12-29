@@ -8,6 +8,7 @@ export interface ModulePermissionFlags {
   canEdit: boolean;
   canDelete: boolean;
   canApprove: boolean;
+  canViewAll: boolean;
 }
 
 export interface RolePresetMeta {
@@ -19,7 +20,7 @@ export interface RolePresetMeta {
 
 type ActionSpec = Partial<Omit<ModulePermissionFlags, "moduleCode">>;
 
-const FULL: ActionSpec = { canView: true, canCreate: true, canEdit: true, canDelete: true, canApprove: true };
+const FULL: ActionSpec = { canView: true, canCreate: true, canEdit: true, canDelete: true, canApprove: true, canViewAll: true };
 const CRUD: ActionSpec = { canView: true, canCreate: true, canEdit: true, canDelete: true, canApprove: false };
 const EDIT: ActionSpec = { canView: true, canCreate: true, canEdit: true, canDelete: false, canApprove: false };
 const CREATE: ActionSpec = { canView: true, canCreate: true, canEdit: false, canDelete: false, canApprove: false };
@@ -28,10 +29,10 @@ const VIEW: ActionSpec = { canView: true, canCreate: false, canEdit: false, canD
 function buildMatrix(rules: Record<string, ActionSpec> | "ALL_FULL" | "ALL_CRUD"): ModulePermissionFlags[] {
   return MODULE_CODES.map((moduleCode) => {
     if (rules === "ALL_FULL") {
-      return { moduleCode, canView: true, canCreate: true, canEdit: true, canDelete: true, canApprove: true };
+      return { moduleCode, canView: true, canCreate: true, canEdit: true, canDelete: true, canApprove: true, canViewAll: true };
     }
     if (rules === "ALL_CRUD") {
-      return { moduleCode, canView: true, canCreate: true, canEdit: true, canDelete: true, canApprove: false };
+      return { moduleCode, canView: true, canCreate: true, canEdit: true, canDelete: true, canApprove: false, canViewAll: true };
     }
     const spec = rules[moduleCode] ?? {};
     return {
@@ -41,6 +42,7 @@ function buildMatrix(rules: Record<string, ActionSpec> | "ALL_FULL" | "ALL_CRUD"
       canEdit: Boolean(spec.canEdit),
       canDelete: Boolean(spec.canDelete),
       canApprove: Boolean(spec.canApprove),
+      canViewAll: Boolean(spec.canViewAll),
     };
   });
 }
@@ -287,6 +289,7 @@ export async function resolveEffectivePermissions(
           canEdit: dbRole.canEdit,
           canDelete: dbRole.canDelete,
           canApprove: dbRole.canApprove,
+          canViewAll: dbRole.canViewAll,
         }
       : preset ?? {
           moduleCode,
@@ -295,6 +298,7 @@ export async function resolveEffectivePermissions(
           canEdit: false,
           canDelete: false,
           canApprove: false,
+          canViewAll: false,
         };
 
     if (!ov) return base;
@@ -306,6 +310,7 @@ export async function resolveEffectivePermissions(
       canEdit: ov.canEdit !== null && ov.canEdit !== undefined ? ov.canEdit : base.canEdit,
       canDelete: ov.canDelete !== null && ov.canDelete !== undefined ? ov.canDelete : base.canDelete,
       canApprove: ov.canApprove !== null && ov.canApprove !== undefined ? ov.canApprove : base.canApprove,
+      canViewAll: ov.canViewAll !== null && ov.canViewAll !== undefined ? ov.canViewAll : base.canViewAll,
     };
   });
 }

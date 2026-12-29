@@ -11,6 +11,7 @@ import { getFinancialYear, parseFinancialYearRange, startOfDayUtc } from "../../
 import { dispatchMultiChannelMessage } from "../../shared/comms";
 import { formatLeadStageTag, syncWhatsappContactWithTags } from "../../core/whatsapp/whatsappPanelSync.service";
 import { assertBranchAccess, buildBranchScopeWhere, isAdminOrSuperAdminUser } from "../../shared/middleware/branchScope";
+import { hasModuleViewAll } from "../../shared/middleware/rbac";
 import { logActivity } from "../../core/audit-files/activity.service";
 import { softDeleteEntity } from "../../core/audit-files/recycleBin.service";
 
@@ -74,7 +75,7 @@ function isLeadAdminUser(user?: { isSuperAdmin?: boolean; activeRoleSlug?: strin
 export const listLeads = asyncHandler(async (req, res) => {
   const p = parsePagination(req, { defaultLimit: 15, defaultSortBy: "createdAt" });
   const branchWhere = await buildBranchScopeWhere(req);
-  const isAdmin = isLeadAdminUser(req.user);
+  const isAdmin = await hasModuleViewAll(req, "LEADS");
   const selfUserId = req.user!.sub;
   const selfLeadScope = isAdmin
     ? {}
@@ -333,7 +334,7 @@ export const getLeadsById = asyncHandler(async (req, res) => {
   if (!lead || lead.deletedAt) throw new AppError(404, "Lead not found");
   await assertBranchAccess(req, lead.branchId, lead.subBranchId);
   if (
-    !isLeadAdminUser(req.user) &&
+    !(await hasModuleViewAll(req, "LEADS")) &&
     lead.ownerId !== req.user!.sub &&
     lead.assignedToId !== req.user!.sub &&
     lead.telecallerId !== req.user!.sub
@@ -712,7 +713,7 @@ export const listClients = asyncHandler(async (req, res) => {
   const p = parsePagination(req, { defaultLimit: 15, defaultSortBy: "createdAt" });
   const branchWhere = req.user!.linkedClientId ? {} : await buildBranchScopeWhere(req);
   const dateRange = buildDateRangeFilter(p);
-  const isAdmin = isAdminOrSuperAdminUser(req.user);
+  const isAdmin = await hasModuleViewAll(req, "CLIENTS");
   const u = req.user!.sub;
   const staffClientScope =
     !isAdmin && !req.user!.linkedClientId

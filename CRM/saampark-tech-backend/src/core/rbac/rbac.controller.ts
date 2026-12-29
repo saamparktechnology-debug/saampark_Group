@@ -62,7 +62,7 @@ export const getPermissionsById = asyncHandler(async (req, res) => {
 export const upsertPermissions = asyncHandler(async (req, res) => {
   const masterRoleId = req.params.masterRoleId;
   const saved = await req.tenantDb.$transaction(
-    req.body.permissions.map((p: { moduleCode: string; canView: boolean; canCreate: boolean; canEdit: boolean; canDelete: boolean; canApprove: boolean }) =>
+    req.body.permissions.map((p: { moduleCode: string; canView: boolean; canCreate: boolean; canEdit: boolean; canDelete: boolean; canApprove: boolean; canViewAll?: boolean }) =>
       req.tenantDb.tenantRolePermission.upsert({
         where: { masterRoleId_moduleCode: { masterRoleId, moduleCode: p.moduleCode } },
         update: p,
@@ -234,7 +234,7 @@ export const getUsersPermissionOverrides = asyncHandler(async (req, res) => {
 
   let roleDefaults: Record<
     string,
-    { canView: boolean; canCreate: boolean; canEdit: boolean; canDelete: boolean; canApprove: boolean }
+    { canView: boolean; canCreate: boolean; canEdit: boolean; canDelete: boolean; canApprove: boolean; canViewAll: boolean }
   > = {};
   if (targetUser) {
     const g = groupRoleMap.get(targetUser.masterUserId);
@@ -253,6 +253,7 @@ export const getUsersPermissionOverrides = asyncHandler(async (req, res) => {
           canEdit: p.canEdit,
           canDelete: p.canDelete,
           canApprove: p.canApprove,
+          canViewAll: p.canViewAll,
         },
       ])
     );
@@ -273,13 +274,15 @@ export const upsertUsersPermissionOverrides = asyncHandler(async (req, res) => {
     canEdit?: boolean | null;
     canDelete?: boolean | null;
     canApprove?: boolean | null;
+    canViewAll?: boolean | null;
   }>).filter(
     (o) =>
-      o.canView !== null && o.canView !== undefined ||
-      o.canCreate !== null && o.canCreate !== undefined ||
-      o.canEdit !== null && o.canEdit !== undefined ||
-      o.canDelete !== null && o.canDelete !== undefined ||
-      o.canApprove !== null && o.canApprove !== undefined
+      (o.canView !== null && o.canView !== undefined) ||
+      (o.canCreate !== null && o.canCreate !== undefined) ||
+      (o.canEdit !== null && o.canEdit !== undefined) ||
+      (o.canDelete !== null && o.canDelete !== undefined) ||
+      (o.canApprove !== null && o.canApprove !== undefined) ||
+      (o.canViewAll !== null && o.canViewAll !== undefined)
   );
 
   const saved = await req.tenantDb.$transaction(async (tx) => {
@@ -294,6 +297,7 @@ export const upsertUsersPermissionOverrides = asyncHandler(async (req, res) => {
           canEdit: o.canEdit ?? null,
           canDelete: o.canDelete ?? null,
           canApprove: o.canApprove ?? null,
+          canViewAll: o.canViewAll ?? null,
         },
       });
     }

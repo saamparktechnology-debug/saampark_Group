@@ -8,7 +8,8 @@ import { getFinancialYear, parseFinancialYearRange } from "../../shared/date";
 import { buildVerifyUrl, generateQrDataUrl, registerPublicQrDocument } from "../../shared/qr";
 import { dispatchTenantEmail } from "../../shared/mailer";
 import { generateQuotationPdfBuffer } from "../../shared/pdfGenerator";
-import { assertBranchAccess, buildBranchScopeWhere, isAdminOrSuperAdminUser } from "../../shared/middleware/branchScope";
+import { assertBranchAccess, buildBranchScopeWhere } from "../../shared/middleware/branchScope";
+import { hasModuleViewAll } from "../../shared/middleware/rbac";
 import { softDeleteEntity } from "../../core/audit-files/recycleBin.service";
 
 // --- Public Email Action Links (Client Accept / Revise / Reject from Email) ---
@@ -76,7 +77,7 @@ export const listQuotations = asyncHandler(async (req, res) => {
   const branchWhere = req.user!.linkedClientId ? {} : await buildBranchScopeWhere(req);
   const fyRange = parseFinancialYearRange(req.query.financialYear ? String(req.query.financialYear) : null);
   const dateRange = mergeDateRanges(fyRange, buildDateRangeFilter(p));
-  const isAdmin = isAdminOrSuperAdminUser(req.user);
+  const isAdmin = await hasModuleViewAll(req, "QUOTATIONS");
   const u = req.user!.sub;
   const staffQuotationScope =
     !isAdmin && !req.user!.linkedClientId

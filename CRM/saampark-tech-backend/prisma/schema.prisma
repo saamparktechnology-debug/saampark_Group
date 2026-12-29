@@ -474,6 +474,7 @@ model TenantRolePermission {
   canEdit      Boolean  @default(false)
   canDelete    Boolean  @default(false)
   canApprove   Boolean  @default(false)
+  canViewAll   Boolean  @default(false)
   updatedAt    DateTime @updatedAt
 
   @@unique([masterRoleId, moduleCode])
@@ -489,6 +490,7 @@ model TenantUserPermissionOverride {
   canEdit    Boolean?
   canDelete  Boolean?
   canApprove Boolean?
+  canViewAll Boolean?
   updatedAt  DateTime @updatedAt
 
   user TenantUserRef @relation(fields: [userId], references: [id], onDelete: Cascade)

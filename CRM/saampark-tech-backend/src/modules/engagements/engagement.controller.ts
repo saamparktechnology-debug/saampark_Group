@@ -7,7 +7,8 @@ import { AppError } from "../../shared/errors";
 import { addCycles } from "../../shared/date";
 import { nextDocumentNumber, round2 } from "../../shared/finance";
 import { getFinancialYear, parseFinancialYearRange } from "../../shared/date";
-import { assertBranchAccess, buildBranchScopeWhere, isAdminOrSuperAdminUser } from "../../shared/middleware/branchScope";
+import { assertBranchAccess, buildBranchScopeWhere } from "../../shared/middleware/branchScope";
+import { hasModuleViewAll } from "../../shared/middleware/rbac";
 import { syncEngagementReminders } from "../../core/reminders/reminder.service";
 import { serializeDeliverableProofs } from "./engagement.service";
 import { dispatchMultiChannelMessage } from "../../shared/comms";
@@ -20,7 +21,7 @@ export const listAll = asyncHandler(async (req, res) => {
   const track = String(req.query.track || "").toLowerCase();
   const healthFilter = String(req.query.health || "").toUpperCase();
   const assigneeFilter = String(req.query.assignee || "").trim().toLowerCase();
-  const isAdmin = isAdminOrSuperAdminUser(req.user);
+  const isAdmin = (await hasModuleViewAll(req, "SUBSCRIPTIONS")) || (await hasModuleViewAll(req, "DIGITAL_MARKETING"));
   let staffEngagementScope: Record<string, unknown> = {};
   if (!isAdmin && !req.user!.linkedClientId) {
     const userTeams = await req.tenantDb.teamMember.findMany({ where: { userId: req.user!.sub }, select: { teamId: true } });

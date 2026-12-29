@@ -10,7 +10,8 @@ import { nextDocumentNumber, round2 } from "../../shared/finance";
 import { getFinancialYear, startOfDayUtc } from "../../shared/date";
 import { recordAutoExpense } from "../../shared/autoExpense";
 import { buildVerifyUrl, generateQrDataUrl, registerPublicQrDocument } from "../../shared/qr";
-import { assertBranchAccess, buildBranchScopeWhere, isAdminOrSuperAdminUser } from "../../shared/middleware/branchScope";
+import { assertBranchAccess, buildBranchScopeWhere } from "../../shared/middleware/branchScope";
+import { hasModuleViewAll } from "../../shared/middleware/rbac";
 import { toPublicUploadUrl } from "../../shared/middleware/upload";
 
 // --- Biometric ADMS HTTP Push Protocol (/iclock/cdata) ---
@@ -374,7 +375,7 @@ export const listLeaves = asyncHandler(async (req, res) => {
 
 export const listPayrollRuns = asyncHandler(async (req, res) => {
   const p = parsePagination(req, { defaultLimit: 15 });
-  const isAdmin = isAdminOrSuperAdminUser(req.user);
+  const isAdmin = await hasModuleViewAll(req, "PAYROLL");
   const runWhere = isAdmin
     ? {}
     : { payslips: { some: { employee: { userId: req.user!.sub } } } };
@@ -470,7 +471,7 @@ export const listAdvances = asyncHandler(async (req, res) => {
 
 export const getPayrollRunsPayslips = asyncHandler(async (req, res) => {
   const p = parsePagination(req, { defaultLimit: 20 });
-  const isAdmin = isAdminOrSuperAdminUser(req.user);
+  const isAdmin = await hasModuleViewAll(req, "PAYROLL");
   const where = {
     payrollRunId: req.params.id,
     ...(!isAdmin ? { employee: { userId: req.user!.sub } } : {}),
@@ -489,7 +490,7 @@ export const getPayrollRunsPayslips = asyncHandler(async (req, res) => {
 });
 
 export const getEarningsSummary = asyncHandler(async (req, res) => {
-  const isAdmin = isAdminOrSuperAdminUser(req.user);
+  const isAdmin = await hasModuleViewAll(req, "PAYROLL");
   const requestedUserId = isAdmin && req.query.userId ? String(req.query.userId) : req.user!.sub;
   const userFilter = isAdmin && !req.query.userId ? {} : { userId: requestedUserId };
 

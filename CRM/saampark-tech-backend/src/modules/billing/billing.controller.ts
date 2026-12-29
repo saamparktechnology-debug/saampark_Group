@@ -16,6 +16,7 @@ import { toPublicUploadUrl } from "../../shared/middleware/upload";
 import { softDeleteEntity } from "../../core/audit-files/recycleBin.service";
 import { syncEngagementReminders, syncInvoiceReminders } from "../../core/reminders/reminder.service";
 import { assertBranchAccess, buildBranchOnlyWhere, buildBranchScopeWhere, isAdminOrSuperAdminUser } from "../../shared/middleware/branchScope";
+import { hasModuleViewAll } from "../../shared/middleware/rbac";
 import { syncProjectCommissionEligibility } from "../projects/project.service";
 import { syncEngagementCycleCommissions } from "../engagements/engagement.controller";
 import { InvoicePaymentSplit, allocatePaidToSplits, matchDmPackagePreset, PROJECT_CATEGORY_SLUGS, SUBSCRIPTION_DM_CATEGORY_SLUGS, LEGAL_CATEGORY_SLUGS, PROJECT_KEYWORD_RE, DM_KEYWORD_RE, LEGAL_KEYWORD_RE, receiptSplitRowSchema } from "./billing.service";
@@ -100,7 +101,7 @@ export const listInvoices = asyncHandler(async (req, res) => {
   const paymentPlan = String(req.query.paymentPlan || "").toUpperCase();
   const sourceType = req.query.sourceType ? String(req.query.sourceType) as InvoiceSourceType : undefined;
 
-  const isAdmin = isAdminOrSuperAdminUser(req.user);
+  const isAdmin = await hasModuleViewAll(req, "INVOICES");
   const u = req.user!.sub;
   const staffInvoiceScope =
     !isAdmin && !req.user!.linkedClientId

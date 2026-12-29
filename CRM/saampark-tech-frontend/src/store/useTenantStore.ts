@@ -59,6 +59,7 @@ export interface RolePermissionItem {
   canEdit: boolean;
   canDelete: boolean;
   canApprove: boolean;
+  canViewAll?: boolean;
 }
 
 interface TenantState {
@@ -95,6 +96,7 @@ interface TenantState {
     canEdit: boolean;
     canDelete: boolean;
     canApprove: boolean;
+    canViewAll: boolean;
   };
 }
 
@@ -286,10 +288,10 @@ export const useTenantStore = create<TenantState>((set, get) => ({
 
   getModulePermissions: (moduleCode) => {
     const { user, activeRole, company, permissions } = get();
-    const denied = { canView: false, canCreate: false, canEdit: false, canDelete: false, canApprove: false };
+    const denied = { canView: false, canCreate: false, canEdit: false, canDelete: false, canApprove: false, canViewAll: false };
     if (!user || !company) return denied;
     if (user.isSuperAdmin || activeRole?.slug === "super-admin") {
-      return { canView: true, canCreate: true, canEdit: true, canDelete: true, canApprove: true };
+      return { canView: true, canCreate: true, canEdit: true, canDelete: true, canApprove: true, canViewAll: true };
     }
     const mods = company.enabledModules ?? [];
     const moduleEnabled =
@@ -299,10 +301,10 @@ export const useTenantStore = create<TenantState>((set, get) => ({
     if (!moduleEnabled) return denied;
     const perm = permissions.find((p) => p.moduleCode === moduleCode);
     if (perm) {
-      return { canView: perm.canView, canCreate: perm.canCreate, canEdit: perm.canEdit, canDelete: perm.canDelete, canApprove: perm.canApprove };
+      return { canView: perm.canView, canCreate: perm.canCreate, canEdit: perm.canEdit, canDelete: perm.canDelete, canApprove: perm.canApprove, canViewAll: Boolean(perm.canViewAll) };
     }
     if (activeRole?.slug === "admin") {
-      return { canView: true, canCreate: true, canEdit: true, canDelete: true, canApprove: false };
+      return { canView: true, canCreate: true, canEdit: true, canDelete: true, canApprove: false, canViewAll: true };
     }
     return denied;
   },
@@ -315,10 +317,10 @@ export function useModulePermission(moduleCode: string) {
   const permissions = useTenantStore((s) => s.permissions);
 
   return useMemo(() => {
-    const denied = { canView: false, canCreate: false, canEdit: false, canDelete: false, canApprove: false };
+    const denied = { canView: false, canCreate: false, canEdit: false, canDelete: false, canApprove: false, canViewAll: false };
     if (!user || !company) return denied;
     if (user.isSuperAdmin || activeRole?.slug === "super-admin") {
-      return { canView: true, canCreate: true, canEdit: true, canDelete: true, canApprove: true };
+      return { canView: true, canCreate: true, canEdit: true, canDelete: true, canApprove: true, canViewAll: true };
     }
     const mods = company.enabledModules ?? [];
     const moduleEnabled =
@@ -334,10 +336,11 @@ export function useModulePermission(moduleCode: string) {
         canEdit: perm.canEdit,
         canDelete: perm.canDelete,
         canApprove: perm.canApprove,
+        canViewAll: Boolean(perm.canViewAll),
       };
     }
     if (activeRole?.slug === "admin") {
-      return { canView: true, canCreate: true, canEdit: true, canDelete: true, canApprove: false };
+      return { canView: true, canCreate: true, canEdit: true, canDelete: true, canApprove: false, canViewAll: true };
     }
     return denied;
   }, [user, activeRole, company, permissions, moduleCode]);

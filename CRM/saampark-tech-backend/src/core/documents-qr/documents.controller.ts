@@ -8,6 +8,7 @@ import { getFinancialYear } from "../../shared/date";
 import { buildVerifyUrl, generateQrDataUrl, registerPublicQrDocument } from "../../shared/qr";
 import { dispatchMultiChannelMessage } from "../../shared/comms";
 import { isAdminOrSuperAdminUser } from "../../shared/middleware/branchScope";
+import { hasModuleViewAll } from "../../shared/middleware/rbac";
 
 // --- Public Universal QR Verification Endpoint (No Login Required) ---
 export const listPublicVerify = asyncHandler(async (req, res) => {
@@ -605,7 +606,7 @@ export const getPublicVerifyDocument = asyncHandler(async (req, res) => {
 // --- Full-Time Employee ID Cards ---
 export const listIdCards = asyncHandler(async (req, res) => {
   const p = parsePagination(req, { defaultLimit: 12 });
-  const isAdmin = isAdminOrSuperAdminUser(req.user);
+  const isAdmin = await hasModuleViewAll(req, "ID_CARDS");
   const where = {
     ...(!isAdmin ? { employee: { userId: req.user!.sub } } : {}),
     ...(req.query.employeeId && isAdmin ? { employeeId: String(req.query.employeeId) } : {}),
@@ -633,7 +634,7 @@ export const getIdCards = asyncHandler(async (req, res) => {
     },
   });
   if (!card) throw new AppError(404, "Employee ID card not found");
-  if (!isAdminOrSuperAdminUser(req.user) && card.employee.userId !== req.user!.sub) {
+  if (!(await hasModuleViewAll(req, "ID_CARDS")) && card.employee.userId !== req.user!.sub) {
     throw new AppError(403, "You can only view your own ID card");
   }
 
@@ -872,7 +873,7 @@ export const listCertificates = asyncHandler(async (req, res) => {
     : req.query.clientId
       ? String(req.query.clientId)
       : undefined;
-  const isAdmin = isAdminOrSuperAdminUser(req.user);
+  const isAdmin = await hasModuleViewAll(req, "CERTIFICATES");
   const staffCertScope =
     !isAdmin && !req.user!.linkedClientId
       ? {
@@ -1080,7 +1081,7 @@ export const revokeCertificates = asyncHandler(async (req, res) => {
 
 export const listLetters = asyncHandler(async (req, res) => {
   const p = parsePagination(req, { defaultLimit: 15 });
-  const isAdmin = isAdminOrSuperAdminUser(req.user);
+  const isAdmin = await hasModuleViewAll(req, "OFFICIAL_LETTERS");
   const where = {
     ...(!isAdmin ? { OR: [{ recipientId: req.user!.sub }, { recipientName: req.user!.fullName }] } : {}),
     ...(p.search ? { OR: [{ letterNo: { contains: p.search } }, { recipientName: { contains: p.search } }, { subject: { contains: p.search } }] } : {}),
