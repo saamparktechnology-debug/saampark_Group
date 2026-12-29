@@ -18,7 +18,7 @@ import { formatTime12Hr } from "@/common/utility/timeFormat";
 import { Button } from "@/common/components/ui/button";
 import { Input } from "@/common/components/ui/input";
 import { Label } from "@/common/components/ui/label";
-import { Loader2, Search, Sparkles, Tag } from "lucide-react";
+import { Loader2, Search, Sparkles, Tag, X } from "lucide-react";
 import { useGstinLookup } from "@/common/hooks/useGstinLookup";
 import { SHORTCUTS } from "@/common/constants/shortcuts";
 import type { OperationMode } from "@/common/constants/types";
@@ -439,6 +439,19 @@ export function LeadForm({
                     style={{ borderColor: t.colorHex, color: t.colorHex }}
                   >
                     <Tag size={10} /> {t.name}
+                    {!isReadOnly && (
+                      <button
+                        type="button"
+                        title={`Remove ${t.name}`}
+                        onClick={() => {
+                          const cur = watch("tagIds") ?? [];
+                          setValue("tagIds", cur.filter((id) => id !== t.id), { shouldDirty: true });
+                        }}
+                        className="ml-0.5 hover:opacity-70 cursor-pointer"
+                      >
+                        <X size={10} />
+                      </button>
+                    )}
                   </span>
                 );
               })
