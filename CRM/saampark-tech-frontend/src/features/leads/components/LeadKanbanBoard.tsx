@@ -238,24 +238,24 @@ export function LeadKanbanBoard({
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span
                             title={`Stage: ${stageMeta.label}`}
-                            className={`w-6 h-6 rounded-sm border inline-flex items-center justify-center ${stageMeta.cls}`}
+                            className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm border text-[10px] font-extrabold ${stageMeta.cls}`}
                           >
-                            <StageIcon size={12} />
+                            <StageIcon size={10} /> {stageMeta.label}
                           </span>
                           {isPrevClient && (
                             <span
                               title="Previous Client"
-                              className={`w-6 h-6 rounded-sm border inline-flex items-center justify-center shadow-xs ${prevMeta.cls}`}
+                              className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm border text-[10px] font-extrabold shadow-xs ${prevMeta.cls}`}
                             >
-                              <PrevIcon size={12} />
+                              <PrevIcon size={10} /> PREVIOUS CLIENT
                             </span>
                           )}
                           {l.isLocked && (
                             <span
                               title="Locked Overdue"
-                              className={`w-6 h-6 rounded-sm border inline-flex items-center justify-center ${lockMeta.cls}`}
+                              className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm border text-[10px] font-extrabold ${lockMeta.cls}`}
                             >
-                              <LockIcon size={12} />
+                              <LockIcon size={10} /> LOCKED
                             </span>
                           )}
                           {highlights.map((hl) => {
@@ -265,9 +265,9 @@ export function LeadKanbanBoard({
                               <span
                                 key={hl.id}
                                 title={hl.label}
-                                className={`w-6 h-6 rounded-sm border inline-flex items-center justify-center ${hMeta.cls}`}
+                                className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm border text-[9.5px] font-extrabold ${hMeta.cls}`}
                               >
-                                <HIcon size={12} />
+                                <HIcon size={10} /> {hl.label}
                               </span>
                             );
                           })}
@@ -294,7 +294,7 @@ export function LeadKanbanBoard({
                                   <strong className="text-foreground">{l.interestedCat?.name || "-"}</strong>
                                 </span>
                               </div>
-                              {srcMeta && SrcIcon && (
+                              {srcMeta && SrcIcon && !isPrevClient && (
                                 <span
                                   title={`Source: ${srcMeta.label}`}
                                   className={`w-6 h-6 rounded-sm border inline-flex items-center justify-center shrink-0 ${srcMeta.cls}`}
