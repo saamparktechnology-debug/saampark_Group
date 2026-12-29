@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Building2, Shield } from "lucide-react";
+import { ArrowRight, Building2, Globe, Shield, Sparkles } from "lucide-react";
 import { AppPopup } from "@/common/components/AppPopup";
 import { Button } from "@/common/components/ui/button";
 import { Badge } from "@/common/components/ui/badge";
@@ -30,7 +30,7 @@ export function CompanyPickerModal({
       visible={visible}
       onClose={onClose}
       title="Select Company Workspace"
-      subtitle="Choose a company to open via Single Sign-On (no second login needed)."
+      subtitle="Choose a workspace to launch via Single Sign-On."
       size="md"
       footer={
         isSuperAdmin ? (
@@ -40,7 +40,7 @@ export function CompanyPickerModal({
         ) : undefined
       }
     >
-      <div className="space-y-2.5">
+      <div className="space-y-3">
         {companies.length === 0 ? (
           <p className="text-xs text-muted-foreground text-center py-6">
             No active companies assigned to this account yet.
@@ -48,32 +48,51 @@ export function CompanyPickerModal({
         ) : (
           companies.map((entry) => {
             const accent = entry.company.accentColorHex || "#2563eb";
+            const logoSrc =
+              entry.company.logoUrl && /^https?:\/\//i.test(entry.company.logoUrl)
+                ? entry.company.logoUrl
+                : "/saampark-logo.png";
+            const primaryRole = entry.roles?.[0]?.name;
             return (
               <button
                 key={entry.company.id}
                 type="button"
                 disabled={isLoading}
                 onClick={() => onSelectCompany(entry)}
-                className="w-full text-left surface-card p-3.5 flex items-center gap-3 hover:border-primary/60 transition-all cursor-pointer disabled:opacity-60"
+                className="group w-full text-left rounded-xl border border-slate-200 dark:border-slate-700 bg-gradient-to-r from-white to-slate-50/80 dark:from-slate-900 dark:to-slate-900/60 p-4 flex items-center gap-3.5 shadow-sm hover:shadow-md hover:border-blue-500/60 transition-all cursor-pointer disabled:opacity-60 relative overflow-hidden"
               >
-                <div
+                <span
                   style={{ backgroundColor: accent }}
-                  className="w-10 h-10 rounded-sm text-white flex items-center justify-center shrink-0 font-black text-xs shadow-sm"
-                >
-                  {entry.company.code.slice(0, 3)}
+                  className="absolute left-0 top-0 bottom-0 w-1.5 rounded-l-xl"
+                />
+                <div className="w-12 h-12 rounded-xl bg-white border border-slate-200/90 shadow-xs flex items-center justify-center p-1.5 shrink-0 ml-1">
+                  <img
+                    src={logoSrc}
+                    alt={entry.company.name}
+                    onError={(e) => {
+                      (e.currentTarget as HTMLImageElement).src = "/saampark-logo.png";
+                    }}
+                    className="w-full h-full object-contain"
+                  />
                 </div>
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <p className="text-xs font-bold text-foreground truncate">{entry.company.name}</p>
+                    <p className="text-sm font-extrabold text-foreground truncate">{entry.company.name}</p>
                     <Badge tone="blue">{entry.company.code}</Badge>
                   </div>
-                  <p className="text-[11px] text-muted-foreground truncate mt-0.5">
-                    {entry.company.primaryDomain} • {entry.roleCount}{" "}
-                    {entry.roleCount === 1 ? "Role" : "Roles"}
-                    {entry.requiresRolePicker ? " (role picker next)" : " (direct launch)"}
-                  </p>
+                  <div className="flex items-center gap-2 flex-wrap text-[11px] text-muted-foreground">
+                    <span className="inline-flex items-center gap-1 font-medium text-slate-600 dark:text-slate-300">
+                      <Globe size={11} className="text-blue-500" /> {entry.company.primaryDomain}
+                    </span>
+                    <span>•</span>
+                    <span className="inline-flex items-center gap-1 font-semibold text-emerald-600 dark:text-emerald-400">
+                      <Sparkles size={10} /> {primaryRole || `${entry.roleCount} ${entry.roleCount === 1 ? "Role" : "Roles"}`}
+                    </span>
+                  </div>
                 </div>
-                <ArrowRight size={15} className="text-muted-foreground shrink-0" />
+                <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-blue-600 text-white text-[11px] font-bold shadow-xs group-hover:bg-blue-700 transition-colors shrink-0">
+                  Open <ArrowRight size={13} className="group-hover:translate-x-0.5 transition-transform" />
+                </span>
               </button>
             );
           })
