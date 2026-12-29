@@ -67,8 +67,12 @@ export function LeadTagManagerModal({
 
   const deleteMut = useMutation({
     mutationFn: async (id: string) => apiClient.delete(`/api/crm/tags/${id}`),
-    onSuccess: () => {
+    onSuccess: (_res, deletedId) => {
+      if (selectedTagIds.includes(deletedId)) {
+        onToggleTag(deletedId);
+      }
       qc.invalidateQueries({ queryKey: ["crm-tags"] });
+      qc.invalidateQueries({ queryKey: ["erp-leads"] });
       toast.success("Tag deleted");
     },
     onError: (e) => toast.error(e instanceof Error ? e.message : "Failed to delete tag"),

@@ -65,7 +65,12 @@ export const createTags = asyncHandler(async (req, res) => {
 });
 
 export const deleteTags = asyncHandler(async (req, res) => {
-  await req.tenantDb.crmTag.delete({ where: { id: req.params.id } });
+  const id = req.params.id;
+  await req.tenantDb.$transaction(async (tx) => {
+    await tx.leadTagMap.deleteMany({ where: { tagId: id } });
+    await tx.clientTagMap.deleteMany({ where: { tagId: id } });
+    await tx.crmTag.delete({ where: { id } });
+  });
   return sendSuccess(res, { deleted: true }, "Tag deleted");
 });
 
