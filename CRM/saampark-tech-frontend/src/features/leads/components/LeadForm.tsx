@@ -18,7 +18,7 @@ import { formatTime12Hr } from "@/common/utility/timeFormat";
 import { Button } from "@/common/components/ui/button";
 import { Input } from "@/common/components/ui/input";
 import { Label } from "@/common/components/ui/label";
-import { Loader2, Search, Sparkles } from "lucide-react";
+import { Loader2, Search, Sparkles, Tag } from "lucide-react";
 import { useGstinLookup } from "@/common/hooks/useGstinLookup";
 import { SHORTCUTS } from "@/common/constants/shortcuts";
 import type { OperationMode } from "@/common/constants/types";
@@ -28,6 +28,7 @@ import { leadSchema, type LeadFormValues, type LeadRecord } from "../schemas/lea
 import { LEAD_SOURCE_OPTIONS, leadFormDefaults } from "../constants/leadFormDefaults";
 import { useCreateLead, useUpdateLead } from "../hooks/useLeads";
 import { LeadIconManagerModal } from "./LeadIconManagerModal";
+import { LeadTagManagerModal, type CrmTagItem } from "./LeadTagManagerModal";
 
 export function LeadForm({
   visible,
@@ -45,6 +46,7 @@ export function LeadForm({
   const activeSubBranchId = useTenantStore((s) => s.activeSubBranchId);
   const clientPerm = useModulePermission("CLIENTS");
   const [iconModalOpen, setIconModalOpen] = useState(false);
+  const [tagModalOpen, setTagModalOpen] = useState(false);
   const createMut = useCreateLead();
   const { lookup: lookupGstin, loading: gstLoading } = useGstinLookup();
   const updateMut = useUpdateLead();
@@ -72,6 +74,11 @@ export function LeadForm({
     queryKey: ["service-cats"],
     enabled: visible,
     queryFn: async () => (await apiClient.get<Array<{ id: string; name: string }>>("/api/services/categories", { all: "true" })).data,
+  });
+  const { data: allTags = [] } = useQuery({
+    queryKey: ["crm-tags"],
+    enabled: visible,
+    queryFn: async () => (await apiClient.get<CrmTagItem[]>("/api/crm/tags")).data,
   });
 
   const { control, register, handleSubmit, reset, setValue, watch, formState: { errors } } = useForm<LeadFormValues>({
@@ -118,6 +125,9 @@ export function LeadForm({
       reminderDate: record.reminderDate ? String(record.reminderDate).slice(0, 10) : "",
       reminderTime: formatTime12Hr(record.reminderTime),
       reminderNotes: record.reminderNotes ?? "",
+      isExistingCustomer: Boolean(record.isExistingCustomer),
+      existingClientId: record.existingClientId ?? "",
+      tagIds: (record.tags ?? []).map((t) => t.tag.id),
     });
   }, [visible, isAdd, record, activeBranchId, branches, reset]);
 
@@ -417,15 +427,49 @@ export function LeadForm({
         </div>
 
         <div className="pt-2 border-t border-border/70 flex flex-wrap items-center justify-between gap-2">
-          <p className="text-[11px] text-muted-foreground">
-            Kanban &amp; List show icons with hover tooltips for stages, sources &amp; highlights.
-          </p>
-          <Button type="button" variant="secondary" size="sm" onClick={() => setIconModalOpen(true)}>
-            <Sparkles size={13} /> Icon Guide &amp; Customize
-          </Button>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(watch("tagIds") ?? []).length > 0 ? (
+              (watch("tagIds") ?? []).map((tid) => {
+                const t = allTags.find((x) => x.id === tid);
+                if (!t) return null;
+                return (
+                  <span
+                    key={t.id}
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-sm border text-[10.5px] font-bold"
+                    style={{ borderColor: t.colorHex, color: t.colorHex }}
+                  >
+                    <Tag size={10} /> {t.name}
+                  </span>
+                );
+              })
+            ) : (
+              <p className="text-[11px] text-muted-foreground">
+                Customize lead icons or attach custom colored tags.
+              </p>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="button" variant="secondary" size="sm" onClick={() => setTagModalOpen(true)}>
+              <Tag size={13} /> Custom Tags &amp; Colors
+            </Button>
+            <Button type="button" variant="secondary" size="sm" onClick={() => setIconModalOpen(true)}>
+              <Sparkles size={13} /> Icon Guide &amp; Customize
+            </Button>
+          </div>
         </div>
       </form>
       <LeadIconManagerModal visible={iconModalOpen} onClose={() => setIconModalOpen(false)} />
+      <LeadTagManagerModal
+        visible={tagModalOpen}
+        onClose={() => setTagModalOpen(false)}
+        selectedTagIds={watch("tagIds") ?? []}
+        isReadOnly={isReadOnly}
+        onToggleTag={(tagId) => {
+          const cur = watch("tagIds") ?? [];
+          const next = cur.includes(tagId) ? cur.filter((id) => id !== tagId) : [...cur, tagId];
+          setValue("tagIds", next, { shouldDirty: true });
+        }}
+      />
     </AppPopup>
   );
 }

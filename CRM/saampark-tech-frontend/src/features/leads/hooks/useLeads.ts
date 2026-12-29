@@ -79,6 +79,7 @@ function cleanLead(v: LeadFormValues) {
     reminderDate: v.reminderDate || null,
     isExistingCustomer: Boolean(v.isExistingCustomer),
     existingClientId: v.isExistingCustomer && v.existingClientId ? v.existingClientId : null,
+    tagIds: Array.isArray(v.tagIds) ? v.tagIds : [],
   };
 }
 

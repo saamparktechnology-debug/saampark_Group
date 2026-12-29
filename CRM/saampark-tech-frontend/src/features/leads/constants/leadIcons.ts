@@ -94,39 +94,39 @@ export interface LeadIconMetaItem {
 }
 
 export const STAGE_ICON_DEFS: LeadIconMetaItem[] = [
-  { key: "NEW", label: "New", defaultIconKey: "sparkles", cls: "bg-sky-100 text-sky-700 border-sky-300", description: "Freshly added lead" },
-  { key: "CONTACTED", label: "Contacted", defaultIconKey: "phone-call", cls: "bg-cyan-100 text-cyan-700 border-cyan-300", description: "Initial call or message done" },
-  { key: "QUALIFIED", label: "Qualified", defaultIconKey: "check-circle", cls: "bg-teal-100 text-teal-700 border-teal-300", description: "Requirement & budget verified" },
-  { key: "DISCUSSION", label: "Discussion", defaultIconKey: "message-square", cls: "bg-indigo-100 text-indigo-700 border-indigo-300", description: "Ongoing scope discussion" },
-  { key: "PROPOSAL_SENT", label: "Proposal Sent", defaultIconKey: "file-text", cls: "bg-blue-100 text-blue-700 border-blue-300", description: "Quotation / proposal shared" },
-  { key: "NEGOTIATION", label: "Negotiation", defaultIconKey: "handshake", cls: "bg-purple-100 text-purple-700 border-purple-300", description: "Pricing & terms negotiation" },
-  { key: "STORE_VISIT", label: "Store Visit", defaultIconKey: "store", cls: "bg-amber-100 text-amber-800 border-amber-300", description: "Visited client store / site" },
-  { key: "OFFICE_VISIT", label: "Our Office Visit", defaultIconKey: "building", cls: "bg-orange-100 text-orange-800 border-orange-300", description: "Client visited our office" },
-  { key: "WON", label: "Won", defaultIconKey: "trophy", cls: "bg-emerald-100 text-emerald-700 border-emerald-300", description: "Deal closed & converted" },
-  { key: "LOST", label: "Lost", defaultIconKey: "x-circle", cls: "bg-rose-100 text-rose-700 border-rose-300", description: "Lead dropped or lost" },
+  { key: "NEW", label: "New", defaultIconKey: "sparkles", cls: "text-sky-600", description: "Freshly added lead" },
+  { key: "CONTACTED", label: "Contacted", defaultIconKey: "phone-call", cls: "text-cyan-600", description: "Initial call or message done" },
+  { key: "QUALIFIED", label: "Qualified", defaultIconKey: "check-circle", cls: "text-teal-600", description: "Requirement & budget verified" },
+  { key: "DISCUSSION", label: "Discussion", defaultIconKey: "message-square", cls: "text-indigo-600", description: "Ongoing scope discussion" },
+  { key: "PROPOSAL_SENT", label: "Proposal Sent", defaultIconKey: "file-text", cls: "text-blue-600", description: "Quotation / proposal shared" },
+  { key: "NEGOTIATION", label: "Negotiation", defaultIconKey: "handshake", cls: "text-purple-600", description: "Pricing & terms negotiation" },
+  { key: "STORE_VISIT", label: "Store Visit", defaultIconKey: "store", cls: "text-amber-600", description: "Visited client store / site" },
+  { key: "OFFICE_VISIT", label: "Our Office Visit", defaultIconKey: "building", cls: "text-orange-600", description: "Client visited our office" },
+  { key: "WON", label: "Won", defaultIconKey: "trophy", cls: "text-emerald-600", description: "Deal closed & converted" },
+  { key: "LOST", label: "Lost", defaultIconKey: "x-circle", cls: "text-rose-600", description: "Lead dropped or lost" },
 ];
 
 export const SOURCE_ICON_DEFS: LeadIconMetaItem[] = [
-  { key: "Previous Client", label: "Previous Client", defaultIconKey: "repeat", cls: "bg-purple-100 text-purple-800 border-purple-300", description: "Repeat business from existing client" },
-  { key: "Social Media", label: "Social Media", defaultIconKey: "share", cls: "bg-pink-100 text-pink-700 border-pink-300", description: "Instagram, LinkedIn, or organic social" },
-  { key: "Meta Ads", label: "Meta Ads", defaultIconKey: "megaphone", cls: "bg-blue-100 text-blue-700 border-blue-300", description: "Facebook / Instagram paid ads" },
-  { key: "Google Ads", label: "Google Ads", defaultIconKey: "search", cls: "bg-amber-100 text-amber-800 border-amber-300", description: "Google search / display ads" },
-  { key: "Website Enquiry", label: "Website Enquiry", defaultIconKey: "globe", cls: "bg-cyan-100 text-cyan-700 border-cyan-300", description: "Submitted via website form" },
-  { key: "WhatsApp Inbound", label: "WhatsApp Inbound", defaultIconKey: "whatsapp", cls: "bg-emerald-100 text-emerald-700 border-emerald-300", description: "Direct WhatsApp enquiry" },
-  { key: "Field Visit", label: "Field Visit", defaultIconKey: "navigation", cls: "bg-orange-100 text-orange-700 border-orange-300", description: "In-person field sales visit" },
-  { key: "Referral / Partner", label: "Referral / Partner", defaultIconKey: "users", cls: "bg-indigo-100 text-indigo-700 border-indigo-300", description: "Referred by client or partner" },
-  { key: "Cold Call", label: "Cold Call", defaultIconKey: "phone-call", cls: "bg-slate-100 text-slate-700 border-slate-300", description: "Outbound cold calling" },
-  { key: "Direct", label: "Direct", defaultIconKey: "compass", cls: "bg-slate-100 text-slate-700 border-slate-300", description: "Direct walk-in or uncategorized" },
+  { key: "Previous Client", label: "Previous Client", defaultIconKey: "repeat", cls: "text-purple-600", description: "Repeat business from existing client" },
+  { key: "Social Media", label: "Social Media", defaultIconKey: "share", cls: "text-pink-600", description: "Instagram, LinkedIn, or organic social" },
+  { key: "Meta Ads", label: "Meta Ads", defaultIconKey: "megaphone", cls: "text-blue-600", description: "Facebook / Instagram paid ads" },
+  { key: "Google Ads", label: "Google Ads", defaultIconKey: "search", cls: "text-amber-600", description: "Google search / display ads" },
+  { key: "Website Enquiry", label: "Website Enquiry", defaultIconKey: "globe", cls: "text-cyan-600", description: "Submitted via website form" },
+  { key: "WhatsApp Inbound", label: "WhatsApp Inbound", defaultIconKey: "whatsapp", cls: "text-emerald-600", description: "Direct WhatsApp enquiry" },
+  { key: "Field Visit", label: "Field Visit", defaultIconKey: "navigation", cls: "text-orange-600", description: "In-person field sales visit" },
+  { key: "Referral / Partner", label: "Referral / Partner", defaultIconKey: "users", cls: "text-indigo-600", description: "Referred by client or partner" },
+  { key: "Cold Call", label: "Cold Call", defaultIconKey: "phone-call", cls: "text-slate-600", description: "Outbound cold calling" },
+  { key: "Direct", label: "Direct", defaultIconKey: "compass", cls: "text-slate-600", description: "Direct walk-in or uncategorized" },
 ];
 
 export const HIGHLIGHT_ICON_DEFS: LeadIconMetaItem[] = [
-  { key: "PREVIOUS_CLIENT", label: "Previous Client", defaultIconKey: "repeat", cls: "bg-purple-600 text-white border-purple-700", description: "Highlighted repeat / previous client lead" },
-  { key: "LOCKED", label: "Locked Overdue", defaultIconKey: "lock", cls: "bg-rose-600 text-white border-rose-700", description: "Follow-up overdue & locked" },
-  { key: "UNLOCKED", label: "Unlock Lead", defaultIconKey: "unlock", cls: "bg-emerald-100 text-emerald-700 border-emerald-300", description: "Admin unlock action" },
-  { key: "CONVERTED", label: "Converted to Client", defaultIconKey: "badge-check", cls: "bg-emerald-600 text-white border-emerald-700", description: "Lead converted into active client" },
-  { key: "STORE_VISIT", label: "Store Visit Milestone", defaultIconKey: "store", cls: "bg-amber-100 text-amber-800 border-amber-300", description: "Lead has reached Store Visit" },
-  { key: "OFFICE_VISIT", label: "Office Visit Milestone", defaultIconKey: "building", cls: "bg-orange-100 text-orange-800 border-orange-300", description: "Lead has reached Office Visit" },
-  { key: "PROPOSAL_SENT", label: "Proposal Sent Milestone", defaultIconKey: "file-text", cls: "bg-blue-100 text-blue-800 border-blue-300", description: "Lead has reached Proposal Sent" },
+  { key: "PREVIOUS_CLIENT", label: "Previous Client", defaultIconKey: "repeat", cls: "text-purple-600", description: "Highlighted repeat / previous client lead" },
+  { key: "LOCKED", label: "Locked Overdue", defaultIconKey: "lock", cls: "text-rose-600", description: "Follow-up overdue & locked" },
+  { key: "UNLOCKED", label: "Unlock Lead", defaultIconKey: "unlock", cls: "text-emerald-600", description: "Admin unlock action" },
+  { key: "CONVERTED", label: "Converted to Client", defaultIconKey: "badge-check", cls: "text-emerald-600", description: "Lead converted into active client" },
+  { key: "STORE_VISIT", label: "Store Visit Milestone", defaultIconKey: "store", cls: "text-amber-600", description: "Lead has reached Store Visit" },
+  { key: "OFFICE_VISIT", label: "Office Visit Milestone", defaultIconKey: "building", cls: "text-orange-600", description: "Lead has reached Office Visit" },
+  { key: "PROPOSAL_SENT", label: "Proposal Sent Milestone", defaultIconKey: "file-text", cls: "text-blue-600", description: "Lead has reached Proposal Sent" },
 ];
 
 type CustomIconMap = Record<string, string>;

@@ -40,8 +40,8 @@ export function LeadIconManagerModal({
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <span className={`w-7 h-7 rounded-sm border flex items-center justify-center shrink-0 ${resolved.cls}`}>
-                    <Icon size={14} />
+                  <span className={`w-7 h-7 flex items-center justify-center shrink-0 ${resolved.cls}`}>
+                    <Icon size={16} />
                   </span>
                   <div className="min-w-0">
                     <p className="font-bold text-foreground truncate">{item.label}</p>

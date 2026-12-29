@@ -184,8 +184,6 @@ export function LeadKanbanBoard({
                     const phoneDisplay = [l.phone, l.secondaryPhone].filter(Boolean).join(" / ");
                     const canDrag = !l.isLocked || isSuperAdmin;
                     const isPrevClient = Boolean(l.isExistingCustomer || l.existingClientId || l.source === "Previous Client" || l.source === "Existing Customer");
-                    const stageMeta = getMeta("stage", l.status);
-                    const StageIcon = stageMeta.Icon;
                     const prevMeta = getMeta("highlight", "PREVIOUS_CLIENT");
                     const PrevIcon = prevMeta.Icon;
                     const lockMeta = getMeta("highlight", "LOCKED");
@@ -235,43 +233,48 @@ export function LeadKanbanBoard({
                           </div>
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span
-                            title={`Stage: ${stageMeta.label}`}
-                            className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm border text-[10px] font-extrabold ${stageMeta.cls}`}
-                          >
-                            <StageIcon size={10} /> {stageMeta.label}
-                          </span>
-                          {isPrevClient && (
-                            <span
-                              title="Previous Client"
-                              className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm border text-[10px] font-extrabold shadow-xs ${prevMeta.cls}`}
-                            >
-                              <PrevIcon size={10} /> PREVIOUS CLIENT
-                            </span>
-                          )}
-                          {l.isLocked && (
-                            <span
-                              title="Locked Overdue"
-                              className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm border text-[10px] font-extrabold ${lockMeta.cls}`}
-                            >
-                              <LockIcon size={10} /> LOCKED
-                            </span>
-                          )}
-                          {highlights.map((hl) => {
-                            const hMeta = getMeta("highlight", hl.id);
-                            const HIcon = hMeta.Icon;
-                            return (
+                        {(isPrevClient || l.isLocked || highlights.length > 0 || (l.tags && l.tags.length > 0)) && (
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {isPrevClient && (
                               <span
-                                key={hl.id}
-                                title={hl.label}
-                                className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm border text-[9.5px] font-extrabold ${hMeta.cls}`}
+                                title="Previous Client"
+                                className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm border border-purple-400 text-[10px] font-extrabold ${prevMeta.cls}`}
                               >
-                                <HIcon size={10} /> {hl.label}
+                                <PrevIcon size={11} /> PREVIOUS CLIENT
                               </span>
-                            );
-                          })}
-                        </div>
+                            )}
+                            {l.isLocked && (
+                              <span
+                                title="Locked Overdue"
+                                className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm border border-rose-400 text-[10px] font-extrabold ${lockMeta.cls}`}
+                              >
+                                <LockIcon size={11} /> LOCKED
+                              </span>
+                            )}
+                            {highlights.map((hl) => {
+                              const hMeta = getMeta("highlight", hl.id);
+                              const HIcon = hMeta.Icon;
+                              return (
+                                <span
+                                  key={hl.id}
+                                  title={hl.label}
+                                  className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm border border-border text-[9.5px] font-extrabold ${hMeta.cls}`}
+                                >
+                                  <HIcon size={11} /> {hl.label}
+                                </span>
+                              );
+                            })}
+                            {(l.tags ?? []).map(({ tag }) => (
+                              <span
+                                key={tag.id}
+                                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm border text-[9.5px] font-extrabold"
+                                style={{ borderColor: tag.colorHex, color: tag.colorHex }}
+                              >
+                                {tag.name}
+                              </span>
+                            ))}
+                          </div>
+                        )}
 
                         <div className="flex items-stretch gap-2">
                           <div className={`flex-1 min-w-0 space-y-1.5 ${l.isLocked && !isAdmin ? "opacity-60 select-none" : ""}`}>
@@ -297,9 +300,9 @@ export function LeadKanbanBoard({
                               {srcMeta && SrcIcon && !isPrevClient && (
                                 <span
                                   title={`Source: ${srcMeta.label}`}
-                                  className={`w-6 h-6 rounded-sm border inline-flex items-center justify-center shrink-0 ${srcMeta.cls}`}
+                                  className={`inline-flex items-center justify-center shrink-0 ${srcMeta.cls}`}
                                 >
-                                  <SrcIcon size={12} />
+                                  <SrcIcon size={14} />
                                 </span>
                               )}
                             </div>
@@ -337,10 +340,10 @@ export function LeadKanbanBoard({
                                 <Fragment key={`${l.id}-vic-${idx}`}>
                                   {idx > 0 && <ArrowDown size={8} className="text-muted-foreground" />}
                                   <span
-                                    className={`w-5 h-5 rounded-full border flex items-center justify-center ${meta.cls}`}
+                                    className={`w-5 h-5 flex items-center justify-center ${meta.cls}`}
                                     title={meta.label}
                                   >
-                                    <Icon size={10} />
+                                    <Icon size={12} />
                                   </span>
                                 </Fragment>
                               );
@@ -354,20 +357,20 @@ export function LeadKanbanBoard({
                         </div>
 
                         <div className="pt-2 border-t border-border/70 flex items-center justify-center gap-2">
-                          <a href={`tel:${l.phone}`} title={`Call ${l.phone}`} className="w-7 h-7 rounded-full bg-blue-50 dark:bg-blue-950/40 text-blue-600 hover:bg-blue-100 flex items-center justify-center transition-colors">
-                            <Phone size={13} />
+                          <a href={`tel:${l.phone}`} title={`Call ${l.phone}`} className="w-7 h-7 rounded-full text-blue-600 hover:bg-muted/40 flex items-center justify-center transition-colors">
+                            <Phone size={14} />
                           </a>
-                          <a href={fmtWaLink(l.whatsappPhone || l.phone)} target="_blank" rel="noreferrer" title="WhatsApp" className="w-7 h-7 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 hover:bg-emerald-100 flex items-center justify-center transition-colors">
-                            <MessageCircle size={13} />
+                          <a href={fmtWaLink(l.whatsappPhone || l.phone)} target="_blank" rel="noreferrer" title="WhatsApp" className="w-7 h-7 rounded-full text-emerald-600 hover:bg-muted/40 flex items-center justify-center transition-colors">
+                            <MessageCircle size={14} />
                           </a>
                           {onEdit && (
-                            <button type="button" onClick={() => onEdit(l)} title="Edit Lead" className="w-7 h-7 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 flex items-center justify-center transition-colors cursor-pointer">
-                              <Pencil size={13} />
+                            <button type="button" onClick={() => onEdit(l)} title="Edit Lead" className="w-7 h-7 rounded-full text-slate-600 dark:text-slate-300 hover:bg-muted/40 flex items-center justify-center transition-colors cursor-pointer">
+                              <Pencil size={14} />
                             </button>
                           )}
                           {onDelete && (
-                            <button type="button" onClick={() => onDelete(l)} title="Delete Lead" className="w-7 h-7 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-rose-100 hover:text-rose-600 flex items-center justify-center transition-colors cursor-pointer">
-                              <Trash2 size={13} />
+                            <button type="button" onClick={() => onDelete(l)} title="Delete Lead" className="w-7 h-7 rounded-full text-slate-600 dark:text-slate-300 hover:text-rose-600 hover:bg-muted/40 flex items-center justify-center transition-colors cursor-pointer">
+                              <Trash2 size={14} />
                             </button>
                           )}
                           {l.isLocked && isAdmin ? (
@@ -380,9 +383,9 @@ export function LeadKanbanBoard({
                                 } catch (e) { toast.error(e instanceof Error ? e.message : "Unlock failed"); }
                               }}
                               title="Unlock Lead Directly (SuperAdmin / Admin)"
-                              className="w-7 h-7 rounded-full bg-emerald-50 border border-emerald-300 text-emerald-700 hover:bg-emerald-100 inline-flex items-center justify-center cursor-pointer"
+                              className="w-7 h-7 rounded-full text-emerald-600 hover:bg-muted/40 inline-flex items-center justify-center cursor-pointer"
                             >
-                              <UnlockIcon size={13} />
+                              <UnlockIcon size={14} />
                             </button>
                           ) : (
                             <button
@@ -395,11 +398,11 @@ export function LeadKanbanBoard({
                                 }
                               }}
                               title={l.isLocked ? "Lead Locked — Click to Request Unlock" : isAdmin ? "Lock Lead" : "Move Stage"}
-                              className={`w-7 h-7 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
-                                l.isLocked ? "bg-rose-100 text-rose-600 ring-1 ring-rose-300" : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-blue-100 hover:text-blue-600"
+                              className={`w-7 h-7 rounded-full flex items-center justify-center transition-colors cursor-pointer hover:bg-muted/40 ${
+                                l.isLocked ? "text-rose-600" : "text-slate-600 dark:text-slate-300 hover:text-blue-600"
                               }`}
                             >
-                              <Lock size={13} />
+                              <Lock size={14} />
                             </button>
                           )}
                         </div>

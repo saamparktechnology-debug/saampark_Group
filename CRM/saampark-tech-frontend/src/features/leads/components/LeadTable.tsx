@@ -62,15 +62,24 @@ export function LeadTable({
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="font-bold text-foreground">{l.businessName}</span>
                 {isPrevClient && (
-                  <span title="Previous Client" className={`w-5 h-5 rounded-sm border inline-flex items-center justify-center ${prevMeta.cls}`}>
-                    <PrevIcon size={11} />
+                  <span title="Previous Client" className={`inline-flex items-center justify-center ${prevMeta.cls}`}>
+                    <PrevIcon size={13} />
                   </span>
                 )}
                 {l.convertedClientId && (
-                  <span title="Converted to Client" className={`w-5 h-5 rounded-sm border inline-flex items-center justify-center ${convMeta.cls}`}>
-                    <ConvIcon size={11} />
+                  <span title="Converted to Client" className={`inline-flex items-center justify-center ${convMeta.cls}`}>
+                    <ConvIcon size={13} />
                   </span>
                 )}
+                {(l.tags ?? []).map(({ tag }) => (
+                  <span
+                    key={tag.id}
+                    className="inline-flex items-center px-1.5 py-0.2 rounded-sm border text-[9.5px] font-bold"
+                    style={{ borderColor: tag.colorHex, color: tag.colorHex }}
+                  >
+                    {tag.name}
+                  </span>
+                ))}
               </div>
               <p className="text-[11px] text-muted-foreground font-mono">
                 {l.leadCode} • {l.primaryContact} • {l.phone}
@@ -93,9 +102,9 @@ export function LeadTable({
               <div className="text-[10.5px] text-muted-foreground flex flex-wrap items-center gap-1.5">
                 <span
                   title={`Source: ${srcMeta.label}`}
-                  className={`w-5 h-5 rounded-sm border inline-flex items-center justify-center ${srcMeta.cls}`}
+                  className={`inline-flex items-center justify-center ${srcMeta.cls}`}
                 >
-                  <SrcIcon size={11} />
+                  <SrcIcon size={13} />
                 </span>
                 <span>• Gen: {l.createdAt ? String(l.createdAt).slice(0, 10) : "—"}</span>
               </div>
@@ -120,16 +129,16 @@ export function LeadTable({
                 type="button"
                 onClick={() => onStage(l)}
                 title={`Stage: ${stageMeta.label} (Click to change)`}
-                className={`w-6 h-6 rounded-sm border inline-flex items-center justify-center cursor-pointer ${stageMeta.cls}`}
+                className={`inline-flex items-center justify-center cursor-pointer ${stageMeta.cls}`}
               >
-                <StageIcon size={12} />
+                <StageIcon size={14} />
               </button>
               {l.isLocked && (
                 <span
                   title="Locked Overdue"
-                  className={`w-6 h-6 rounded-sm border inline-flex items-center justify-center ${lockMeta.cls}`}
+                  className={`inline-flex items-center justify-center ${lockMeta.cls}`}
                 >
-                  <LockIcon size={12} />
+                  <LockIcon size={14} />
                 </span>
               )}
               {hits.map((h) => {
@@ -139,9 +148,9 @@ export function LeadTable({
                   <span
                     key={h.id}
                     title={h.label}
-                    className={`w-6 h-6 rounded-sm border inline-flex items-center justify-center ${hMeta.cls}`}
+                    className={`inline-flex items-center justify-center ${hMeta.cls}`}
                   >
-                    <HIcon size={12} />
+                    <HIcon size={14} />
                   </span>
                 );
               })}
@@ -185,9 +194,9 @@ export function LeadTable({
               {l.isLocked && isAdmin && (
                 <Button
                   size="sm"
-                  variant="secondary"
+                  variant="ghost"
                   title="Unlock Lead"
-                  className="h-7 w-7 p-0 text-emerald-700 border-emerald-300 bg-emerald-50 hover:bg-emerald-100"
+                  className="h-7 w-7 p-0 text-emerald-600"
                   onClick={async () => {
                     try {
                       await unlockMut.mutateAsync({ id: l.id, reason: "Direct unlock from table" });
@@ -195,7 +204,7 @@ export function LeadTable({
                     } catch (e) { toast.error(e instanceof Error ? e.message : "Unlock failed"); }
                   }}
                 >
-                  <Unlock size={12} />
+                  <Unlock size={13} />
                 </Button>
               )}
               <RowActions

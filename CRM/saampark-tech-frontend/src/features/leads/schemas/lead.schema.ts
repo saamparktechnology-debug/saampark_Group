@@ -33,6 +33,7 @@ export const leadSchema = z.object({
   reminderNotes: z.string().optional(),
   isExistingCustomer: z.boolean().optional(),
   existingClientId: z.string().optional().nullable(),
+  tagIds: z.array(z.string()).optional(),
 });
 
 export type LeadFormValues = z.infer<typeof leadSchema>;
@@ -94,5 +95,6 @@ export interface LeadRecord {
   branch?: { id: string; name: string; branchCode: string } | null;
   subBranch?: { id: string; name: string; subBranchCode: string } | null;
   interestedCat?: { id: string; name: string } | null;
+  tags?: Array<{ tag: { id: string; name: string; colorHex: string } }>;
   stageHistory?: LeadStageEntry[];
 }

@@ -64,6 +64,11 @@ export const createTags = asyncHandler(async (req, res) => {
   return sendSuccess(res, await req.tenantDb.crmTag.create({ data: req.body }), "Tag created", 201);
 });
 
+export const deleteTags = asyncHandler(async (req, res) => {
+  await req.tenantDb.crmTag.delete({ where: { id: req.params.id } });
+  return sendSuccess(res, { deleted: true }, "Tag deleted");
+});
+
 function isLeadAdminUser(user?: { isSuperAdmin?: boolean; activeRoleSlug?: string | null }): boolean {
   if (!user) return false;
   if (user.isSuperAdmin) return true;
@@ -693,9 +698,16 @@ export const updateLeads = asyncHandler(async (req, res) => {
     data: {
       ...rest,
       ...(reminderDate !== undefined ? { reminderDate: reminderDate ? new Date(reminderDate) : null } : {}),
+      ...(tagIds !== undefined
+        ? {
+            tags: {
+              deleteMany: {},
+              create: tagIds.map((tagId: string) => ({ tagId })),
+            },
+          }
+        : {}),
     },
   });
-  void tagIds;
   void syncWhatsappContactWithTags({
     phone: updated.whatsappPhone || updated.phone,
     name: updated.primaryContact || updated.businessName,

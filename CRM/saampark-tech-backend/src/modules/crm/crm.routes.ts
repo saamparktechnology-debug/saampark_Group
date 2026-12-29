@@ -15,11 +15,13 @@ router.get("/duplicates", crmController.listDuplicates);
 
 router.get("/tags", crmController.listTags);
 
-router.post("/tags", requireAdminOrSuperAdmin, validateBody(z.object({
+router.post("/tags", requirePermission("LEADS", "canCreate"), validateBody(z.object({
   name: z.string().min(1),
   colorHex: z.string().regex(/^#[0-9a-fA-F]{6}$/).default("#3b82f6"),
   scope: z.enum(["LEAD", "CLIENT", "ALL"]).default("ALL"),
 })), crmController.createTags);
+
+router.delete("/tags/:id", requirePermission("LEADS", "canDelete"), crmController.deleteTags);
 
 // --- Leads ---
 router.get("/leads", requirePermission("LEADS", "canView"), crmController.listLeads);
@@ -132,6 +134,7 @@ router.patch("/leads/:id", requirePermission("LEADS", "canEdit"), validateBody(z
   reminderNotes: z.string().optional().nullable(),
   isExistingCustomer: z.boolean().optional(),
   existingClientId: z.string().uuid().optional().nullable(),
+  tagIds: z.array(z.string().uuid()).optional(),
 })), crmController.updateLeads);
 
 router.delete("/leads/:id", requirePermission("LEADS", "canDelete"), crmController.deleteLeads);
