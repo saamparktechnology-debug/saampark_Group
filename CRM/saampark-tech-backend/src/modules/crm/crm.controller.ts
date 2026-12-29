@@ -154,7 +154,11 @@ export const listLeads = asyncHandler(async (req, res) => {
     ...branchWhere,
     ...customerTypeClause,
     ...(req.query.status ? { status: String(req.query.status) as LeadStatus } : {}),
-    ...(req.query.source ? { source: String(req.query.source) } : {}),
+    ...(req.query.source
+      ? String(req.query.source) === "Previous Client"
+        ? { source: { in: ["Previous Client", "Existing Customer"] } }
+        : { source: String(req.query.source) }
+      : {}),
     ...(req.query.ownerId ? { ownerId: String(req.query.ownerId) } : {}),
     ...(isLockedQuery !== undefined ? { isLocked: isLockedQuery } : {}),
     ...(dateRange ? { createdAt: dateRange } : {}),
@@ -224,7 +228,11 @@ export const listLeads = asyncHandler(async (req, res) => {
   const matchesStage = (r: (typeof facetRows)[number]) =>
     !statusFilterStr ? true : r.status === statusFilterStr;
   const matchesSource = (r: (typeof facetRows)[number]) =>
-    !sourceFilterStr ? true : r.source === sourceFilterStr;
+    !sourceFilterStr
+      ? true
+      : sourceFilterStr === "Previous Client"
+        ? r.source === "Previous Client" || r.source === "Existing Customer"
+        : r.source === sourceFilterStr;
   const matchesReminder = (r: (typeof facetRows)[number]) => {
     if (!reminderFilter) return true;
     if (!r.reminderDate) return false;
@@ -285,7 +293,10 @@ export const listLeads = asyncHandler(async (req, res) => {
     // 5. Source dropdown facet (all filters except source)
     if (okLock && okMem && okStage && okRem) {
       sourceTotal += 1;
-      if (r.source) bySource[r.source] = (bySource[r.source] || 0) + 1;
+      if (r.source) {
+        const srcKey = r.source === "Existing Customer" ? "Previous Client" : r.source;
+        bySource[srcKey] = (bySource[srcKey] || 0) + 1;
+      }
     }
     // 6. Reminder dropdown facet (all filters except reminderFilter)
     if (okLock && okMem && okStage && okSrc && r.reminderDate) {

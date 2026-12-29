@@ -23,7 +23,7 @@ import { useGstinLookup } from "@/common/hooks/useGstinLookup";
 import { SHORTCUTS } from "@/common/constants/shortcuts";
 import type { OperationMode } from "@/common/constants/types";
 import { useKeyboardShortcuts } from "@/common/hooks/useKeyboardShortcuts";
-import { useTenantStore } from "@/store/useTenantStore";
+import { useModulePermission, useTenantStore } from "@/store/useTenantStore";
 import { leadSchema, type LeadFormValues, type LeadRecord } from "../schemas/lead.schema";
 import { LEAD_SOURCE_OPTIONS, leadFormDefaults } from "../constants/leadFormDefaults";
 import { useCreateLead, useUpdateLead } from "../hooks/useLeads";
@@ -42,6 +42,7 @@ export function LeadForm({
   const formRef = useRef<HTMLFormElement>(null);
   const activeBranchId = useTenantStore((s) => s.activeBranchId);
   const activeSubBranchId = useTenantStore((s) => s.activeSubBranchId);
+  const clientPerm = useModulePermission("CLIENTS");
   const createMut = useCreateLead();
   const { lookup: lookupGstin, loading: gstLoading } = useGstinLookup();
   const updateMut = useUpdateLead();
@@ -62,7 +63,7 @@ export function LeadForm({
   });
   const { data: existingClients = [] } = useQuery({
     queryKey: ["erp-clients", "all"],
-    enabled: visible,
+    enabled: visible && clientPerm.canView,
     queryFn: async () => (await apiClient.get<Array<{ id: string; clientCode: string; companyName: string; primaryContact: string; phone: string; whatsappPhone?: string | null; email?: string | null; gstin?: string | null; billingAddress?: string | null; city?: string | null; district?: string | null; state?: string | null; pincode?: string | null }>>("/api/crm/clients", { all: "true" })).data,
   });
   const { data: categories = [] } = useQuery({
@@ -165,17 +166,45 @@ export function LeadForm({
 
         {!isReadOnly && <DuplicateWarningBanner phone={watch("phone")} gstin={watch("gstin")} email={watch("email")} excludeId={record?.id} />}
         <div className="p-3 rounded-xl border border-border bg-muted/25 space-y-2.5 text-xs">
-          <label className="inline-flex items-center gap-2 font-bold cursor-pointer">
-            <input type="checkbox" {...register("isExistingCustomer")} disabled={isReadOnly} className="accent-primary" />
-            <span>Existing Customer Lead (Repeat Order / Upsell / Cross-Sell)</span>
-          </label>
-          {watch("isExistingCustomer") && (
-            <div className="max-w-md">
-              <Label>Pick Existing Client (Auto-fills contact details)</Label>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="font-bold text-foreground">Lead Type</span>
+            <div className="inline-flex rounded-sm border border-border bg-surface p-0.5">
+              <button
+                type="button"
+                disabled={isReadOnly}
+                onClick={() => {
+                  setValue("isExistingCustomer", false, { shouldDirty: true });
+                  setValue("existingClientId", "", { shouldDirty: true });
+                  if (watch("source") === "Previous Client" || watch("source") === "Existing Customer") {
+                    setValue("source", "", { shouldDirty: true });
+                  }
+                }}
+                className={`px-3 py-1 rounded-sm text-xs font-bold transition-colors cursor-pointer ${!watch("isExistingCustomer") ? "bg-primary text-white" : "text-muted-foreground hover:text-foreground"}`}
+              >
+                New Lead
+              </button>
+              {(clientPerm.canView || Boolean(record?.isExistingCustomer)) && (
+                <button
+                  type="button"
+                  disabled={isReadOnly}
+                  onClick={() => {
+                    setValue("isExistingCustomer", true, { shouldDirty: true });
+                    setValue("source", "Previous Client", { shouldDirty: true });
+                  }}
+                  className={`px-3 py-1 rounded-sm text-xs font-bold transition-colors cursor-pointer ${watch("isExistingCustomer") ? "bg-primary text-white" : "text-muted-foreground hover:text-foreground"}`}
+                >
+                  Choose Previous Client
+                </button>
+              )}
+            </div>
+          </div>
+          {watch("isExistingCustomer") && clientPerm.canView && (
+            <div className="max-w-lg">
+              <Label>Choose Previous Client (Search &amp; Select to Auto-Fill)</Label>
               <FormSearchableSelect
                 name="existingClientId" control={control} isDisabled={isReadOnly}
                 options={existingClients.map((c) => ({ value: c.id, label: c.companyName, badge: c.clientCode, subtitle: c.phone }))}
-                placeholder="Select existing customer..."
+                placeholder="Search previous client by name, code, or phone..."
                 onOptionSelect={(opt) => {
                   const found = existingClients.find((c) => c.id === opt?.value);
                   if (!found) return;
@@ -188,7 +217,7 @@ export function LeadForm({
                   if (found.district) setValue("district", found.district);
                   if (found.state) setValue("state", found.state);
                   if (found.pincode) setValue("pincode", found.pincode);
-                  setValue("source", "Existing Customer");
+                  setValue("source", "Previous Client");
                 }}
               />
             </div>
@@ -321,6 +350,24 @@ export function LeadForm({
           <div>
             <Label>Follow-Up Reminder Date</Label>
             <Input type="date" {...register("reminderDate")} disabled={isReadOnly} />
+            {!isReadOnly && (
+              <div className="flex flex-wrap gap-1 mt-1">
+                {[0, 2, 5, 7].map((days) => (
+                  <button
+                    key={days}
+                    type="button"
+                    onClick={() => {
+                      const d = new Date();
+                      d.setDate(d.getDate() + days);
+                      setValue("reminderDate", d.toISOString().slice(0, 10), { shouldDirty: true });
+                    }}
+                    className="px-1.5 py-0.5 rounded-sm border border-border bg-muted/60 hover:bg-primary/10 hover:border-primary text-[10px] font-semibold text-foreground cursor-pointer"
+                  >
+                    {days === 0 ? "Today" : `+${days} Days`}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
           <div>
             <Label>Follow-Up Time (12-Hr AM/PM)</Label>

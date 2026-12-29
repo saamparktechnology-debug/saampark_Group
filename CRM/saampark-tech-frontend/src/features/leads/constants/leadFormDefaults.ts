@@ -54,6 +54,7 @@ export const LEAD_STAGE_OPTIONS = LEAD_STAGES.map((s) => ({
 }));
 
 export const LEAD_SOURCE_OPTIONS = [
+  "Previous Client",
   "Social Media",
   "Meta Ads",
   "Google Ads",
