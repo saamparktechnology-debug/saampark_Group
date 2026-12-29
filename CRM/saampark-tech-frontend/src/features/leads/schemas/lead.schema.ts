@@ -6,7 +6,7 @@ export const leadSchema = z.object({
   entityType: z.enum(["ORGANIZATION", "INDIVIDUAL"]),
   businessName: z.string().min(2, "Business / Lead name required"),
   businessVertical: z.string().optional(),
-  primaryContact: z.string().min(1, "Contact person required"),
+  primaryContact: z.string().optional().default(""),
   phone: z.string().min(6, "Valid phone required"),
   secondaryPhone: z.string().optional(),
   whatsappPhone: z.string().optional(),

@@ -102,7 +102,7 @@ export function IndianAddressFields<T extends FieldValues>({
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         {/* 1. Pincode FIRST so India Post auto-fills the rest! */}
         <div>
-          <Label required={requiredAddress}>Pincode (Auto-Fill)</Label>
+          <Label>Pincode (Auto-Fill)</Label>
           <div className="flex gap-1.5">
             <Input
               {...register("pincode" as Path<T>)}

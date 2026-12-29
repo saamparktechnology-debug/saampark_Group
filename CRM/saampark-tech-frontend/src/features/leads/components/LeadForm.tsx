@@ -220,7 +220,7 @@ export function LeadForm({
             <Input {...register("businessVertical")} disabled={isReadOnly} placeholder="Jewellery / EV / Clinic" />
           </div>
           <div>
-            <Label required>Contact Person</Label>
+            <Label>Contact Person</Label>
             <Input {...register("primaryContact")} disabled={isReadOnly} placeholder="Ramesh Saha" />
           </div>
           <div>
