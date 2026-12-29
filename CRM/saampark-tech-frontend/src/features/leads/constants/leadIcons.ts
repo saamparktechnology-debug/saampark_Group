@@ -158,6 +158,15 @@ export function useLeadIconConfig() {
 
   const setIcon = useCallback((category: LeadIconCategory, key: string, iconKey: string) => {
     const next = { ...readStoredMap(), [`${category}:${key}`]: iconKey };
+    if (category === "source" && key === "Previous Client") {
+      next["highlight:PREVIOUS_CLIENT"] = iconKey;
+    } else if (category === "highlight" && key === "PREVIOUS_CLIENT") {
+      next["source:Previous Client"] = iconKey;
+    } else if (category === "stage" && (key === "STORE_VISIT" || key === "OFFICE_VISIT" || key === "PROPOSAL_SENT")) {
+      next[`highlight:${key}`] = iconKey;
+    } else if (category === "highlight" && (key === "STORE_VISIT" || key === "OFFICE_VISIT" || key === "PROPOSAL_SENT")) {
+      next[`stage:${key}`] = iconKey;
+    }
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
     setCustomMap(next);
     window.dispatchEvent(new Event(EVENT_NAME));
@@ -191,7 +200,21 @@ export function useLeadIconConfig() {
         description: "",
       };
 
-      const chosenKey = customMap[`${category}:${def.key}`] || def.defaultIconKey;
+      const fallbackPairedKey =
+        category === "highlight" && def.key === "PREVIOUS_CLIENT"
+          ? "source:Previous Client"
+          : category === "source" && def.key === "Previous Client"
+            ? "highlight:PREVIOUS_CLIENT"
+            : category === "highlight" && (def.key === "STORE_VISIT" || def.key === "OFFICE_VISIT" || def.key === "PROPOSAL_SENT")
+              ? `stage:${def.key}`
+              : category === "stage" && (def.key === "STORE_VISIT" || def.key === "OFFICE_VISIT" || def.key === "PROPOSAL_SENT")
+                ? `highlight:${def.key}`
+                : "";
+
+      const chosenKey =
+        customMap[`${category}:${def.key}`] ||
+        (fallbackPairedKey ? customMap[fallbackPairedKey] : undefined) ||
+        def.defaultIconKey;
       const Icon = ICON_BY_KEY[chosenKey] || ICON_BY_KEY[def.defaultIconKey] || Sparkles;
       return {
         ...def,
