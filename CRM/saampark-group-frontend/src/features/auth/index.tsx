@@ -184,7 +184,7 @@ export function LoginIndex() {
         transform: isDark ? "rotateY(180deg)" : "rotateY(0deg)",
       }}
     >
-      <div className="space-y-5">
+      <div className="space-y-3.5">
         <div className="flex flex-col items-center text-center space-y-2.5">
           <div
             className={`w-16 h-16 rounded-full flex items-center justify-center p-2 ${
@@ -208,7 +208,7 @@ export function LoginIndex() {
         </div>
 
         {forgotMode ? (
-          <form onSubmit={otpSent ? handleResetPassword : handleSendResetOtp} className="space-y-4">
+          <form onSubmit={otpSent ? handleResetPassword : handleSendResetOtp} className="space-y-3">
             <div>
               <input
                 type="email"
@@ -290,7 +290,7 @@ export function LoginIndex() {
             </div>
           </form>
         ) : (
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-3">
             <div>
               <input
                 type="email"
@@ -364,7 +364,7 @@ export function LoginIndex() {
         </div>
       </div>
 
-      <div className="flex items-center justify-center gap-3 pt-4">
+      <div className="flex items-center justify-center gap-3 pt-2">
         <span className={`text-xs font-medium ${isDark ? "text-slate-400" : "text-slate-500"}`}>
           {isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
         </span>
@@ -391,7 +391,7 @@ export function LoginIndex() {
           style={{
             transformStyle: "preserve-3d",
             transform: flipped ? "rotateY(180deg)" : "rotateY(0deg)",
-            minHeight: "465px",
+            minHeight: forgotMode && otpSent ? "560px" : "515px",
           }}
         >
           {renderCard(false)}
