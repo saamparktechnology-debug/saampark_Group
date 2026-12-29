@@ -17,6 +17,7 @@ import {
   Pencil,
   Phone,
   PhoneCall,
+  Repeat,
   Sparkles,
   Store,
   Trash2,
@@ -180,6 +181,7 @@ export function LeadKanbanBoard({
                     const assigneeObj = l.assignedTo || l.owner || l.telecaller;
                     const phoneDisplay = [l.phone, l.secondaryPhone].filter(Boolean).join(" / ");
                     const canDrag = !l.isLocked || isSuperAdmin;
+                    const isPrevClient = Boolean(l.isExistingCustomer || l.existingClientId || l.source === "Previous Client" || l.source === "Existing Customer");
 
                     return (
                       <div
@@ -190,7 +192,9 @@ export function LeadKanbanBoard({
                         className={`p-3 rounded-sm bg-surface border shadow-xs hover:shadow-md space-y-2.5 text-xs transition-all ${
                           l.isLocked
                             ? "border-rose-400 bg-rose-50/20 dark:bg-rose-950/10 ring-1 ring-rose-200/70"
-                            : "border-border hover:border-blue-300"
+                            : isPrevClient
+                              ? "border-purple-400 border-l-4 border-l-purple-600 bg-purple-50/30 dark:bg-purple-950/15 ring-1 ring-purple-200/70"
+                              : "border-border hover:border-blue-300"
                         } ${canDrag ? "cursor-grab active:cursor-grabbing" : ""}`}
                       >
                         <div className="flex items-start justify-between gap-2">
@@ -221,6 +225,11 @@ export function LeadKanbanBoard({
 
                         <div className="flex flex-wrap items-center gap-1">
                           <StatusBadge status={l.status} />
+                          {isPrevClient && (
+                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm bg-purple-600 text-white text-[9.5px] font-extrabold shadow-xs">
+                              <Repeat size={9} /> PREVIOUS CLIENT
+                            </span>
+                          )}
                           {l.isLocked && (
                             <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-sm bg-rose-600 text-white text-[10px] font-extrabold">
                               <Lock size={9} /> LOCKED

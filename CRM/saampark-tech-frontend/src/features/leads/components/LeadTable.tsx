@@ -2,7 +2,7 @@
 
 import { useMemo, type ReactNode } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
-import { Building2, FileText, GitBranch, Lock, Store, Unlock } from "lucide-react";
+import { Building2, FileText, GitBranch, Lock, Repeat, Store, Unlock } from "lucide-react";
 import { toast } from "sonner";
 import { DataTable } from "@/common/components/DataTable";
 import type { ServerTablePaginationBinding } from "@/common/hooks/useServerTableState";
@@ -52,10 +52,16 @@ export function LeadTable({
         cell: ({ row }) => {
           const l = row.original;
           const blur = l.isLocked && !isAdmin;
+          const isPrevClient = Boolean(l.isExistingCustomer || l.existingClientId || l.source === "Previous Client" || l.source === "Existing Customer");
           return (
             <div className={blur ? "blur-[2.5px] select-none opacity-70" : ""}>
-              <div className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-1.5">
                 <span className="font-bold text-foreground">{l.businessName}</span>
+                {isPrevClient && (
+                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm bg-purple-600 text-white text-[9.5px] font-extrabold">
+                    <Repeat size={9} /> PREVIOUS CLIENT
+                  </span>
+                )}
                 {l.convertedClientId && <Badge tone="emerald">Converted</Badge>}
               </div>
               <p className="text-[11px] text-muted-foreground font-mono">
@@ -69,14 +75,21 @@ export function LeadTable({
       {
         id: "serviceSource",
         header: "Service & Source",
-        cell: ({ row }) => (
-          <div className="space-y-0.5">
-            <p className="font-semibold text-foreground">{row.original.interestedCat?.name || "General"}</p>
-            <p className="text-[10.5px] text-muted-foreground">
-              {row.original.source || "Direct"} • Gen: {row.original.createdAt ? String(row.original.createdAt).slice(0, 10) : "—"}
-            </p>
-          </div>
-        ),
+        cell: ({ row }) => {
+          const l = row.original;
+          const isPrevClient = Boolean(l.isExistingCustomer || l.existingClientId || l.source === "Previous Client" || l.source === "Existing Customer");
+          return (
+            <div className="space-y-0.5">
+              <p className="font-semibold text-foreground">{l.interestedCat?.name || "General"}</p>
+              <p className="text-[10.5px] text-muted-foreground flex flex-wrap items-center gap-1">
+                <span className={isPrevClient ? "px-1.5 py-0.2 rounded-sm bg-purple-100 text-purple-800 border border-purple-300 font-bold" : ""}>
+                  {isPrevClient ? "Previous Client" : (l.source || "Direct")}
+                </span>
+                <span>• Gen: {l.createdAt ? String(l.createdAt).slice(0, 10) : "—"}</span>
+              </p>
+            </div>
+          );
+        },
       },
       {
         accessorKey: "status",
