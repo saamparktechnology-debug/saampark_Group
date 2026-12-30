@@ -710,6 +710,12 @@ export async function dispatchTenantEmail(
   }
 ) {
   const cleanTo = String(input.to || "").trim();
+  // Temporary pause toggle — set to false when re-enabling outbound email
+  const OUTBOUND_EMAIL_PAUSED = true;
+  if (OUTBOUND_EMAIL_PAUSED) {
+    console.info("[Mailer] Temporarily paused — skipping email to", cleanTo || "(empty)", "| subject:", input.subject);
+    return { sent: false, logId: null as string | null, error: "Outbound email & WhatsApp temporarily paused" };
+  }
   if (!cleanTo || !cleanTo.includes("@")) {
     const log = await db.emailDispatchLog.create({
       data: {
