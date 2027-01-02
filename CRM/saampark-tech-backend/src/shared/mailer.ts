@@ -25,9 +25,8 @@ function resolveTenantLogoAttachment(): {
 
 /**
  * Deterministic SMTP resolution hierarchy:
- * 1. Sub-Branch (exact purpose) -> Sub-Branch (DEFAULT)
- * 2. Branch (exact purpose)     -> Branch (DEFAULT)
- * 3. Company (exact purpose)    -> Company (DEFAULT)
+ * 1. Exact purpose match: Sub-Branch -> Branch -> Company
+ * 2. DEFAULT fallback:    Sub-Branch -> Branch -> Company
  */
 export async function resolveBranchSmtp(
   db: PrismaClient,
@@ -36,22 +35,23 @@ export async function resolveBranchSmtp(
   const purpose = params.purpose ?? EmailPurpose.DEFAULT;
   const candidates: Array<{ scopeKey: string; scopeLevel: SmtpScopeLevel; purpose: EmailPurpose }> = [];
 
-  if (params.subBranchId) {
-    candidates.push({ scopeKey: `SUB_BRANCH:${params.subBranchId}`, scopeLevel: SmtpScopeLevel.SUB_BRANCH, purpose });
-    if (purpose !== EmailPurpose.DEFAULT) {
-      candidates.push({ scopeKey: `SUB_BRANCH:${params.subBranchId}`, scopeLevel: SmtpScopeLevel.SUB_BRANCH, purpose: EmailPurpose.DEFAULT });
+  if (purpose !== EmailPurpose.DEFAULT) {
+    if (params.subBranchId) {
+      candidates.push({ scopeKey: `SUB_BRANCH:${params.subBranchId}`, scopeLevel: SmtpScopeLevel.SUB_BRANCH, purpose });
     }
+    if (params.branchId) {
+      candidates.push({ scopeKey: `BRANCH:${params.branchId}`, scopeLevel: SmtpScopeLevel.BRANCH, purpose });
+    }
+    candidates.push({ scopeKey: "COMPANY", scopeLevel: SmtpScopeLevel.COMPANY, purpose });
+  }
+
+  if (params.subBranchId) {
+    candidates.push({ scopeKey: `SUB_BRANCH:${params.subBranchId}`, scopeLevel: SmtpScopeLevel.SUB_BRANCH, purpose: EmailPurpose.DEFAULT });
   }
   if (params.branchId) {
-    candidates.push({ scopeKey: `BRANCH:${params.branchId}`, scopeLevel: SmtpScopeLevel.BRANCH, purpose });
-    if (purpose !== EmailPurpose.DEFAULT) {
-      candidates.push({ scopeKey: `BRANCH:${params.branchId}`, scopeLevel: SmtpScopeLevel.BRANCH, purpose: EmailPurpose.DEFAULT });
-    }
+    candidates.push({ scopeKey: `BRANCH:${params.branchId}`, scopeLevel: SmtpScopeLevel.BRANCH, purpose: EmailPurpose.DEFAULT });
   }
-  candidates.push({ scopeKey: "COMPANY", scopeLevel: SmtpScopeLevel.COMPANY, purpose });
-  if (purpose !== EmailPurpose.DEFAULT) {
-    candidates.push({ scopeKey: "COMPANY", scopeLevel: SmtpScopeLevel.COMPANY, purpose: EmailPurpose.DEFAULT });
-  }
+  candidates.push({ scopeKey: "COMPANY", scopeLevel: SmtpScopeLevel.COMPANY, purpose: EmailPurpose.DEFAULT });
 
   for (const c of candidates) {
     const cfg = await db.smtpConfig.findFirst({
@@ -710,8 +710,8 @@ export async function dispatchTenantEmail(
   }
 ) {
   const cleanTo = String(input.to || "").trim();
-  // Temporary pause toggle — set to false when re-enabling outbound email
-  const OUTBOUND_EMAIL_PAUSED = true;
+  // Temporary pause toggle — set to true to pause outbound email
+  const OUTBOUND_EMAIL_PAUSED = false;
   if (OUTBOUND_EMAIL_PAUSED) {
     console.info("[Mailer] Temporarily paused — skipping email to", cleanTo || "(empty)", "| subject:", input.subject);
     return { sent: false, logId: null as string | null, error: "Outbound email & WhatsApp temporarily paused" };

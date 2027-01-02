@@ -317,8 +317,8 @@ export async function sendWhatsappPanelMessage(
 ): Promise<boolean> {
   const waPhone = normalizeWaDigits(params.phone);
   if (!waPhone) return false;
-  // Temporary pause toggle — set to false when re-enabling outbound WhatsApp
-  const OUTBOUND_WHATSAPP_PAUSED = true;
+  // Temporary pause toggle — set to true to pause outbound WhatsApp
+  const OUTBOUND_WHATSAPP_PAUSED = false;
   if (OUTBOUND_WHATSAPP_PAUSED) {
     console.info("[WhatsApp] Temporarily paused — skipping message to", waPhone);
     return false;
@@ -578,7 +578,7 @@ export async function sendDailyMorningUtilityTemplates(
   templateNameOverride?: string
 ): Promise<{ total: number; sent: number; failed: number; templateName: string }> {
   const templateName = (templateNameOverride || process.env.WHATSAPP_MORNING_TEMPLATE_NAME || "good_morning_utility").trim();
-  const OUTBOUND_WHATSAPP_PAUSED = true;
+  const OUTBOUND_WHATSAPP_PAUSED = false;
   if (OUTBOUND_WHATSAPP_PAUSED) {
     console.info("[WhatsApp] Temporarily paused — skipping daily morning utility templates");
     return { total: 0, sent: 0, failed: 0, templateName };

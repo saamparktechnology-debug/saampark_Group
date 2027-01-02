@@ -313,7 +313,7 @@ export async function sendGroupEmail(params: {
   purpose?: string;
   branchLabel?: string | null;
 }): Promise<boolean> {
-  const OUTBOUND_EMAIL_PAUSED = true;
+  const OUTBOUND_EMAIL_PAUSED = false;
   if (OUTBOUND_EMAIL_PAUSED) {
     console.info("[GroupSMTP] Temporarily paused — skipping email to", params.to, "| subject:", params.subject);
     return false;
