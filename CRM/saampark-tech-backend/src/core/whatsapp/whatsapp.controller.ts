@@ -8,6 +8,7 @@ import { env } from "../../config/env";
 import {
   backfillAllCrmContactsToWhatsapp,
   sendDailyMorningUtilityTemplates,
+  sendWhatsappOtpTemplateMessage,
   sendWhatsappPanelMessage,
   syncWhatsappContactWithTags,
   type TagSpec,
@@ -452,7 +453,12 @@ export const internalSendOtp = asyncHandler(async (req, res) => {
     ``,
     `_Valid for 10 minutes. Do not share this code._`,
   ].join("\n");
-  const sent = await sendWhatsappPanelMessage(req.tenantDb, { phone, text, contactName: name || null });
+  const sent = await sendWhatsappOtpTemplateMessage(req.tenantDb, {
+    phone,
+    otp,
+    text,
+    contactName: name || null,
+  });
   return sendSuccess(res, { sent }, sent ? "OTP sent via WhatsApp" : "WhatsApp dispatch skipped");
 });
 

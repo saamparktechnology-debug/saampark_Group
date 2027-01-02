@@ -7,7 +7,7 @@ import { generateNumericOtp, hashPassword, sha256Hex, verifyPassword } from "../
 import { dispatchTenantEmail } from "../../shared/mailer";
 import { getAllActivePools, getOrCreateTenantPool, TenantInfo, warmupActiveTenantPools } from "../tenant-manager/poolManager";
 import { resolveEffectivePermissions } from "../rbac/rolePresets";
-import { sendWhatsappPanelMessage, syncWhatsappContactWithTags, type TagSpec } from "../whatsapp/whatsappPanelSync.service";
+import { sendWhatsappOtpTemplateMessage, sendWhatsappPanelMessage, syncWhatsappContactWithTags, type TagSpec } from "../whatsapp/whatsappPanelSync.service";
 
 const resetOtpStore = new Map<
   string,
@@ -518,8 +518,9 @@ export const forgotPassword = asyncHandler(async (req, res) => {
   const targetPhone = inputPhone || client?.phone || staff?.phone || "";
 
   if (channel === "WHATSAPP") {
-    const sent = await sendWhatsappPanelMessage(req.tenantDb, {
+    const sent = await sendWhatsappOtpTemplateMessage(req.tenantDb, {
       phone: targetPhone,
+      otp,
       contactName: recipientName,
       contactEmail: resolvedEmail || undefined,
       text: `🔐 *${settings?.companyName || "Saampark CRM"} — Password Reset*\n\nYour 6-digit OTP is: *${otp}*\nValid for 5 minutes. Do not share this code with anyone.`,

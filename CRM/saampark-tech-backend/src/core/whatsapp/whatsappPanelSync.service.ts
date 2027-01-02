@@ -309,6 +309,7 @@ export async function sendWhatsappPanelMessage(
     templateParams?: string[];
     templateLanguage?: string;
     forceTemplate?: boolean;
+    isOtpTemplate?: boolean;
     documentUrl?: string | null;
     documentFilename?: string | null;
     imageUrl?: string | null;
@@ -416,6 +417,14 @@ export async function sendWhatsappPanelMessage(
           type: "body",
           parameters: params.templateParams.map((t) => ({ type: "text", text: String(t) })),
         });
+        if (params.isOtpTemplate) {
+          components.push({
+            type: "button",
+            sub_type: "url",
+            index: "0",
+            parameters: [{ type: "text", text: String(params.templateParams[0]) }],
+          });
+        }
       }
 
       const tryTemplate = async (langCode: string, includeComponents: boolean) =>
@@ -469,6 +478,32 @@ export async function sendWhatsappPanelMessage(
     console.error("[WhatsAppPanelSync] sendWhatsappPanelMessage failed:", err);
     return false;
   }
+}
+
+export async function sendWhatsappOtpTemplateMessage(
+  db: PrismaClient | null,
+  params: {
+    phone?: string | null;
+    otp: string;
+    text: string;
+    branchId?: string | null;
+    contactName?: string | null;
+    contactEmail?: string | null;
+  }
+): Promise<boolean> {
+  const otpTemplateName = (process.env.WHATSAPP_OTP_TEMPLATE_NAME || "otp_verification").trim();
+  return sendWhatsappPanelMessage(db, {
+    phone: params.phone,
+    text: params.text,
+    branchId: params.branchId,
+    contactName: params.contactName,
+    contactEmail: params.contactEmail,
+    templateName: otpTemplateName,
+    templateParams: [params.otp],
+    templateLanguage: process.env.WHATSAPP_OTP_TEMPLATE_LANG || "en",
+    isOtpTemplate: true,
+    forceTemplate: Boolean(process.env.WHATSAPP_OTP_TEMPLATE_NAME),
+  });
 }
 
 export async function backfillAllCrmContactsToWhatsapp(db: PrismaClient) {
